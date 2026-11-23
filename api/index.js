@@ -1,3 +1,11 @@
+import { createRequire } from 'module';
+// Ensure Vercel file-tracing includes runtime npm packages required by _server.cjs
+import 'express';
+import 'dotenv';
+import '@google/genai';
+
+const require = createRequire(import.meta.url);
+
 let cachedApp = null;
 let loadError = null;
 
@@ -18,7 +26,12 @@ function normalizeVercelUrl(req) {
       urlObj.searchParams.delete('__path');
       const cleanSubpath = String(pathParam).replace(/^\/+/, '');
       const qs = urlObj.searchParams.toString();
-      if (urlObj.pathname === '/api' || urlObj.pathname === '/api/' || urlObj.pathname === '/api/index' || urlObj.pathname === '/api/index.cjs') {
+      if (
+        urlObj.pathname === '/api' ||
+        urlObj.pathname === '/api/' ||
+        urlObj.pathname === '/api/index' ||
+        urlObj.pathname === '/api/index.js'
+      ) {
         req.url = `/api/${cleanSubpath}${qs ? `?${qs}` : ''}`;
       } else {
         req.url = `${urlObj.pathname}${qs ? `?${qs}` : ''}`;
@@ -29,7 +42,7 @@ function normalizeVercelUrl(req) {
   }
 }
 
-module.exports = function handler(req, res) {
+export default function handler(req, res) {
   if (loadError || typeof cachedApp !== 'function') {
     const message = loadError ? loadError.message || String(loadError) : 'Express app handler not available';
     res.statusCode = 500;
@@ -46,4 +59,4 @@ module.exports = function handler(req, res) {
 
   normalizeVercelUrl(req);
   return cachedApp(req, res);
-};
+}
