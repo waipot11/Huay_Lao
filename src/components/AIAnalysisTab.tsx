@@ -280,7 +280,7 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
           <div className="space-y-3 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-semibold">
               <Crown className="w-3.5 h-3.5 text-amber-400" />
-              <span>{cfg.flag} Engine V4 รูด 1 ตัว 19 ประตู บน+ล่าง • {cfg.name} ({cfg.drawTimeLabel})</span>
+              <span>{cfg.flag} Engine V5 (Anti-Dead-Digit + Signal Gate) • {cfg.name} ({cfg.drawTimeLabel})</span>
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">
@@ -288,7 +288,8 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
             </h1>
 
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              รื้อตัวกรองใหม่เน้น <strong>รูด 1 ตัว 19 ประตู บน+ล่าง</strong> คำนวณ 4 ตำแหน่ง (2 ตัวบน + 2 ตัวล่าง) ผ่านตัวกรอง <strong>Backtest {single19.testedDraws} งวดจริงเกินมาตรฐาน ({single19.hitRatePercent}% vs จุดคุ้มทุน 40%)</strong> พร้อมคงชุดเจาะ 2 ตัว / 3 ตัวไว้ครบปกติ
+              ยกเครื่องระบบใหม่ <strong>Engine V5</strong> ตัดเลขตาย Gap ≥ 6 + Anti-Chase Cooldown + <strong>Signal Gate (เตือนรอบควรเล่น/พัก)</strong>{' '}
+              ตรวจจริง <strong>12 งวดล่าสุด ({single19.last12HitRatePercent}%)</strong> • <strong>35 งวด ({single19.hitRatePercent}%)</strong> • เฉพาะรอบ PLAY ({single19.gatedHitRatePercent}%) พร้อมเอนจินเจาะ 2 ตัวล่างแยกส่วนและ 3 ตัวครบชุด
             </p>
 
             <div className="flex items-center gap-3 text-xs text-slate-300 pt-1 flex-wrap">
@@ -506,7 +507,7 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
       )}
 
       {/* ======================================================== */}
-      {/* 🔥 V4 PRIMARY FOCUS: รูด 1 ตัว 19 ประตู บน+ล่าง (กรอง 35 งวดจริง) */}
+      {/* 🔥 V5 PRIMARY FOCUS: รูด 1 ตัว 19 ประตู บน+ล่าง + Signal Gate */}
       {/* ======================================================== */}
       <div className="relative overflow-hidden rounded-3xl border-2 border-emerald-400/70 bg-gradient-to-br from-emerald-950/55 via-slate-900 to-slate-950 p-6 sm:p-8 shadow-2xl space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-emerald-500/30 pb-5">
@@ -514,18 +515,29 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
             <div className="flex items-center gap-2 flex-wrap">
               <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 text-xs font-black flex items-center gap-1.5">
                 <Flame className="w-3.5 h-3.5 text-amber-400" />
-                <span>กลยุทธ์หลัก V4: รูด 1 ตัว 19 ประตู บน+ล่าง</span>
+                <span>กลยุทธ์หลัก V5: รูด 1 ตัว 19 ประตู บน+ล่าง (Anti-Dead-Digit)</span>
+              </span>
+              <span
+                className={`px-3 py-1 rounded-full text-xs font-bold border ${
+                  single19.signalAction === 'BET_STANDARD'
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/60'
+                    : single19.signalAction === 'BET_LIGHT'
+                    ? 'bg-amber-400/20 text-amber-300 border-amber-400/60'
+                    : 'bg-rose-500/20 text-rose-300 border-rose-400/60'
+                }`}
+              >
+                {single19.signalActionLabel}
               </span>
               <span
                 className={`px-3 py-1 rounded-full text-xs font-bold border ${
                   single19.passesStandardFilter
-                    ? 'bg-amber-400/20 text-amber-300 border-amber-400/60'
+                    ? 'bg-amber-400/15 text-amber-300 border-amber-400/50'
                     : 'bg-slate-800 text-slate-300 border-slate-700'
                 }`}
               >
                 {single19.passesStandardFilter
-                  ? `✅ ผ่านตัวกรอง Backtest ${single19.testedDraws} งวดเกินมาตรฐาน (${single19.hitRatePercent}% ≥ ${single19.standardTargetRate}%)`
-                  : `⏳ สถิติ ${single19.testedDraws} งวด: ${single19.hitRatePercent}% (กำลังสะสมแรงค้าง)`}
+                  ? `✅ ผ่านตัวกรอง (${single19.hitRatePercent}% ≥ ${single19.standardTargetRate}%)`
+                  : `⏳ เฝ้าระวัง (${single19.hitRatePercent}% / PLAY ${single19.gatedHitRatePercent}%)`}
               </span>
             </div>
             <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
@@ -538,18 +550,43 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
 
           <div className="flex items-center gap-3 shrink-0 bg-slate-950/90 border border-emerald-500/40 rounded-2xl px-4 py-3">
             <div className="text-right">
-              <div className="text-[11px] text-slate-400">เกณฑ์เทียบ 40฿ → 100฿</div>
+              <div className="text-[11px] text-slate-400">เกณฑ์เทียบ 40฿ → 100฿ (ไม่บวกเข้าทบ)</div>
               <div className="text-xs font-bold text-emerald-300">
-                สุ่ม 34.4% • คุ้มทุน 40.0% • เป้ามาตรฐาน {single19.standardTargetRate}%
+                สุ่ม 34.4% • คุ้มทุน 40.0% • PLAY Gate {single19.gatedHitRatePercent}%
               </div>
               <div className="text-sm font-black text-amber-300 font-mono-tabular">
-                ทำได้จริง {single19.hitRatePercent}% (+{(single19.hitRatePercent - single19.breakevenRate).toFixed(1)}% เหนือจุดคุ้มทุน)
+                12 งวดล่าสุด {single19.last12HitRatePercent}% • 35 งวด {single19.hitRatePercent}%
               </div>
             </div>
           </div>
         </div>
 
-        {/* Giant Primary Pick + Runner-up + 4 Financial/Filter Metrics */}
+        {/* Signal Gate Callout Banner */}
+        <div
+          className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+            single19.signalAction === 'BET_STANDARD'
+              ? 'bg-emerald-950/50 border-emerald-500/50 text-emerald-100'
+              : single19.signalAction === 'BET_LIGHT'
+              ? 'bg-amber-950/50 border-amber-500/50 text-amber-100'
+              : 'bg-rose-950/55 border-rose-500/60 text-rose-100'
+          }`}
+        >
+          <div className="space-y-1">
+            <div className="text-xs sm:text-sm font-black flex items-center gap-2">
+              <span>สถานะ Signal Gate ประจำงวด:</span>
+              <span>{single19.signalActionLabel}</span>
+            </div>
+            <p className="text-xs opacity-90 leading-relaxed">{single19.signalReason}</p>
+          </div>
+          <div className="shrink-0 text-right font-mono-tabular text-xs bg-slate-950/75 border border-white/10 rounded-xl px-3.5 py-2">
+            <div className="text-slate-400 text-[10px]">สถิติเฉพาะรอบ PLAY</div>
+            <div className="font-black text-sm text-white">
+              {single19.gatedHitDraws}/{single19.gatedTestedDraws} ({single19.gatedHitRatePercent}%)
+            </div>
+          </div>
+        </div>
+
+        {/* Giant Primary Pick + Runner-up + 4 Dual-Window Filter Metrics */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           {/* Giant Single Digit Hero Box */}
           <div className="lg:col-span-4 bg-gradient-to-b from-amber-500/20 via-slate-950 to-slate-950 border-2 border-amber-400 rounded-3xl p-6 flex flex-col items-center justify-between text-center shadow-xl shadow-amber-500/10">
@@ -563,30 +600,45 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
 
             <div className="w-full space-y-2 text-xs">
               <div className="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2">
-                <span className="text-slate-400">คะแนนกรอง V4:</span>
+                <span className="text-slate-400">คะแนนกรอง V5:</span>
                 <span className="font-black text-amber-300 font-mono">{single19.primaryPick.score} / 100</span>
               </div>
               <div className="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2">
                 <span className="text-slate-400">ค้าง 2 ตัวบน-ล่าง:</span>
-                <span className="font-black text-emerald-300 font-mono">{single19.primaryPick.dueGap4Pos} งวดติด</span>
+                <span className={`font-black font-mono ${single19.primaryPick.isDeadZone ? 'text-rose-400' : 'text-emerald-300'}`}>
+                  {single19.primaryPick.dueGap4Pos} งวด {single19.primaryPick.isDeadZone ? '(โซนเลขตาย)' : '(Golden Gap)'}
+                </span>
               </div>
               <div className="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2">
-                <span className="text-slate-400">ตัวกันรอง (ถ้าลง 2 ตัว):</span>
-                <span className="font-black text-cyan-300 font-mono text-base">{single19.backupPick.digit} <span className="text-[11px] font-normal text-slate-400">(ค้าง {single19.backupPick.dueGap4Pos} งวด)</span></span>
+                <span className="text-slate-400">ตัวกันรอง (คุม 2 ตัว):</span>
+                <span className="font-black text-cyan-300 font-mono text-base">
+                  {single19.backupPick.digit}{' '}
+                  <span className="text-[11px] font-normal text-slate-400">(ค้าง {single19.backupPick.dueGap4Pos} งวด)</span>
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Right 8 cols: 35-Draw Proof KPIs + Ranked Candidate Bar */}
+          {/* Right 8 cols: Dual-Window Proof KPIs + Ranked Candidate Bar */}
           <div className="lg:col-span-8 flex flex-col justify-between gap-4">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="bg-slate-950/90 border border-emerald-500/40 rounded-2xl p-4 space-y-1">
-                <span className="text-[11px] text-emerald-300/80 block">อัตราเข้า {single19.testedDraws} งวดจริง</span>
+                <span className="text-[11px] text-emerald-300/80 block">35 งวด / เฉพาะรอบ PLAY</span>
                 <div className="text-2xl sm:text-3xl font-black text-emerald-400 font-mono-tabular">
                   {single19.hitRatePercent}%
                 </div>
                 <span className="text-[11px] text-slate-400 block">
-                  เข้า {single19.hitDraws}/{single19.testedDraws} งวด (+{single19.doubleHitDraws} เด้ง)
+                  รวม {single19.hitDraws}/{single19.testedDraws} • PLAY {single19.gatedHitRatePercent}%
+                </span>
+              </div>
+
+              <div className="bg-slate-950/90 border border-sky-500/40 rounded-2xl p-4 space-y-1">
+                <span className="text-[11px] text-sky-300/80 block">ฟอร์ม 12 งวดล่าสุด</span>
+                <div className={`text-2xl sm:text-3xl font-black font-mono-tabular ${single19.last12HitRatePercent >= 50 ? 'text-sky-300' : 'text-amber-300'}`}>
+                  {single19.last12HitRatePercent}%
+                </div>
+                <span className="text-[11px] text-slate-400 block">
+                  เดี่ยว {single19.last12HitDraws}/{single19.last12Tested} • 2ตัว {single19.last12DualHitDraws}/{single19.last12Tested} ({single19.last12DualRatePercent}%)
                 </span>
               </div>
 
@@ -597,28 +649,17 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
                   {single19.simulatedNetProfit.toLocaleString()}฿
                 </div>
                 <span className="text-[11px] text-slate-400 block">
-                  ทุน {single19.simulatedTotalCost.toLocaleString()} → รับ {single19.simulatedTotalPayout.toLocaleString()}฿
-                </span>
-              </div>
-
-              <div className="bg-slate-950/90 border border-cyan-500/40 rounded-2xl p-4 space-y-1">
-                <span className="text-[11px] text-cyan-300/80 block">ผลตอบแทน ROI สะสม</span>
-                <div className={`text-2xl sm:text-3xl font-black font-mono-tabular ${single19.simulatedRoiPercent >= 0 ? 'text-cyan-300' : 'text-rose-400'}`}>
-                  {single19.simulatedRoiPercent >= 0 ? '+' : ''}
-                  {single19.simulatedRoiPercent}%
-                </div>
-                <span className="text-[11px] text-slate-400 block">
-                  รวมถูกทั้งหมด {single19.totalHitCount} เด้ง (เด้งละ {single19.simulatedPayoutPerHit}฿)
+                  ROI {single19.simulatedRoiPercent >= 0 ? '+' : ''}{single19.simulatedRoiPercent}% (+{single19.doubleHitDraws} เด้ง)
                 </span>
               </div>
 
               <div className="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-1">
-                <span className="text-[11px] text-slate-400 block">แรงค้างระยะสั้น (10 งวดหลัง)</span>
-                <div className="text-2xl sm:text-3xl font-black text-white font-mono-tabular">
-                  {single19.primaryPick.countLast10} ครั้ง
+                <span className="text-[11px] text-slate-400 block">หลุดติดกันสูงสุด (Max Miss)</span>
+                <div className={`text-2xl sm:text-3xl font-black font-mono-tabular ${single19.maxMissStreak <= 3 ? 'text-emerald-300' : 'text-rose-400'}`}>
+                  {single19.maxMissStreak} งวด
                 </div>
                 <span className="text-[11px] text-slate-400 block">
-                  สถิติ{upcoming.dayOfWeekThai} ออก {single19.primaryPick.dayCount} ครั้ง
+                  25 งวดล่าสุด {single19.primaryPick.countLast10} (10งวด) • {upcoming.dayOfWeekThai} {single19.primaryPick.dayCount}
                 </span>
               </div>
             </div>
@@ -628,9 +669,9 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-bold text-white flex items-center gap-1.5">
                   <Target className="w-4 h-4 text-emerald-400" />
-                  <span>จัดอันดับตัวกรอง 0–9 สำหรับรูด 19 ประตู บน+ล่าง ({upcoming.drawDateThai})</span>
+                  <span>จัดอันดับตัวกรอง V5 (0–9) สำหรับรูด 19 ประตู ({upcoming.drawDateThai})</span>
                 </span>
-                <span className="text-[11px] text-slate-400">สูตร V4: ค้าง 4 ตำแหน่ง (65%) + ขาดช่วง 10 งวด (25%) + ขาดประจำวัน (10%)</span>
+                <span className="text-[11px] text-slate-400">สูตร V5: โซนทอง Gap 3–5 + หักเลขตาย Gap≥6 + Cooldown ตัวที่เพิ่งหลุด</span>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -640,6 +681,8 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
                     className={`rounded-xl p-3 border text-center space-y-1 ${
                       idx === 0
                         ? 'bg-amber-500/20 border-amber-400 shadow-md'
+                        : cand.isDeadZone
+                        ? 'bg-rose-950/35 border-rose-500/40'
                         : cand.passesFilter
                         ? 'bg-emerald-950/40 border-emerald-500/40'
                         : 'bg-slate-900 border-slate-800'
@@ -649,11 +692,18 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
                       <span className={idx === 0 ? 'text-amber-300 font-black' : 'text-slate-400'}>อันดับ {idx + 1}</span>
                       <span className="font-mono text-slate-300">{cand.score}pt</span>
                     </div>
-                    <div className={`text-2xl font-black font-mono ${idx === 0 ? 'text-amber-300' : 'text-white'}`}>
+                    <div className={`text-2xl font-black font-mono ${idx === 0 ? 'text-amber-300' : cand.isDeadZone ? 'text-rose-300' : 'text-white'}`}>
                       {cand.digit}
                     </div>
-                    <div className="text-[10px] text-slate-400">
-                      ค้าง {cand.dueGap4Pos} งวด • {cand.passesFilter ? '✅ ผ่านเกณฑ์' : '⚪ รอง'}
+                    <div className="text-[10px] text-slate-400 leading-tight">
+                      ค้าง {cand.dueGap4Pos} งวด •{' '}
+                      {cand.isDeadZone
+                        ? '⚠️ เลขตาย'
+                        : cand.missStreak > 0
+                        ? `พัก ${cand.missStreak} รอบ`
+                        : cand.passesFilter
+                        ? '✅ ผ่านเกณฑ์'
+                        : '⚪ รอง'}
                     </div>
                   </div>
                 ))}
@@ -683,10 +733,11 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
                   <thead className="sticky top-0 bg-slate-950">
                     <tr className="text-slate-400 border-b border-slate-800">
                       <th className="py-1.5 pr-3">งวด</th>
-                      <th className="py-1.5 pr-3">วางรูด 1 ตัว</th>
+                      <th className="py-1.5 pr-3">วางรูด</th>
                       <th className="py-1.5 pr-3">ค้างก่อนออก</th>
-                      <th className="py-1.5 pr-3">2 ตัวบน</th>
-                      <th className="py-1.5 pr-3">2 ตัวล่าง</th>
+                      <th className="py-1.5 pr-3">Signal</th>
+                      <th className="py-1.5 pr-3">2 บน</th>
+                      <th className="py-1.5 pr-3">2 ล่าง</th>
                       <th className="py-1.5 pr-3">ผลตรวจจริง</th>
                       <th className="py-1.5 text-right">กำไร/ขาดทุน</th>
                     </tr>
@@ -697,6 +748,19 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
                         <td className="py-1.5 pr-3 whitespace-nowrap">{row.drawDateThai}</td>
                         <td className="py-1.5 pr-3 font-mono font-black text-amber-300 text-xs">{row.predictedDigit}</td>
                         <td className="py-1.5 pr-3 font-mono text-slate-400">{row.dueGapBeforeDraw} งวด ({row.edgeScore}pt)</td>
+                        <td className="py-1.5 pr-3 font-mono">
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                              row.signalGate === 'PLAY'
+                                ? 'bg-emerald-500/20 text-emerald-300'
+                                : row.signalGate === 'LIGHT'
+                                ? 'bg-amber-500/20 text-amber-300'
+                                : 'bg-rose-500/20 text-rose-300'
+                            }`}
+                          >
+                            {row.signalGate}
+                          </span>
+                        </td>
                         <td className={`py-1.5 pr-3 font-mono font-bold ${row.hitTop ? 'text-emerald-300' : 'text-slate-400'}`}>{row.actual2Top}</td>
                         <td className={`py-1.5 pr-3 font-mono font-bold ${row.hitBottom ? 'text-emerald-300' : 'text-slate-400'}`}>{row.actual2Bottom}</td>
                         <td className="py-1.5 pr-3 whitespace-nowrap">
@@ -723,7 +787,7 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
         </div>
 
         <div className="text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/80">
-          <span>📌 เลข 2 ตัวบน-ล่าง และชุด 3 ตัวเต็ง-โต๊ด / พอร์ต 15 ชุดด้านล่างยังคงแสดงผลและคำนวณปกติครบทุกส่วน</span>
+          <span>📌 เลข 2 ตัวบน-ล่าง (เอนจินล่าง V5 แยกเฉพาะ) และชุด 3 ตัวเต็ง-โต๊ด / พอร์ต 15 ชุดด้านล่างแสดงผลครบทุกส่วน</span>
           <span className="text-emerald-300 font-semibold">ทุนรูด 1 ตัว บน+ล่าง = 40฿ (38 ประตูจริง) • ถูก 1 เด้งกำไร +60฿ • 2 เด้งกำไร +160฿</span>
         </div>
       </div>
@@ -755,12 +819,12 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
           <div className="flex items-center gap-2">
             <span className="text-xs text-emerald-400 bg-emerald-950/70 border border-emerald-600/80 px-3.5 py-1.5 rounded-xl font-bold flex items-center gap-1.5 shadow-sm">
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              <span>Engine V3 • Backtest วิ่ง/รูด {backtest.run2Rate}% ({doubleShieldCount} กันเบิ้ล)</span>
+              <span>Engine V5 • วิ่ง/รูด {backtest.run2Rate}% | ล่าง V5 {backtest.twoBot8Rate}%</span>
             </span>
           </div>
         </div>
 
-        {/* Walk-Forward Out-of-Sample Backtest Scoreboard (V2 vs V3) */}
+        {/* Walk-Forward Out-of-Sample Backtest Scoreboard (V5) */}
         <div className="bg-slate-950/90 border border-emerald-500/40 rounded-2xl p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
@@ -768,7 +832,7 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
               <span>ผลทดสอบความแม่นยำย้อนหลังจริงแบบ Walk-Forward ({backtest.testedDraws} งวดล่าสุด — ไม่แอบดูเฉลย)</span>
             </span>
             <span className="text-[11px] font-mono text-slate-400">
-              V2 เดิม: วิ่ง/รูด {backtest.v2BaselineRun2Rate}% • 2ตัวบน 0% • โต๊ด 3.3%
+              Engine V5 • 2 ล่าง V5 Top8 {backtest.twoBot8Rate}% (Top4 {backtest.twoBot4Rate}%) • โต๊ด15 {backtest.toad15Rate}%
             </span>
           </div>
 
@@ -779,27 +843,27 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
                 {backtest.run2Rate}%
               </div>
               <div className="text-[11px] text-slate-400">
-                เข้า {backtest.run2Hits}/{backtest.testedDraws} งวด (เดิม {backtest.v2BaselineRun2Rate}%)
+                เข้า {backtest.run2Hits}/{backtest.testedDraws} งวด (V2 เดิม {backtest.v2BaselineRun2Rate}%)
               </div>
             </div>
 
             <div className="bg-sky-950/40 border border-sky-500/30 rounded-xl p-3">
-              <div className="text-[11px] text-sky-200/80">เจาะ 2 ตัวบน (5 ชุดคัดพิเศษ)</div>
+              <div className="text-[11px] text-sky-200/80">2 ตัวล่าง V5 (8 ชุด / 4 ชุด)</div>
               <div className="text-lg sm:text-xl font-black text-sky-400 font-mono">
-                {backtest.twoTop5Rate}%
+                {backtest.twoBot8Rate}%
               </div>
               <div className="text-[11px] text-slate-400">
-                เข้า {backtest.twoTop5Hits}/{backtest.testedDraws} งวด (เดิม 0.0%)
+                เข้า {backtest.twoBot8Hits}/{backtest.testedDraws} (Top4 {backtest.twoBot4Rate}% • 12งวด {backtest.last12Bot8Hits}/12)
               </div>
             </div>
 
             <div className="bg-amber-950/40 border border-amber-500/30 rounded-xl p-3">
-              <div className="text-[11px] text-amber-200/80">พอร์ต 15 ชุด (เข้าโต๊ด/6กลับ)</div>
+              <div className="text-[11px] text-amber-200/80">2 บน (5ชุด) / พอร์ต 15 ชุดโต๊ด</div>
               <div className="text-lg sm:text-xl font-black text-amber-400 font-mono">
-                {backtest.toad15Rate}%
+                {backtest.twoTop5Rate}% / {backtest.toad15Rate}%
               </div>
               <div className="text-[11px] text-slate-400">
-                เข้า {backtest.toad15Hits}/{backtest.testedDraws} งวด (ตรง {backtest.direct15Hits} งวด)
+                บน {backtest.twoTop5Hits}/{backtest.testedDraws} • โต๊ด15 {backtest.toad15Hits}/{backtest.testedDraws} (12งวด {backtest.last12Toad15Hits}/12)
               </div>
             </div>
 
@@ -809,7 +873,7 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
                 {backtest.run3Rate}%
               </div>
               <div className="text-[11px] text-slate-400">
-                เข้า {backtest.run3Hits}/{backtest.testedDraws} งวดย้อนหลัง
+                เข้า {backtest.run3Hits}/{backtest.testedDraws} งวด (3ตรง {backtest.direct15Hits} งวด)
               </div>
             </div>
           </div>
@@ -822,8 +886,8 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
                   <tr className="text-slate-400 border-b border-slate-800">
                     <th className="py-1.5 pr-3">งวด</th>
                     <th className="py-1.5 pr-3">ผลจริง 3 ตัว</th>
-                    <th className="py-1.5 pr-3">V3 วางวิ่ง/รูด</th>
-                    <th className="py-1.5 pr-3">V3 วาง 2 ตัวบน (5 ชุด)</th>
+                    <th className="py-1.5 pr-3">V5 วางวิ่ง/รูด</th>
+                    <th className="py-1.5 pr-3">V5 วาง 2 ตัวบน (5 ชุด)</th>
                     <th className="py-1.5">ผลทดสอบย้อนหลัง</th>
                   </tr>
                 </thead>
@@ -918,7 +982,7 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
         <div className="pt-2">
           <div className="text-xs font-bold text-amber-300 uppercase tracking-wider mb-2.5 flex items-center gap-2">
             <Zap className="w-4 h-4 text-amber-400" />
-            <span>การผ่าตัดแก้ไขจุดบอดเชิงโครงสร้าง (Surgical Repairs V3):</span>
+            <span>การผ่าตัดแก้ไขจุดบอดเชิงโครงสร้าง (Surgical Repairs V5):</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
@@ -1068,10 +1132,10 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
                     <span>ตอบข้อสงสัย: 4 ชุด vs 15 ชุด แบบไหนได้เปรียบกว่า?</span>
                   </div>
                   <h3 className="text-xl sm:text-2xl font-black text-white">
-                    🛡️ พอร์ต 15 ชุด Hybrid V3: {15 - doubleShieldCount} ชุดแกนหลัก + {doubleShieldCount} ชุดเกราะกันเบิ้ล/หาม
+                    🛡️ พอร์ต 15 ชุด Hybrid V5: {15 - doubleShieldCount} ชุดแกนหลัก + {doubleShieldCount} ชุดเกราะกันเบิ้ล/หาม
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed max-w-3xl">
-                    ทางคณิตศาสตร์ <strong>เลข 3 ตัวจะมีโอกาสออกเบิ้ลหรือหาม (XYY, XXY, XYX เช่น <span className="text-rose-300 font-mono">900</span>) สูงถึง 28% (280 ใน 1,000 ชุด)</strong> ระบบ Hybrid V3 จึงแบ่งพอร์ต 15 ชุดออกเป็น{' '}
+                    ทางคณิตศาสตร์ <strong>เลข 3 ตัวจะมีโอกาสออกเบิ้ลหรือหาม (XYY, XXY, XYX เช่น <span className="text-rose-300 font-mono">900</span>) สูงถึง 28% (280 ใน 1,000 ชุด)</strong> ระบบ Hybrid V5 จึงแบ่งพอร์ต 15 ชุดออกเป็น{' '}
                     <strong>{15 - doubleShieldCount} ชุดเลขไม่ซ้ำหลัก</strong> (จากแกน{' '}
                     <strong className="text-amber-300 font-mono">{threeConviction.wheeling6Digits.join(' - ')}</strong>) +{' '}
                     <strong className="text-cyan-300">{doubleShieldCount} ชุดเกราะกันเบิ้ล/หาม</strong> เพื่อปิดจุดบอดเลขซ้ำและเลขเบิ้ล!
@@ -1125,7 +1189,7 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
                   <div>
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-black text-amber-300 uppercase tracking-wider block mb-1">
-                        👑 พอร์ต 15 ชุด (Hybrid V3)
+                        👑 พอร์ต 15 ชุด (Hybrid V5)
                       </span>
                       <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-300 rounded text-[10px] font-bold">
                         สมดุลสูงสุด
@@ -1788,14 +1852,16 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
                 </span>
               </div>
             </div>
-            <p className="text-[11px] text-slate-400">ตัดทอนตรงจาก 2 ตัวท้ายของ 3 ตัวเต็ง {main3D} และกำลังวัน{upcoming.dayOfWeekThai}</p>
+            <p className="text-[11px] text-slate-400">
+              2 ตัวบนจากเอนจิน 3 ตัว V5 ({main3D}) • 2 ตัวล่างคำนวณแยกจากสถิติ 2 ตัวล่างตรง (Backtest {backtest.twoBot8Rate}%)
+            </p>
           </div>
 
           {/* Statistical Validation & Animal Link */}
           <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-2">
             <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
               <Scale className="w-3.5 h-3.5 text-emerald-400" />
-              <span>{cfg.hasAnimals ? 'สายวิ่ง/รูด 19 ประตู & นามสัตว์' : 'สายวิ่ง/รูด 19 ประตู & Backtest V3'}</span>
+              <span>{cfg.hasAnimals ? 'สายวิ่ง/รูด 19 ประตู & นามสัตว์' : 'สายวิ่ง/รูด 19 ประตู & Backtest V5'}</span>
             </span>
             <div className="space-y-1.5 pt-1 text-xs text-slate-300">
               <div className="flex items-center justify-between">
@@ -2104,7 +2170,7 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
 
         <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs text-slate-200 font-mono whitespace-pre-wrap leading-relaxed max-h-72 overflow-y-auto">
           {analysis?.facebookPostContent ||
-            `${cfg.flag} สรุปแนวทาง${cfg.name} ประจำ${upcoming.drawDateThai} ${cfg.flag}\n(Engine V4 รูด 1 ตัว 19 ประตู บน+ล่าง • Backtest ${single19.testedDraws} งวดจริงเข้า ${single19.hitRatePercent}% เกินมาตรฐาน ${single19.standardTargetRate}%)\n\n🔥 【 ตัวเดียวเน้นๆ รูด 19 ประตู บน+ล่าง 】:  ⭐ ${highlightMain} ⭐  (ค้าง 4 ตำแหน่ง ${single19.primaryPick.dueGap4Pos} งวด • คะแนน ${single19.primaryPick.score}/100)\n🛡️ ตัวกันรอง: ${highlightSecondary} (ค้าง ${single19.backupPick.dueGap4Pos} งวด)\n\n🎯 เจาะ 2 ตัวบน: ${topPairsList.slice(0, 5).join(' - ')}\n🎯 เจาะ 2 ตัวล่าง: ${bottomPairsList.slice(0, 4).join(' - ')}\n\n👑 【 ฟันธง 3 ตัวเต็ง เม็ดเดียว 】:  🌟 ${main3D} 🌟\n💎 ชุด 6 กลับ (6 ประตูเต็ง-โต๊ด): ${threeConviction.permutations6.join(' - ')}\n\n🛡️ 【 พอร์ต 15 ชุด V3 (${15 - doubleShieldCount} ชุดหลัก + ${doubleShieldCount} กันเบิ้ล) 】:\n🥇 Tier 1 (เม็ดทองเน้นหนัก): ${portfolio15.tier1Gold.join(' - ')}\n🥈 Tier 2 (เม็ดเงินเต็งรอง): ${portfolio15.tier2Silver.join(' - ')}\n🥉 Tier 3 (แกนเสริม + เกราะกันเบิ้ล): ${portfolio15.tier3Shield.join(' - ')}\n\n⭐ ${cfg.fourDigitsLabel} แจ็กพอตเสริม: ${main4D}${
+            `${cfg.flag} สรุปแนวทาง${cfg.name} ประจำ${upcoming.drawDateThai} ${cfg.flag}\n(Engine V5 Anti-Dead-Digit + Signal Gate)\n📌 สัญญาณรอบนี้: ${single19.signalActionLabel}\n📊 ฟอร์ม 12 งวดล่าสุด: ${single19.last12HitRatePercent}% | 35 งวด: ${single19.hitRatePercent}% | PLAY Gate: ${single19.gatedHitRatePercent}%\n\n🔥 【 ตัวเดียวเน้นๆ รูด 19 ประตู บน+ล่าง 】:  ⭐ ${highlightMain} ⭐  (ค้าง 4 ตำแหน่ง ${single19.primaryPick.dueGap4Pos} งวด • คะแนน ${single19.primaryPick.score}/100)\n🛡️ ตัวกันรอง: ${highlightSecondary} (ค้าง ${single19.backupPick.dueGap4Pos} งวด)\n\n🎯 เจาะ 2 ตัวบน: ${topPairsList.slice(0, 5).join(' - ')}\n🎯 เจาะ 2 ตัวล่าง (เอนจินล่าง V5): ${bottomPairsList.slice(0, 4).join(' - ')}\n\n👑 【 ฟันธง 3 ตัวเต็ง เม็ดเดียว 】:  🌟 ${main3D} 🌟\n💎 ชุด 6 กลับ (6 ประตูเต็ง-โต๊ด): ${threeConviction.permutations6.join(' - ')}\n\n🛡️ 【 พอร์ต 15 ชุด V5 (${15 - doubleShieldCount} ชุดหลัก + ${doubleShieldCount} กันเบิ้ล) 】:\n🥇 Tier 1 (เม็ดทองเน้นหนัก): ${portfolio15.tier1Gold.join(' - ')}\n🥈 Tier 2 (เม็ดเงินเต็งรอง): ${portfolio15.tier2Silver.join(' - ')}\n🥉 Tier 3 (แกนเสริม + เกราะกันเบิ้ล): ${portfolio15.tier3Shield.join(' - ')}\n\n⭐ ${cfg.fourDigitsLabel} แจ็กพอตเสริม: ${main4D}${
               cfg.hasAnimals
                 ? `\n\n🐉 นามสัตว์มงคล: ${animalMain.name} (${animalMain.number}) / ${animalBackup.name} (${animalBackup.number})`
                 : ''

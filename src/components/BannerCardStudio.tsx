@@ -8,6 +8,9 @@ interface BannerData {
   highlightMain: string;
   highlightSecondary: string;
   single19HitRate?: number;
+  single19Last12Rate?: number;
+  signalAction?: 'BET_STANDARD' | 'BET_LIGHT' | 'SKIP_DRAW';
+  signalActionLabel?: string;
   twoDigitsTop: string[];
   twoDigitsBottom: string[];
   threeDigitsDirect: string[];
@@ -96,12 +99,13 @@ export const BannerCardStudio: React.FC<BannerCardStudioProps> = ({
     ctx.font = 'bold 21px Prompt, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`${cfg.flag} แนวทาง${cfg.name} (Engine V3 & AI) ${cfg.flag}`, width / 2, 60);
+    ctx.fillText(`${cfg.flag} แนวทาง${cfg.name} (Engine V5 & AI) ${cfg.flag}`, width / 2, 60);
 
-    // Target Draw Date
-    ctx.fillStyle = '#FDE68A';
-    ctx.font = '600 25px Prompt, sans-serif';
-    ctx.fillText(`งวดประจำ${bannerData.drawDateThai} • ออก ${cfg.drawTimeLabel}`, width / 2, 116);
+    // Target Draw Date + Signal Gate status
+    ctx.fillStyle = bannerData.signalAction === 'SKIP_DRAW' ? '#FDA4AF' : '#FDE68A';
+    ctx.font = '600 22px Prompt, sans-serif';
+    const gateNote = bannerData.signalActionLabel ? `  •  ${bannerData.signalActionLabel}` : '';
+    ctx.fillText(`งวดประจำ${bannerData.drawDateThai} • ออก ${cfg.drawTimeLabel}${gateNote}`, width / 2, 116);
 
     // ===================================================
     // 👑 GRAND 3-DIGIT CONVICTION HERO BOX (ฟันธง 3 ตัวเต็ง)
@@ -174,8 +178,13 @@ export const BannerCardStudio: React.FC<BannerCardStudioProps> = ({
     ctx.fillStyle = '#F59E0B';
     ctx.font = 'bold 16px Prompt, sans-serif';
     ctx.textAlign = 'left';
+    const rateLabel = bannerData.single19Last12Rate
+      ? ` (12งวด ${bannerData.single19Last12Rate}% / 35งวด ${bannerData.single19HitRate ?? 0}%)`
+      : bannerData.single19HitRate
+      ? ` (Backtest ${bannerData.single19HitRate}%)`
+      : '';
     ctx.fillText(
-      `🔥 รูด 1 ตัว 19 ประตู บน+ล่าง${bannerData.single19HitRate ? ` (Backtest ${bannerData.single19HitRate}%)` : ''}:`,
+      `🔥 รูด 1 ตัว 19 ประตู บน+ล่าง${rateLabel}:`,
       105,
       345
     );

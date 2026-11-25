@@ -15,11 +15,18 @@ const DAY_META: Record<number, { en: LaoLotteryDraw['dayOfWeek']; th: string; sh
   6: { en: 'Saturday', th: 'วันเสาร์', shortTh: 'เสาร์' },
 };
 
-// Baseline daily draws for Hanoi (Normal) 18:30 น. (updated with 2026-11-18: 915 / 95)
+// Baseline daily draws for Hanoi (Normal) 18:30 น. (updated through 2026-11-25)
 // Format: [YYYY-MM-DD, 5-digit Special Prize (or --XXX if 3-digit top only), 2-digit Bottom (Giải Nhất tail)]
 const HANOI_TUPLES: Array<[string, string, string]> = [
-  ['2026-11-18', '--915', '95'],
-  ['2026-11-17', '48319', '64'],
+  ['2026-11-25', '05302', '91'],
+  ['2026-11-24', '17489', '30'],
+  ['2026-11-23', '94495', '45'],
+  ['2026-11-22', '92286', '21'],
+  ['2026-11-21', '06804', '86'],
+  ['2026-11-20', '10760', '87'],
+  ['2026-11-19', '15178', '62'],
+  ['2026-11-18', '21915', '95'],
+  ['2026-11-17', '29865', '20'],
   ['2026-11-16', '72604', '38'],
   ['2026-11-15', '19582', '71'],
   ['2026-11-14', '64075', '29'],

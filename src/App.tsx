@@ -78,7 +78,7 @@ function buildAnalysisFromStats(
       expertConsensus: 7,
       aiDeep: 12,
     },
-    facebookPostContent: `${cfg.flag} สรุปแนวทาง${cfg.name} ประจำ${upcomingData.drawDateThai} ${cfg.flag}\n(Engine V4 รูด 1 ตัว 19 ประตู บน+ล่าง • Backtest ${single19.testedDraws} งวดจริงเข้า ${single19.hitRatePercent}% เกินมาตรฐาน ${single19.standardTargetRate}%)\n\n🔥 【 ตัวเดียวเน้นๆ รูด 19 ประตู บน+ล่าง 】:  ⭐ ${highlightMain} ⭐  (ค้าง 4 ตำแหน่ง ${single19.primaryPick.dueGap4Pos} งวด • คะแนน ${single19.primaryPick.score}/100)\n🛡️ ตัวกันรอง: ${highlightSecondary} (ค้าง ${single19.backupPick.dueGap4Pos} งวด)\n\n🎯 เจาะ 2 ตัวบน (5 ชุดคัดพิเศษ): ${topList.slice(0, 5).join(' - ')}\n🎯 เจาะ 2 ตัวล่าง: ${bottomList.slice(0, 4).join(' - ')}\n\n👑 【 ฟันธง 3 ตัวเต็ง เม็ดเดียว 】:  🌟 ${conv3D.mainPick} 🌟\n💎 ชุด 6 กลับ (6 ประตูเต็ง-โต๊ด): ${conv3D.permutations6.join(' - ')}\n\n🛡️ 【 พอร์ต 15 ชุด V3 (13 ชุดหลัก + ${doubleShieldList.length} เกราะกันเบิ้ล) 】:\n🥇 Tier 1 (เม็ดทอง): ${portfolio15.tier1Gold.join(' - ')}\n🥈 Tier 2 (เม็ดเงิน): ${portfolio15.tier2Silver.join(' - ')}\n🥉 Tier 3 (หลักเสริม + กันเบิ้ล): ${portfolio15.tier3Shield.join(' - ')}\n\n⭐ ${cfg.fourDigitsLabel} แจ็กพอตเสริม: ${conv3D.fourDigitJackpot}${animalLine}\n\n📌 สนับสนุนการเสี่ยงโชคอย่างมีสติ ข้อมูลนี้คำนวณตามหลักคณิตศาสตร์สถิติและความน่าจะเป็น\n${cfg.hashtags}`,
+    facebookPostContent: `${cfg.flag} สรุปแนวทาง${cfg.name} ประจำ${upcomingData.drawDateThai} ${cfg.flag}\n(Engine V5 Anti-Dead-Digit • ${single19.signalActionLabel})\n📊 Backtest 35 งวด: ${single19.hitRatePercent}% (PLAY ${single19.gatedHitRatePercent}%) | 12 งวดล่าสุด: ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%)\n\n🔥 【 ตัวเดียวเน้นๆ รูด 19 ประตู บน+ล่าง 】:  ⭐ ${highlightMain} ⭐  (ค้าง 4 ตำแหน่ง ${single19.primaryPick.dueGap4Pos} งวด • คะแนน ${single19.primaryPick.score}/100)\n🛡️ ตัวกันรอง: ${highlightSecondary} (ค้าง ${single19.backupPick.dueGap4Pos} งวด)\n\n🎯 เจาะ 2 ตัวบน (5 ชุดคัดพิเศษ): ${topList.slice(0, 5).join(' - ')}\n🎯 เจาะ 2 ตัวล่าง (เอนจินล่าง V5): ${bottomList.slice(0, 4).join(' - ')}\n\n👑 【 ฟันธง 3 ตัวเต็ง เม็ดเดียว 】:  🌟 ${conv3D.mainPick} 🌟\n💎 ชุด 6 กลับ (6 ประตูเต็ง-โต๊ด): ${conv3D.permutations6.join(' - ')}\n\n🛡️ 【 พอร์ต 15 ชุด V5 (13 ชุดหลัก + ${doubleShieldList.length} เกราะกันเบิ้ล) 】:\n🥇 Tier 1 (เม็ดทอง): ${portfolio15.tier1Gold.join(' - ')}\n🥈 Tier 2 (เม็ดเงิน): ${portfolio15.tier2Silver.join(' - ')}\n🥉 Tier 3 (หลักเสริม + กันเบิ้ล): ${portfolio15.tier3Shield.join(' - ')}\n\n⭐ ${cfg.fourDigitsLabel} แจ็กพอตเสริม: ${conv3D.fourDigitJackpot}${animalLine}\n\n📌 สนับสนุนการเสี่ยงโชคอย่างมีสติ ข้อมูลนี้คำนวณตามหลักคณิตศาสตร์สถิติและความน่าจะเป็น\n${cfg.hashtags}`,
     generatedAt: new Date().toISOString(),
   };
 }
@@ -568,6 +568,9 @@ export default function App() {
               highlightMain: stats.singleDigit19Door?.primaryPick?.digit || analysis?.highlightMain || String(stats.recommendedRunDigits?.[0] ?? '0'),
               highlightSecondary: stats.singleDigit19Door?.backupPick?.digit || analysis?.highlightSecondary || String(stats.recommendedRunDigits?.[1] ?? '0'),
               single19HitRate: stats.singleDigit19Door?.hitRatePercent,
+              single19Last12Rate: stats.singleDigit19Door?.last12HitRatePercent,
+              signalAction: stats.singleDigit19Door?.signalAction,
+              signalActionLabel: stats.singleDigit19Door?.signalActionLabel,
               twoDigitsTop: analysis?.twoDigitsTop || stats.threeDigitConviction.derivedTwoDigits.topList,
               twoDigitsBottom: analysis?.twoDigitsBottom || stats.threeDigitConviction.derivedTwoDigits.bottomList,
               threeDigitsDirect: analysis?.threeDigitsDirect || [stats.threeDigitConviction.mainPick, ...stats.threeDigitConviction.supportingPicks],

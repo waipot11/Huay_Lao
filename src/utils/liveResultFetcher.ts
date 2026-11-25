@@ -78,7 +78,7 @@ export async function fetchLiveLaoResults(): Promise<LiveFetchOutcome> {
   const todayIso = getBangkokTodayIso();
   try {
     const tagUrl = 'https://www.sanook.com/news/tag/%E0%B8%AB%E0%B8%A7%E0%B8%A2%E0%B8%A5%E0%B8%B2%E0%B8%A7/';
-    const tagHtml = await fetchTextWithTimeout(tagUrl, 7000);
+    const tagHtml = await fetchTextWithTimeout(tagUrl, 4500);
     const links = Array.from(
       new Set(
         Array.from(tagHtml.matchAll(/href="(https:\/\/www\.sanook\.com\/news\/\d+\/?)"/g)).map((m) => m[1])
@@ -87,55 +87,55 @@ export async function fetchLiveLaoResults(): Promise<LiveFetchOutcome> {
 
     const parsedByDate = new Map<string, LaoLotteryDraw>();
 
-    for (const url of links) {
-      try {
-        const html = await fetchTextWithTimeout(url, 7000);
-        const txt = html
-          .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-          .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-          .replace(/<[^>]+>/g, ' ')
-          .replace(/\s+/g, ' ');
+    const htmlPages = await Promise.all(
+      links.map((url) => fetchTextWithTimeout(url, 4500).catch(() => null))
+    );
 
-        // Strict non-bridging pattern so a pending "xx" block cannot accidentally capture the next historical block
-        const re =
-          /ผลหวยลาว(?:วันนี้|งวด)?\s*(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s*(?:ออกอะไรบ้าง)?\s*เลข\s*6\s*ตัว\s*[:：]?\s*(\d{6})/g;
-        let m: RegExpExecArray | null;
-        while ((m = re.exec(txt)) !== null) {
-          const dd = m[1].padStart(2, '0');
-          const mm = m[2].padStart(2, '0');
-          let y = parseInt(m[3], 10);
-          if (y < 100) y = 2500 + y - 543;
-          else if (y > 2400) y -= 543;
-          const iso = `${y}-${mm}-${dd}`;
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso > todayIso) continue;
+    for (const html of htmlPages) {
+      if (!html) continue;
+      const txt = html
+        .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+        .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ');
 
-          const sixDigits = m[4];
-          if (!/^\d{6}$/.test(sixDigits) || parsedByDate.has(iso)) continue;
+      // Strict non-bridging pattern so a pending "xx" block cannot accidentally capture the next historical block
+      const re =
+        /ผลหวยลาว(?:วันนี้|งวด)?\s*(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s*(?:ออกอะไรบ้าง)?\s*เลข\s*6\s*ตัว\s*[:：]?\s*(\d{6})/g;
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(txt)) !== null) {
+        const dd = m[1].padStart(2, '0');
+        const mm = m[2].padStart(2, '0');
+        let y = parseInt(m[3], 10);
+        if (y < 100) y = 2500 + y - 543;
+        else if (y > 2400) y -= 543;
+        const iso = `${y}-${mm}-${dd}`;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso > todayIso) continue;
 
-          const meta = resolveDateMeta(iso);
-          const fourDigits = sixDigits.slice(-4);
-          const threeDigitsTop = sixDigits.slice(-3);
-          const twoDigitsTop = sixDigits.slice(-2);
-          const twoDigitsBottom = sixDigits.slice(2, 4);
-          const animalName = lookupAnimalName(twoDigitsTop);
+        const sixDigits = m[4];
+        if (!/^\d{6}$/.test(sixDigits) || parsedByDate.has(iso)) continue;
 
-          parsedByDate.set(iso, {
-            id: `lao-${iso}`,
-            drawDate: iso,
-            drawDateThai: meta.drawDateThai,
-            dayOfWeek: meta.dayOfWeek,
-            dayOfWeekThai: meta.dayOfWeekThai,
-            sixDigits,
-            fourDigits,
-            threeDigitsTop,
-            twoDigitsTop,
-            twoDigitsBottom,
-            animalName,
-            animalNumber: twoDigitsTop,
-          });
-        }
-      } catch {
-        // Continue to next article if one fails
+        const meta = resolveDateMeta(iso);
+        const fourDigits = sixDigits.slice(-4);
+        const threeDigitsTop = sixDigits.slice(-3);
+        const twoDigitsTop = sixDigits.slice(-2);
+        const twoDigitsBottom = sixDigits.slice(2, 4);
+        const animalName = lookupAnimalName(twoDigitsTop);
+
+        parsedByDate.set(iso, {
+          id: `lao-${iso}`,
+          drawDate: iso,
+          drawDateThai: meta.drawDateThai,
+          dayOfWeek: meta.dayOfWeek,
+          dayOfWeekThai: meta.dayOfWeekThai,
+          sixDigits,
+          fourDigits,
+          threeDigitsTop,
+          twoDigitsTop,
+          twoDigitsBottom,
+          animalName,
+          animalNumber: twoDigitsTop,
+        });
       }
     }
 
@@ -158,7 +158,7 @@ export async function fetchLiveHanoiResults(): Promise<LiveFetchOutcome> {
   const sourceName = 'XSKT Miền Bắc Official RSS';
   const todayIso = getBangkokTodayIso();
   try {
-    const rss = await fetchTextWithTimeout('https://xskt.com.vn/rss-feed/mien-bac-xsmb.rss', 7000);
+    const rss = await fetchTextWithTimeout('https://xskt.com.vn/rss-feed/mien-bac-xsmb.rss', 4500);
     const parsedByDate = new Map<string, LaoLotteryDraw>();
     const itemRe = /<item>([\s\S]*?)<\/item>/g;
     let im: RegExpExecArray | null;
@@ -213,7 +213,7 @@ export async function fetchLiveMalayResults(): Promise<LiveFetchOutcome> {
   const sourceName = '4D88 Magnum 4D Live';
   const todayIso = getBangkokTodayIso();
   try {
-    const html = await fetchTextWithTimeout('https://www.4d88.com/', 7000);
+    const html = await fetchTextWithTimeout('https://www.4d88.com/', 4500);
     const txt = html
       .replace(/<script[\s\S]*?<\/script>/gi, ' ')
       .replace(/<style[\s\S]*?<\/style>/gi, ' ')
@@ -221,36 +221,41 @@ export async function fetchLiveMalayResults(): Promise<LiveFetchOutcome> {
       .replace(/<[^>]+>/g, ' ')
       .replace(/\s+/g, ' ');
 
-    const m = txt.match(
-      /Magnum 4D\s+(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+(\d{2})-(\d{2})-(\d{4})[\s\S]{0,180}?1st Prize\s+(\d{4})\s+2nd Prize\s+(\d{4})/i
+    const parsedByDate = new Map<string, LaoLotteryDraw>();
+    const magnumRe =
+      /Magnum 4D\s+(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+(\d{2})-(\d{2})-(\d{4})[\s\S]{0,180}?1st Prize\s+(\d{4})\s+2nd Prize\s+(\d{4})/gi;
+    let m: RegExpExecArray | null;
+
+    while ((m = magnumRe.exec(txt)) !== null) {
+      const iso = `${m[3]}-${m[2]}-${m[1]}`;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso > todayIso || parsedByDate.has(iso)) continue;
+
+      const prize1 = m[4];
+      const prize2 = m[5];
+      const meta = resolveDateMeta(iso);
+
+      parsedByDate.set(iso, {
+        id: `malay-${iso}`,
+        drawDate: iso,
+        drawDateThai: meta.drawDateThai,
+        dayOfWeek: meta.dayOfWeek,
+        dayOfWeekThai: meta.dayOfWeekThai,
+        sixDigits: prize1,
+        fourDigits: prize1,
+        threeDigitsTop: prize1.slice(-3),
+        twoDigitsTop: prize1.slice(-2),
+        twoDigitsBottom: prize2.slice(-2),
+      });
+    }
+
+    const fetchedDraws = Array.from(parsedByDate.values()).sort((a, b) =>
+      b.drawDate.localeCompare(a.drawDate)
     );
-    if (!m) {
+    if (fetchedDraws.length === 0) {
       return { lotteryType: 'malay', sourceName, fetchedDraws: [], ok: false, error: 'ผล Magnum 4D ยังไม่ออกหรือกำลังรออัปเดต' };
     }
 
-    const iso = `${m[3]}-${m[2]}-${m[1]}`;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso > todayIso) {
-      return { lotteryType: 'malay', sourceName, fetchedDraws: [], ok: false };
-    }
-
-    const prize1 = m[4];
-    const prize2 = m[5];
-    const meta = resolveDateMeta(iso);
-
-    const draw: LaoLotteryDraw = {
-      id: `malay-${iso}`,
-      drawDate: iso,
-      drawDateThai: meta.drawDateThai,
-      dayOfWeek: meta.dayOfWeek,
-      dayOfWeekThai: meta.dayOfWeekThai,
-      sixDigits: prize1,
-      fourDigits: prize1,
-      threeDigitsTop: prize1.slice(-3),
-      twoDigitsTop: prize1.slice(-2),
-      twoDigitsBottom: prize2.slice(-2),
-    };
-
-    return { lotteryType: 'malay', sourceName, fetchedDraws: [draw], ok: true };
+    return { lotteryType: 'malay', sourceName, fetchedDraws, ok: true };
   } catch (err: any) {
     return {
       lotteryType: 'malay',

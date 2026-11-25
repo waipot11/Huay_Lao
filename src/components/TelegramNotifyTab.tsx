@@ -211,7 +211,10 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
   const main4D = conv3D.fourDigitJackpot;
   const highlightMain = single19?.primaryPick?.digit ?? String(stats.recommendedRunDigits?.[0] ?? main3D[0] ?? '0');
   const highlightSecondary = single19?.backupPick?.digit ?? String(stats.recommendedRunDigits?.[1] ?? main3D[1] ?? '0');
-  const filterBadge = single19?.passesStandardFilter ? '✅ ผ่านเกณฑ์เกินมาตรฐาน' : '⏳ เฝ้าระวัง';
+  const signalGateLine = single19?.signalActionLabel || '⏳ เฝ้าระวัง';
+  const last12Rate = single19?.last12HitRatePercent ?? 0;
+  const dual12Rate = single19?.last12DualRatePercent ?? 0;
+  const gatedPlayRate = single19?.gatedHitRatePercent ?? 0;
   const topPairs = (conv3D.derivedTwoDigits?.topList || [conv3D.derivedTwoDigits.top]).slice(0, 5).join(' - ');
   const bottomPairs = (conv3D.derivedTwoDigits?.bottomList || [conv3D.derivedTwoDigits.bottom]).slice(0, 4).join(' - ');
   const animalMain = `${conv3D.animalLink.name} (${conv3D.animalLink.number})`;
@@ -230,18 +233,19 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
   const telegramHtmlPreviewMessage = `${cfg.flag}<b>【 แจ้งเตือนสมาชิกกลุ่ม! ${cfg.name}ออกวันนี้ 】</b>${cfg.flag}
 ⏰ เวลาแจ้งเตือน ${targetNotificationTime} (หวยออกเวลา ${cfg.drawTimeLabel})
 📅 งวดประจำ${upcoming.drawDateThai}
-📊 <i>Engine V4 รูด 1 ตัว 19 ประตู บน+ล่าง (Backtest ${single19?.testedDraws ?? 35} งวดจริง: เข้า ${single19?.hitRatePercent ?? 0}% • ${filterBadge})</i>
+🚦 <b>Signal Gate (Engine V5):</b> ${signalGateLine}
+📊 <i>ฟอร์ม 12 งวดล่าสุด: ${last12Rate}% (คุม 2 ตัว ${dual12Rate}%) • 35 งวด: ${single19?.hitRatePercent ?? 0}% • รอบ PLAY: ${gatedPlayRate}%</i>
 
 🔥 <b>รูด 1 ตัว 19 ประตู บน+ล่าง (ตัวเดียวเน้นๆ):</b> 🌟 <code>${highlightMain}</code> 🌟 (ค้าง ${single19?.primaryPick?.dueGap4Pos ?? '-'} งวด • คะแนน ${single19?.primaryPick?.score ?? '-'})
-🛡️ <b>ตัวกันรอง:</b> <code>${highlightSecondary}</code> (ค้าง ${single19?.backupPick?.dueGap4Pos ?? '-'} งวด)
+🛡️ <b>ตัวกันรอง (คุม 2 ตัว):</b> <code>${highlightSecondary}</code> (ค้าง ${single19?.backupPick?.dueGap4Pos ?? '-'} งวด)
 
 🎯 <b>2 ตัวบน (5 ชุดคัดพิเศษ):</b> <code>${topPairs}</code>
-🎯 <b>2 ตัวล่าง:</b> <code>${bottomPairs}</code>
+🎯 <b>2 ตัวล่าง (เอนจินล่าง V5):</b> <code>${bottomPairs}</code>
 
 👑 <b>ฟันธง 3 ตัวเต็ง เม็ดเดียว:</b> <code>${main3D}</code>
 💎 <b>ชุด 6 กลับ (เต็ง-โต๊ด):</b> <code>${conv3D.permutations6.join(' - ')}</code>
 
-🛡️ <b>พอร์ต 15 ชุด V3 (13 ชุดหลัก + ${doubleShieldList.length} เกราะกันเบิ้ล):</b>
+🛡️ <b>พอร์ต 15 ชุด V5 (${15 - doubleShieldList.length} ชุดหลัก + ${doubleShieldList.length} เกราะกันเบิ้ล):</b>
 🥇 <b>Tier 1 (เม็ดทอง):</b> <code>${portfolio15.tier1Gold.join(' - ')}</code>
 🥈 <b>Tier 2 (เม็ดเงิน):</b> <code>${portfolio15.tier2Silver.join(' - ')}</code>
 🥉 <b>Tier 3 (หลักเสริม + กันเบิ้ล):</b> <code>${portfolio15.tier3Shield.join(' - ')}</code>${

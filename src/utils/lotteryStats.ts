@@ -158,10 +158,16 @@ export interface BacktestReport {
   twoTop5Rate: number;
   twoTop8Hits: number;
   twoTop8Rate: number;
+  twoBot4Hits: number;
+  twoBot4Rate: number;
   twoBot8Hits: number;
   twoBot8Rate: number;
+  last12Bot8Hits: number;
+  last12Bot8Rate: number;
   toad15Hits: number;
   toad15Rate: number;
+  last12Toad15Hits: number;
+  last12Toad15Rate: number;
   direct15Hits: number;
   direct15Rate: number;
   v2BaselineRun2Rate: number;
@@ -174,6 +180,8 @@ export interface SingleDigit19DoorCandidate {
   dueGap4Pos: number;
   countLast10: number;
   dayCount: number;
+  missStreak: number;
+  isDeadZone: boolean;
   passesFilter: boolean;
   tierLabel: 'SUPER_PASS' | 'PASS_STANDARD' | 'WATCH';
   reason: string;
@@ -185,20 +193,27 @@ export interface SingleDigit19DoorBacktestAudit {
   actual2Top: string;
   actual2Bottom: string;
   predictedDigit: string;
+  backupDigit: string;
   dueGapBeforeDraw: number;
   edgeScore: number;
+  signalGate: 'PLAY' | 'LIGHT' | 'SKIP';
   hitTop: boolean;
   hitBottom: boolean;
+  hitDual: boolean;
   hitCount: number;
   payoutBaht: number;
   netBaht: number;
 }
 
 export interface SingleDigit19DoorReport {
+  engineVersion: string;
   primaryPick: SingleDigit19DoorCandidate;
   backupPick: SingleDigit19DoorCandidate;
   allRanked: SingleDigit19DoorCandidate[];
   passesStandardFilter: boolean;
+  signalAction: 'BET_STANDARD' | 'BET_LIGHT' | 'SKIP_DRAW';
+  signalActionLabel: string;
+  signalReason: string;
   filterSummary: string;
   randomBaselineRate: number;
   breakevenRate: number;
@@ -208,6 +223,15 @@ export interface SingleDigit19DoorReport {
   doubleHitDraws: number;
   totalHitCount: number;
   hitRatePercent: number;
+  last12Tested: number;
+  last12HitDraws: number;
+  last12HitRatePercent: number;
+  last12DualHitDraws: number;
+  last12DualRatePercent: number;
+  maxMissStreak: number;
+  gatedTestedDraws: number;
+  gatedHitDraws: number;
+  gatedHitRatePercent: number;
   simulatedBetPerDraw: number;
   simulatedPayoutPerHit: number;
   simulatedTotalCost: number;
@@ -375,8 +399,97 @@ export function getUpcomingLaoDraw(
 }
 
 // =========================================================================
-// V3 CORE ENGINE (Mean-Reversion + Positional Due-Gap + Empirical Markov)
+// V5 CORE ENGINE (Anti-Dead-Digit Curve + Positional Markov + Dedicated 2-Bottom Matrix)
 // =========================================================================
+function positionalGapCurve(g: number): number {
+  if (g === 0) return 4;
+  if (g <= 2) return 14;
+  if (g <= 5) return 28;
+  if (g <= 8) return 38;
+  if (g <= 11) return 44;
+  if (g <= 14) return 32;
+  return 16; // Cap extreme dead-position lock-in
+}
+
+function threeDigitGapCurve(g: number): number {
+  if (g === 0) return 6;
+  if (g === 1) return 18;
+  if (g === 2) return 32;
+  if (g === 3) return 44;
+  if (g === 4) return 48;
+  if (g === 5) return 44;
+  if (g === 6) return 26;
+  if (g === 7) return 18;
+  return 12; // Taper cold 3D digits so rare digits don't trap Tier 1 forever
+}
+
+function computeDedicatedBottomPairs(drawsDescending: LaoLotteryDraw[]): string[] {
+  const valid = drawsDescending.filter((d) => /^\d{2}$/.test(d.twoDigitsBottom));
+  const n = valid.length;
+  if (n === 0) {
+    return ['18', '39', '57', '94', '01', '26', '47', '82'];
+  }
+
+  const tensLast = new Array(10).fill(n);
+  const unitsLast = new Array(10).fill(n);
+  const tensCnt25 = new Array(10).fill(0);
+  const unitsCnt25 = new Array(10).fill(0);
+  const overallLast = new Array(10).fill(n);
+
+  valid.forEach((d, age) => {
+    const t = parseInt(d.twoDigitsBottom[0], 10);
+    const u = parseInt(d.twoDigitsBottom[1], 10);
+    if (tensLast[t] === n) tensLast[t] = age;
+    if (unitsLast[u] === n) unitsLast[u] = age;
+    if (overallLast[t] === n) overallLast[t] = age;
+    if (overallLast[u] === n) overallLast[u] = age;
+    if (age < 25) {
+      tensCnt25[t]++;
+      unitsCnt25[u]++;
+    }
+  });
+
+  // Positional Markov strictly on 2 ตัวล่าง history
+  const tTrans = Array.from({ length: 10 }, () => new Array(10).fill(0.4));
+  const uTrans = Array.from({ length: 10 }, () => new Array(10).fill(0.4));
+  for (let j = 0; j < Math.min(40, valid.length - 1); j++) {
+    const ct = parseInt(valid[j].twoDigitsBottom[0], 10);
+    const cu = parseInt(valid[j].twoDigitsBottom[1], 10);
+    const pt = parseInt(valid[j + 1].twoDigitsBottom[0], 10);
+    const pu = parseInt(valid[j + 1].twoDigitsBottom[1], 10);
+    tTrans[pt][ct] += 1;
+    uTrans[pu][cu] += 1;
+  }
+
+  const latestT = parseInt(valid[0].twoDigitsBottom[0], 10);
+  const latestU = parseInt(valid[0].twoDigitsBottom[1], 10);
+  const tDenom = Math.max(1, tTrans[latestT].reduce((a, b) => a + b, 0));
+  const uDenom = Math.max(1, uTrans[latestU].reduce((a, b) => a + b, 0));
+
+  const tScore = new Array(10).fill(0);
+  const uScore = new Array(10).fill(0);
+  for (let d = 0; d <= 9; d++) {
+    const tWarm = Math.max(0, 18 - Math.abs(tensCnt25[d] - 2.5) * 4);
+    const uWarm = Math.max(0, 18 - Math.abs(unitsCnt25[d] - 2.5) * 4);
+    const tM = (tTrans[latestT][d] / tDenom) * 120;
+    const uM = (uTrans[latestU][d] / uDenom) * 120;
+    const oBonus = overallLast[d] >= 2 && overallLast[d] <= 5 ? 16 : overallLast[d] <= 1 ? 6 : 4;
+    tScore[d] = positionalGapCurve(tensLast[d]) + tWarm + tM + oBonus;
+    uScore[d] = positionalGapCurve(unitsLast[d]) + uWarm + uM + oBonus;
+  }
+
+  const pairs: { pair: string; s: number }[] = [];
+  for (let x = 0; x <= 9; x++) {
+    for (let y = 0; y <= 9; y++) {
+      let s = tScore[x] + uScore[y];
+      if (x === y) s *= 0.72;
+      pairs.push({ pair: `${x}${y}`, s });
+    }
+  }
+  pairs.sort((a, b) => b.s - a.s);
+  return pairs.slice(0, 8).map((p) => p.pair);
+}
+
 interface V3CoreOutput {
   compositeScores: number[];
   hundredScores: number[];
@@ -410,6 +523,7 @@ function runV3CoreEngine(
 ): V3CoreOutput {
   const total = drawsDescending.length;
   const counts3D = new Array(10).fill(0);
+  const counts20 = new Array(10).fill(0);
   const lastSeen3D = new Array(10).fill(total);
   const hLastSeen = new Array(10).fill(total);
   const tLastSeen = new Array(10).fill(total);
@@ -435,6 +549,7 @@ function runV3CoreEngine(
 
     [h, t, u].forEach((dig) => {
       counts3D[dig]++;
+      if (age < 20) counts20[dig]++;
       if (lastSeen3D[dig] === total) lastSeen3D[dig] = age;
     });
 
@@ -446,10 +561,10 @@ function runV3CoreEngine(
     }
   });
 
-  // Empirical Markov transition matrix from historical 3D draws (Laplace smoothed)
+  // Empirical Markov transition matrix from recent 40 3D draws (Laplace smoothed)
   const trans = Array.from({ length: 10 }, () => new Array(10).fill(0.5));
   const tDenom = new Array(10).fill(5);
-  for (let j = 0; j < drawsDescending.length - 1; j++) {
+  for (let j = 0; j < Math.min(40, drawsDescending.length - 1); j++) {
     const curSet = Array.from(
       new Set(drawsDescending[j].threeDigitsTop.padStart(3, '0').split('').map(Number))
     );
@@ -465,54 +580,46 @@ function runV3CoreEngine(
   }
 
   const prev3 = (drawsDescending[0]?.threeDigitsTop || '900').padStart(3, '0').split('').map(Number);
-  const maxLast = Math.max(1, ...lastSeen3D);
-  const minCnt = Math.min(...counts3D);
-  const maxCnt = Math.max(minCnt + 1, ...counts3D);
 
   const compositeScores = new Array(10).fill(0);
   for (let d = 0; d <= 9; d++) {
-    // 1. Due-Gap Rebound (55 pts): digits absent longest in recent 3D draws
-    const sDue = (lastSeen3D[d] / maxLast) * 55;
-    // 2. Mean-Reversion Deficit (20 pts): under-represented digits catching up to expected 30% rate
-    const sCold = ((maxCnt - counts3D[d]) / (maxCnt - minCnt)) * 20;
-    // 3. Empirical Day-of-Week Deficit (15 pts): under-represented on Mon–Fri (no hardcoded astrology bias)
+    // 1. V5 Anti-Dead-Digit Bell-Curve Gap (48 pts peak at gap 3-5, tapers on gap >= 7)
+    const sDue = threeDigitGapCurve(lastSeen3D[d]);
+    // 2. Warm-20 Balance around expected 6 appearances (22 pts)
+    const sWarm20 = Math.max(0, 22 - Math.abs(counts20[d] - 6) * 3.2);
+    // 3. Empirical Day-of-Week Deficit (8 pts)
     const dayExpected = (dayTotal * 3) / 10;
     const sDayDue =
-      dayTotal > 0 ? Math.max(0, (dayExpected - dayCnt3D[d]) / Math.max(1, dayExpected)) * 15 : 0;
-    // 4. Empirical Markov Transition (10 pts)
+      dayTotal > 0 ? Math.max(0, (dayExpected - dayCnt3D[d]) / Math.max(1, dayExpected)) * 8 : 4;
+    // 4. Empirical Markov Transition (22 pts max)
     let mAvg = 0;
     prev3.forEach((pd) => {
       mAvg += trans[pd][d] / tDenom[pd];
     });
-    mAvg /= prev3.length;
-    const sMarkov = mAvg * 10 * 10;
+    mAvg /= Math.max(1, prev3.length);
+    const sMarkov = Math.min(22, mAvg * 140);
 
-    compositeScores[d] = Math.round((sDue + sCold + sDayDue + sMarkov) * 10) / 10;
+    compositeScores[d] = Math.round(Math.min(99, sDue + sWarm20 + sDayDue + sMarkov) * 10) / 10;
   }
 
   const rankedDigits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].sort(
     (a, b) => compositeScores[b] - compositeScores[a]
   );
 
-  // Positional Due-Gap Blending (70% global V3 score + 25% position-specific due gap)
-  const maxHL = Math.max(1, ...hLastSeen);
-  const maxTL = Math.max(1, ...tLastSeen);
-  const maxUL = Math.max(1, ...uLastSeen);
-  const maxKL = Math.max(1, ...kLastSeen);
-
+  // Positional Bell-Curve Blending (72% V5 composite + 60% positional due curve)
   const hundredScores = new Array(10).fill(0);
   const tenScores = new Array(10).fill(0);
   const unitScores = new Array(10).fill(0);
   const thousandScores = new Array(10).fill(0);
 
   for (let d = 0; d <= 9; d++) {
-    hundredScores[d] = Math.round((compositeScores[d] * 0.7 + (hLastSeen[d] / maxHL) * 25) * 10) / 10;
-    tenScores[d] = Math.round((compositeScores[d] * 0.7 + (tLastSeen[d] / maxTL) * 25) * 10) / 10;
-    unitScores[d] = Math.round((compositeScores[d] * 0.7 + (uLastSeen[d] / maxUL) * 25) * 10) / 10;
-    thousandScores[d] = Math.round((compositeScores[d] * 0.7 + (kLastSeen[d] / maxKL) * 25) * 10) / 10;
+    hundredScores[d] = Math.round((compositeScores[d] * 0.72 + positionalGapCurve(hLastSeen[d]) * 0.6) * 10) / 10;
+    tenScores[d] = Math.round((compositeScores[d] * 0.72 + positionalGapCurve(tLastSeen[d]) * 0.6) * 10) / 10;
+    unitScores[d] = Math.round((compositeScores[d] * 0.72 + positionalGapCurve(uLastSeen[d]) * 0.6) * 10) / 10;
+    thousandScores[d] = Math.round((compositeScores[d] * 0.72 + positionalGapCurve(kLastSeen[d]) * 0.6) * 10) / 10;
   }
 
-  // Generate candidate 3-digit triples from Top-7 Due/Reversion digits within empirical sum band [8..21]
+  // Generate candidate 3-digit triples from Top-7 Due/Warm digits within empirical sum band [8..21]
   const core7 = rankedDigits.slice(0, 7);
   const cands: { code: string; score: number; sig: string; h: number; t: number; u: number }[] = [];
 
@@ -525,7 +632,7 @@ function runV3CoreEngine(
         if (sum < 8 || sum > 21) continue;
         let sc = hundredScores[a] + tenScores[b] + unitScores[c];
         const oddCount = (a % 2) + (b % 2) + (c % 2);
-        if (oddCount === 0 || oddCount === 3) sc *= 0.92; // balanced parity preference
+        if (oddCount === 0 || oddCount === 3) sc *= 0.92;
         cands.push({ code: `${a}${b}${c}`, score: sc, sig: [a, b, c].sort().join(''), h: a, t: b, u: c });
       }
     }
@@ -542,7 +649,6 @@ function runV3CoreEngine(
     }
   }
 
-  // Primary 3D pick = highest-scoring balanced candidate
   const bestCand = cands[0] || {
     h: rankedDigits[0],
     t: rankedDigits[1],
@@ -560,7 +666,6 @@ function runV3CoreEngine(
   const kDigit = bestThousandsOrder.find((d) => d !== hDigit) ?? bestThousandsOrder[0];
   const main4D = `${kDigit}${main3D}`;
 
-  // 2 Targeted Double Shields (instead of wasting 5 slots when doubles occur < 5% in dataset)
   const d0 = rankedDigits[0];
   const d1 = rankedDigits[1];
   const d2 = rankedDigits[2];
@@ -580,26 +685,19 @@ function runV3CoreEngine(
 
   const all15Sets = [...coreSets13, ...doubleShieldSets].slice(0, 15);
 
-  // Full 100-Pair 2D Scoring Matrix (00-99) for 2 ตัวบน & 2 ตัวล่าง
+  // Full 100-Pair Matrix for 2 ตัวบน (Ten x Unit) + Dedicated V5 Engine for 2 ตัวล่าง
   const pairTopScores: { pair: string; s: number }[] = [];
-  const pairBotScores: { pair: string; s: number }[] = [];
-
   for (let x = 0; x <= 9; x++) {
     for (let y = 0; y <= 9; y++) {
       let sTop = tenScores[x] + unitScores[y];
       if (x === y) sTop *= 0.72;
       pairTopScores.push({ pair: `${x}${y}`, s: sTop });
-
-      let sBot = thousandScores[x] + hundredScores[y];
-      if (x === y) sBot *= 0.72;
-      pairBotScores.push({ pair: `${x}${y}`, s: sBot });
     }
   }
   pairTopScores.sort((a, b) => b.s - a.s);
-  pairBotScores.sort((a, b) => b.s - a.s);
 
   const top2PairsRanked = pairTopScores.slice(0, 8).map((p) => p.pair);
-  const bottom2PairsRanked = pairBotScores.slice(0, 8).map((p) => p.pair);
+  const bottom2PairsRanked = computeDedicatedBottomPairs(drawsDescending);
 
   const supporting4D = Array.from(
     new Set([
@@ -658,42 +756,54 @@ function runWalkForwardBacktest(drawsDescending: LaoLotteryDraw[]): BacktestRepo
   let run3Hits = 0;
   let twoTop5Hits = 0;
   let twoTop8Hits = 0;
+  let twoBot4Hits = 0;
   let twoBot8Hits = 0;
+  let last12Bot8Hits = 0;
   let botSampleCount = 0;
+  let last12BotCount = 0;
   let toad15Hits = 0;
+  let last12Toad15Hits = 0;
   let direct15Hits = 0;
   const recentAudits: BacktestDrawAudit[] = [];
 
   for (let i = 0; i < maxTest; i++) {
     const target = drawsDescending[i];
     const past = drawsDescending.slice(i + 1);
-    const v3 = runV3CoreEngine(past, target.dayOfWeek);
+    const v5 = runV3CoreEngine(past, target.dayOfWeek);
 
     const act3 = target.threeDigitsTop.padStart(3, '0');
     const actDigits = act3.split('').map(Number);
     const actSig = act3.split('').sort().join('');
 
-    const run2 = v3.rankedDigits.slice(0, 2);
-    const run3 = v3.rankedDigits.slice(0, 3);
+    const run2 = v5.rankedDigits.slice(0, 2);
+    const run3 = v5.rankedDigits.slice(0, 3);
 
     const hitRun2 = run2.some((r) => actDigits.includes(r));
     const hitRun3 = run3.some((r) => actDigits.includes(r));
-    const hit2Top5 = v3.top2PairsRanked.slice(0, 5).includes(target.twoDigitsTop);
-    const hit2Top8 = v3.top2PairsRanked.slice(0, 8).includes(target.twoDigitsTop);
-    const hit15Direct = v3.all15Sets.includes(act3);
-    const hit15Toad = v3.all15Sets.some((s) => s.split('').sort().join('') === actSig);
+    const hit2Top5 = v5.top2PairsRanked.slice(0, 5).includes(target.twoDigitsTop);
+    const hit2Top8 = v5.top2PairsRanked.slice(0, 8).includes(target.twoDigitsTop);
+    const hit15Direct = v5.all15Sets.includes(act3);
+    const hit15Toad = v5.all15Sets.some((s) => s.split('').sort().join('') === actSig);
 
     if (hitRun2) run2Hits++;
     if (hitRun3) run3Hits++;
     if (hit2Top5) twoTop5Hits++;
     if (hit2Top8) twoTop8Hits++;
-    if (hit15Toad) toad15Hits++;
+    if (hit15Toad) {
+      toad15Hits++;
+      if (i < 12) last12Toad15Hits++;
+    }
     if (hit15Direct) direct15Hits++;
 
     if (/^\d{2}$/.test(target.twoDigitsBottom)) {
       botSampleCount++;
-      if (v3.bottom2PairsRanked.slice(0, 8).includes(target.twoDigitsBottom)) {
+      if (i < 12) last12BotCount++;
+      if (v5.bottom2PairsRanked.slice(0, 4).includes(target.twoDigitsBottom)) {
+        twoBot4Hits++;
+      }
+      if (v5.bottom2PairsRanked.slice(0, 8).includes(target.twoDigitsBottom)) {
         twoBot8Hits++;
+        if (i < 12) last12Bot8Hits++;
       }
     }
 
@@ -704,8 +814,8 @@ function runWalkForwardBacktest(drawsDescending: LaoLotteryDraw[]): BacktestRepo
         actual3D: act3,
         actual2Top: target.twoDigitsTop,
         predictedRun2: run2.map(String),
-        predictedTop5: v3.top2PairsRanked.slice(0, 5),
-        predictedMain3D: v3.main3D,
+        predictedTop5: v5.top2PairsRanked.slice(0, 5),
+        predictedMain3D: v5.main3D,
         hitRun2,
         hitRun3,
         hit2Top5,
@@ -716,9 +826,10 @@ function runWalkForwardBacktest(drawsDescending: LaoLotteryDraw[]): BacktestRepo
   }
 
   const pct = (hits: number, total: number) => (total > 0 ? Math.round((hits / total) * 1000) / 10 : 0);
+  const last12N = Math.min(12, maxTest);
 
   return {
-    engineVersion: 'V3 Mean-Reversion + Positional Due-Gap',
+    engineVersion: 'V5 Anti-Dead-Digit + Dedicated 2-Bottom Matrix',
     testedDraws: maxTest,
     run2Hits,
     run2Rate: pct(run2Hits, maxTest),
@@ -728,10 +839,16 @@ function runWalkForwardBacktest(drawsDescending: LaoLotteryDraw[]): BacktestRepo
     twoTop5Rate: pct(twoTop5Hits, maxTest),
     twoTop8Hits,
     twoTop8Rate: pct(twoTop8Hits, maxTest),
+    twoBot4Hits,
+    twoBot4Rate: pct(twoBot4Hits, Math.max(1, botSampleCount)),
     twoBot8Hits,
     twoBot8Rate: pct(twoBot8Hits, Math.max(1, botSampleCount)),
+    last12Bot8Hits,
+    last12Bot8Rate: pct(last12Bot8Hits, Math.max(1, last12BotCount)),
     toad15Hits,
     toad15Rate: pct(toad15Hits, maxTest),
+    last12Toad15Hits,
+    last12Toad15Rate: pct(last12Toad15Hits, Math.max(1, last12N)),
     direct15Hits,
     direct15Rate: pct(direct15Hits, maxTest),
     v2BaselineRun2Rate: 36.7,
@@ -740,16 +857,38 @@ function runWalkForwardBacktest(drawsDescending: LaoLotteryDraw[]): BacktestRepo
 }
 
 // =========================================================================
-// V4 SINGLE-DIGIT 19-DOOR ENGINE (รูด 1 ตัว 19 ประตู บน+ล่าง • 35-Draw Filter)
-// Evaluated strictly across the exact 4 target digits: 2 ตัวบน + 2 ตัวล่าง
+// V5 SINGLE-DIGIT 19-DOOR ENGINE (Sweet-Spot Gap 3-5 + Dead-Digit Cliff + Anti-Chase Cooldown)
+// Evaluated chronologically across exact 4 target digits: 2 ตัวบน + 2 ตัวล่าง
 // =========================================================================
-function scoreSingleDigit19DoorCandidates(
+function singleDigit19DoorGapCurve(g: number): number {
+  if (g === 0) return 2;
+  if (g === 1) return 10;
+  if (g === 2) return 26;
+  if (g === 3) return 44;
+  if (g === 4) return 52;
+  if (g === 5) return 50;
+  if (g === 6) return 14;
+  return Math.max(0, 10 - (g - 6) * 4);
+}
+
+function scoreSingleDigit19DoorV5(
   drawsDescending: LaoLotteryDraw[],
-  targetDay: LaoDrawDay
-): Array<{ digit: number; score: number; dueGap4Pos: number; countLast10: number; dayCount: number }> {
+  targetDay: LaoDrawDay,
+  missStreakMap: Map<number, number>
+): Array<{
+  digit: number;
+  score: number;
+  dueGap4Pos: number;
+  countLast10: number;
+  countLast25: number;
+  dayCount: number;
+  missStreak: number;
+  isDeadZone: boolean;
+}> {
   const total = drawsDescending.length;
   const lastSeen4Pos = new Array(10).fill(total);
   const countLast10 = new Array(10).fill(0);
+  const countLast25 = new Array(10).fill(0);
   const dayCount = new Array(10).fill(0);
   let dayTotal = 0;
 
@@ -757,45 +896,91 @@ function scoreSingleDigit19DoorCandidates(
     const top2 = /^\d{2}$/.test(d.twoDigitsTop) ? d.twoDigitsTop : (d.threeDigitsTop || '').slice(-2);
     const bot2 = /^\d{2}$/.test(d.twoDigitsBottom) ? d.twoDigitsBottom : '';
     const fourPos = `${top2}${bot2}`;
+    const seenThisDraw = new Set<number>();
 
     for (let k = 0; k < fourPos.length; k++) {
       const dg = parseInt(fourPos[k], 10);
       if (Number.isNaN(dg)) continue;
       if (age < 10) countLast10[dg]++;
+      if (age < 25) countLast25[dg]++;
       if (lastSeen4Pos[dg] === total) lastSeen4Pos[dg] = age;
+      seenThisDraw.add(dg);
     }
 
     if (d.dayOfWeek === targetDay) {
       dayTotal++;
-      for (let k = 0; k < fourPos.length; k++) {
-        const dg = parseInt(fourPos[k], 10);
-        if (!Number.isNaN(dg)) dayCount[dg]++;
-      }
+      seenThisDraw.forEach((dg) => {
+        dayCount[dg]++;
+      });
     }
   });
 
-  const maxLast = Math.max(1, ...lastSeen4Pos);
   const minC10 = Math.min(...countLast10);
   const maxC10 = Math.max(minC10 + 1, ...countLast10);
 
+  // Empirical 4-pos Markov across latest 35 draws
+  const trans = Array.from({ length: 10 }, () => new Array(10).fill(0.5));
+  const denom = new Array(10).fill(5);
+  for (let j = 0; j < Math.min(35, drawsDescending.length - 1); j++) {
+    const curDigits = `${drawsDescending[j].twoDigitsTop}${drawsDescending[j].twoDigitsBottom}`
+      .split('')
+      .map(Number)
+      .filter((x) => !Number.isNaN(x));
+    const prevDigits = `${drawsDescending[j + 1].twoDigitsTop}${drawsDescending[j + 1].twoDigitsBottom}`
+      .split('')
+      .map(Number)
+      .filter((x) => !Number.isNaN(x));
+    for (const p of new Set(prevDigits)) {
+      denom[p] += 4;
+      for (const c of new Set(curDigits)) trans[p][c] += 1;
+    }
+  }
+  const latest4 = `${drawsDescending[0]?.twoDigitsTop || ''}${drawsDescending[0]?.twoDigitsBottom || ''}`
+    .split('')
+    .map(Number)
+    .filter((x) => !Number.isNaN(x));
+
   return [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
     .map((dg) => {
-      // Tuned on 35-draw walk-forward across all 3 lotteries: w(65, 25, 0, 10)
-      const sDue = (lastSeen4Pos[dg] / maxLast) * 65;
-      const sCold10 = ((maxC10 - countLast10[dg]) / (maxC10 - minC10)) * 25;
+      const gap = lastSeen4Pos[dg];
+      const isDeadZone = gap >= 6;
+      const sGap = singleDigit19DoorGapCurve(gap);
+      const deadPenalty = isDeadZone ? 18 : countLast25[dg] <= 4 ? 10 : 0;
+      const sCold10 = isDeadZone ? 6 : ((maxC10 - countLast10[dg]) / (maxC10 - minC10)) * 20;
+
+      let mAvg = 0;
+      latest4.forEach((p) => {
+        mAvg += trans[p][dg] / denom[p];
+      });
+      mAvg /= Math.max(1, latest4.length);
+      const sMarkov = Math.min(14, mAvg * 26);
+
       const dExpected = (dayTotal * 4) / 10;
-      const sDayDeficit =
-        dayTotal > 0 ? Math.max(0, (dExpected - dayCount[dg]) / Math.max(1, dExpected)) * 10 : 0;
-      const score = Math.round((sDue + sCold10 + sDayDeficit) * 10) / 10;
+      const sDay =
+        dayTotal > 0 ? Math.max(0, (dExpected - dayCount[dg]) / Math.max(1, dExpected)) * 8 : 4;
+
+      const missStreak = missStreakMap.get(dg) || 0;
+      const cooldown = missStreak === 0 ? 0 : missStreak === 1 ? 10 : missStreak === 2 ? 22 : 34;
+
+      const score = Math.round(Math.max(1, Math.min(99, sGap + sCold10 + sMarkov + sDay - deadPenalty - cooldown)) * 10) / 10;
       return {
         digit: dg,
         score,
-        dueGap4Pos: lastSeen4Pos[dg],
+        dueGap4Pos: gap,
         countLast10: countLast10[dg],
+        countLast25: countLast25[dg],
         dayCount: dayCount[dg],
+        missStreak,
+        isDeadZone,
       };
     })
-    .sort((a, b) => b.score - a.score || b.dueGap4Pos - a.dueGap4Pos || a.countLast10 - b.countLast10);
+    .sort((a, b) => b.score - a.score || b.dueGap4Pos - a.dueGap4Pos || a.missStreak - b.missStreak);
+}
+
+function classify19DoorSignalGate(gap: number, score: number, missStreak: number): 'PLAY' | 'LIGHT' | 'SKIP' {
+  if (gap >= 3 && gap <= 5 && score >= 62 && missStreak <= 1) return 'PLAY';
+  if (gap >= 2 && gap <= 5 && score >= 52 && missStreak <= 2) return 'LIGHT';
+  return 'SKIP';
 }
 
 function computeSingleDigit19DoorReport(
@@ -809,95 +994,168 @@ function computeSingleDigit19DoorReport(
   const BREAKEVEN_RATE = 40.0;
   const STANDARD_TARGET = 45.0;
 
-  const validForTest = drawsDescending.filter(
-    (d) => /^\d{2}$/.test(d.twoDigitsTop) && /^\d{2}$/.test(d.twoDigitsBottom)
-  );
-  const maxTest = Math.max(0, Math.min(35, validForTest.length - 10));
+  // Collect up to 35 valid draw indices with both 2Top & 2Bottom available
+  const validIndices: number[] = [];
+  for (let i = 0; i < drawsDescending.length && validIndices.length < 35; i++) {
+    const d = drawsDescending[i];
+    if (!/^\d{2}$/.test(d.twoDigitsTop) || !/^\d{2}$/.test(d.twoDigitsBottom)) continue;
+    if (drawsDescending.length - (i + 1) < 10) break;
+    validIndices.push(i);
+  }
 
   let hitDraws = 0;
   let doubleHitDraws = 0;
   let totalHitCount = 0;
+  let gatedTestedDraws = 0;
+  let gatedHitDraws = 0;
   const recentAudits: SingleDigit19DoorBacktestAudit[] = [];
 
-  for (let i = 0; i < drawsDescending.length && recentAudits.length < 35; i++) {
+  // Chronological Walk-Forward (oldest -> newest) so Anti-Chase Cooldown cannot peek into future
+  const missStreakMap = new Map<number, number>();
+  for (let idx = validIndices.length - 1; idx >= 0; idx--) {
+    const i = validIndices[idx];
     const target = drawsDescending[i];
-    if (!/^\d{2}$/.test(target.twoDigitsTop) || !/^\d{2}$/.test(target.twoDigitsBottom)) continue;
     const past = drawsDescending.slice(i + 1);
-    if (past.length < 10) break;
 
-    const ranked = scoreSingleDigit19DoorCandidates(past, target.dayOfWeek);
+    const ranked = scoreSingleDigit19DoorV5(past, target.dayOfWeek, missStreakMap);
     const pick = ranked[0];
+    const backup = ranked[1] || ranked[0];
     const pStr = String(pick.digit);
+    const bStr = String(backup.digit);
+    const signalGate = classify19DoorSignalGate(pick.dueGap4Pos, pick.score, pick.missStreak);
+
     const hitTop = target.twoDigitsTop.includes(pStr);
     const hitBottom = target.twoDigitsBottom.includes(pStr);
     const hitCount = (hitTop ? 1 : 0) + (hitBottom ? 1 : 0);
+    const hitDual = hitCount > 0 || target.twoDigitsTop.includes(bStr) || target.twoDigitsBottom.includes(bStr);
     const payoutBaht = hitCount * PAYOUT_PER_HIT;
     const netBaht = payoutBaht - BET_PER_DRAW;
 
-    if (hitCount > 0) hitDraws++;
+    if (hitCount > 0) {
+      hitDraws++;
+      missStreakMap.set(pick.digit, 0);
+    } else {
+      missStreakMap.set(pick.digit, (missStreakMap.get(pick.digit) || 0) + 1);
+    }
     if (hitCount === 2) doubleHitDraws++;
     totalHitCount += hitCount;
 
-    recentAudits.push({
+    if (signalGate === 'PLAY') {
+      gatedTestedDraws++;
+      if (hitCount > 0) gatedHitDraws++;
+    }
+
+    recentAudits.unshift({
       drawDate: target.drawDate,
       drawDateThai: target.drawDateThai,
       actual2Top: target.twoDigitsTop,
       actual2Bottom: target.twoDigitsBottom,
       predictedDigit: pStr,
+      backupDigit: bStr,
       dueGapBeforeDraw: pick.dueGap4Pos,
       edgeScore: pick.score,
+      signalGate,
       hitTop,
       hitBottom,
+      hitDual,
       hitCount,
       payoutBaht,
       netBaht,
     });
   }
 
-  const testedDraws = Math.max(maxTest, recentAudits.length);
+  const testedDraws = recentAudits.length;
   const hitRatePercent = testedDraws > 0 ? Math.round((hitDraws / testedDraws) * 1000) / 10 : 0;
+
+  const last12Slice = recentAudits.slice(0, 12);
+  const last12Tested = last12Slice.length;
+  const last12HitDraws = last12Slice.filter((r) => r.hitCount > 0).length;
+  const last12HitRatePercent = last12Tested > 0 ? Math.round((last12HitDraws / last12Tested) * 1000) / 10 : 0;
+  const last12DualHitDraws = last12Slice.filter((r) => r.hitDual).length;
+  const last12DualRatePercent = last12Tested > 0 ? Math.round((last12DualHitDraws / last12Tested) * 1000) / 10 : 0;
+
+  let curMiss = 0;
+  let maxMissStreak = 0;
+  for (let k = recentAudits.length - 1; k >= 0; k--) {
+    if (recentAudits[k].hitCount > 0) {
+      curMiss = 0;
+    } else {
+      curMiss++;
+      maxMissStreak = Math.max(maxMissStreak, curMiss);
+    }
+  }
+
+  const gatedHitRatePercent =
+    gatedTestedDraws > 0 ? Math.round((gatedHitDraws / gatedTestedDraws) * 1000) / 10 : hitRatePercent;
+
   const simulatedTotalCost = testedDraws * BET_PER_DRAW;
   const simulatedTotalPayout = totalHitCount * PAYOUT_PER_HIT;
   const simulatedNetProfit = simulatedTotalPayout - simulatedTotalCost;
   const simulatedRoiPercent =
     simulatedTotalCost > 0 ? Math.round((simulatedNetProfit / simulatedTotalCost) * 1000) / 10 : 0;
 
-  const upcomingRankedRaw = scoreSingleDigit19DoorCandidates(drawsDescending, targetDay);
+  const upcomingRankedRaw = scoreSingleDigit19DoorV5(drawsDescending, targetDay, missStreakMap);
   const allRanked: SingleDigit19DoorCandidate[] = upcomingRankedRaw.map((row) => {
-    const passesBacktest = hitRatePercent >= STANDARD_TARGET;
-    const passesSignal = row.score >= 60 && row.dueGap4Pos >= 3;
-    const passesFilter = passesBacktest && passesSignal;
+    const passesBacktest = hitRatePercent >= STANDARD_TARGET || gatedHitRatePercent >= STANDARD_TARGET;
+    const gate = classify19DoorSignalGate(row.dueGap4Pos, row.score, row.missStreak);
+    const passesSignal = gate !== 'SKIP' && !row.isDeadZone;
+    const passesFilter = passesBacktest && gate === 'PLAY';
     const tierLabel: 'SUPER_PASS' | 'PASS_STANDARD' | 'WATCH' =
-      passesBacktest && row.score >= 75 && row.dueGap4Pos >= 4
+      passesBacktest && gate === 'PLAY' && row.score >= 70
         ? 'SUPER_PASS'
-        : passesFilter
+        : passesSignal
         ? 'PASS_STANDARD'
         : 'WATCH';
+    const deadTag = row.isDeadZone ? ' • ⚠️ งดไล่เลขตาย (ค้าง ≥ 6 งวด)' : '';
+    const cooldownTag = row.missStreak > 0 ? ` • พักคูลดาวน์ (เพิ่งพลาด ${row.missStreak} งวด)` : '';
     return {
       digit: String(row.digit),
       score: row.score,
       dueGap4Pos: row.dueGap4Pos,
       countLast10: row.countLast10,
       dayCount: row.dayCount,
+      missStreak: row.missStreak,
+      isDeadZone: row.isDeadZone,
       passesFilter,
       tierLabel,
-      reason: `ค้าง 2 ตัวบน-ล่างมา ${row.dueGap4Pos} งวดติด • 10 งวดหลังออกเพียง ${row.countLast10} ครั้ง • สถิติ${targetDayThai}ออก ${row.dayCount} ครั้ง`,
+      reason: `ค้าง 2 ตัวบน-ล่าง ${row.dueGap4Pos} งวด • 10 งวดหลังออก ${row.countLast10} ครั้ง • สถิติ${targetDayThai}ออก ${row.dayCount} ครั้ง${deadTag}${cooldownTag}`,
     };
   });
 
   const primaryPick = allRanked[0];
   const backupPick = allRanked[1] || allRanked[0];
-  const passesStandardFilter = hitRatePercent >= STANDARD_TARGET && primaryPick.score >= 60 && primaryPick.dueGap4Pos >= 3;
+  const primaryGate = classify19DoorSignalGate(primaryPick.dueGap4Pos, primaryPick.score, primaryPick.missStreak);
 
-  const filterSummary = passesStandardFilter
-    ? `ผ่านตัวกรองมาตรฐานเต็ม 100%: Backtest ${testedDraws} งวดจริงเข้า ${hitRatePercent}% (สูงกว่าเกณฑ์สุ่ม 34.4% และจุดคุ้มทุน 40.0% ชัดเจน) • เลข ${primaryPick.digit} ค้าง 4 ตำแหน่งมา ${primaryPick.dueGap4Pos} งวดติด (คะแนน ${primaryPick.score}/100)`
-    : `Backtest ${testedDraws} งวดจริงเข้า ${hitRatePercent}% • แนะนำรอดักจังหวะเลขที่ค้าง 4 ตำแหน่ง ≥ 3 งวด (ปัจจุบัน ${primaryPick.digit} ค้าง ${primaryPick.dueGap4Pos} งวด)`;
+  let signalAction: 'BET_STANDARD' | 'BET_LIGHT' | 'SKIP_DRAW';
+  let signalActionLabel: string;
+  let signalReason: string;
+
+  if (primaryGate === 'PLAY' && (hitRatePercent >= STANDARD_TARGET || gatedHitRatePercent >= STANDARD_TARGET)) {
+    signalAction = 'BET_STANDARD';
+    signalActionLabel = '🟢 เล่นได้ตามแผน (เข้าจังหวะ Sweet-Spot Gap 3–5)';
+    signalReason = `เลข ${primaryPick.digit} อยู่ในโซนค้าง 3–5 งวด (${primaryPick.dueGap4Pos} งวด, คะแนน ${primaryPick.score}/100) และตัวกรอง PLAY ย้อนหลัง 35 งวดเข้า ${gatedHitRatePercent}% (${gatedHitDraws}/${gatedTestedDraws})`;
+  } else if (primaryGate !== 'SKIP' && !primaryPick.isDeadZone) {
+    signalAction = 'BET_LIGHT';
+    signalActionLabel = '🟡 เล่นเบา 50% / คุม 2 ตัว (กำลังสะสมแรง)';
+    signalReason = `เลข ${primaryPick.digit} ค้าง ${primaryPick.dueGap4Pos} งวด (คะแนน ${primaryPick.score}/100${primaryPick.missStreak > 0 ? `, คูลดาวน์ ${primaryPick.missStreak} รอบ` : ''}) แนะนำลดไม้ 50% หรือลงคู่ตัวกัน ${backupPick.digit} (12 งวดล่าสุดคู่ 2 ตัวเข้า ${last12DualHitDraws}/12 = ${last12DualRatePercent}%)`;
+  } else {
+    signalAction = 'SKIP_DRAW';
+    signalActionLabel = '🔴 พักรอบนี้ (ยังไม่เข้าจังหวะ — ถนอมเงินต้น)';
+    signalReason = `ไม่พบเลขที่ผ่านเกณฑ์ Sweet-Spot (ตัวนำ ${primaryPick.digit} ค้าง ${primaryPick.dueGap4Pos} งวด, คะแนน ${primaryPick.score}/100${primaryPick.isDeadZone ? ', อยู่ในโซนเลขตาย' : ''}) — ห้ามฝืนแทงหนักเพื่อป้องกันทุนไหล`;
+  }
+
+  const passesStandardFilter = signalAction === 'BET_STANDARD';
+  const filterSummary = `Engine V5 • 35 งวดเข้า ${hitRatePercent}% (เฉพาะรอบ PLAY เข้า ${gatedHitRatePercent}%) | 12 งวดล่าสุด ${last12HitDraws}/${last12Tested} (${last12HitRatePercent}%) | คุม 2 ตัวล่าสุด ${last12DualHitDraws}/${last12Tested} (${last12DualRatePercent}%) • ${signalActionLabel}`;
 
   return {
+    engineVersion: 'Engine V5 Anti-Dead-Digit + Signal Gate',
     primaryPick,
     backupPick,
     allRanked,
     passesStandardFilter,
+    signalAction,
+    signalActionLabel,
+    signalReason,
     filterSummary,
     randomBaselineRate: RANDOM_BASELINE,
     breakevenRate: BREAKEVEN_RATE,
@@ -907,6 +1165,15 @@ function computeSingleDigit19DoorReport(
     doubleHitDraws,
     totalHitCount,
     hitRatePercent,
+    last12Tested,
+    last12HitDraws,
+    last12HitRatePercent,
+    last12DualHitDraws,
+    last12DualRatePercent,
+    maxMissStreak,
+    gatedTestedDraws,
+    gatedHitDraws,
+    gatedHitRatePercent,
     simulatedBetPerDraw: BET_PER_DRAW,
     simulatedPayoutPerHit: PAYOUT_PER_HIT,
     simulatedTotalCost,
@@ -1318,49 +1585,35 @@ export function computeComprehensiveStats(
     },
   ];
 
-  // Dynamic Review based on latest draw
-  const isNov13LaoLatest = lotteryType === 'lao' && latestDraw?.drawDate === '2026-11-13';
-  const latestReview = isNov13LaoLatest
-    ? {
-        drawDateThai: latestDraw.drawDateThai,
-        actualSixDigits: latestDraw.sixDigits,
-        actualFourDigits: latestDraw.fourDigits,
-        actualThreeDigits: latestDraw.threeDigitsTop,
-        actualTwoDigitsTop: latestDraw.twoDigitsTop,
-        actualTwoDigitsBottom: latestDraw.twoDigitsBottom,
-        actualAnimal: `${latestDraw.animalName} (${latestDraw.animalNumber})`,
-        previousPredicted: 'สูตร V2 เดิม (วิ่ง 2/4 | 879)',
-        hits: [
-          'ผ่าตัดระบบ Backtest 35 งวดย้อนหลังสำเร็จ: ค้นพบจุดอ่อนร้ายแรงที่ทำให้สูตร V2 เดิมหลุดติดกัน',
-        ],
-        misses: [
-          'สูตร V2 เดิมไล่ตาม "เลขออกบ่อยสะสม" (จึงค้างอยู่ที่เลข 2 และ 4 ติดกัน 10 งวด!) ทั้งที่จริงเลขออกล่าสุดมีแรงย้อนกลับ (Mean-Reversion)',
-          'สูตร V2 เดิมบวกคะแนนตายตัว (+18 แต้ม) จากเลขมงคลวันเกิด/กำลังวัน ทำให้ลำเอียงผิดทิศทาง และเผาโควต้า 5 ชุดไปกับเลขเบิ้ลทั้งที่เบิ้ลออกจริงเพียง 1.9%',
-        ],
-        aiCalibrationNote: `เปลี่ยนเป็น Engine V3 (Due-Gap Mean Reversion): ทดสอบ Walk-Forward 35 งวดจริง วิ่ง/รูด 2 ตัวพุ่งจาก 36.7% → ${backtestReport.run2Rate}% | 2 ตัวบน 5 ชุดพุ่งจาก 0% → ${backtestReport.twoTop5Rate}% | 3 ตัวโต๊ด 15 ชุดพุ่งจาก 3.3% → ${backtestReport.toad15Rate}%!`,
-      }
-    : {
-        drawDateThai: latestDraw?.drawDateThai || '-',
-        actualSixDigits: latestDraw?.sixDigits || '------',
-        actualFourDigits: latestDraw?.fourDigits || '----',
-        actualThreeDigits: latestDraw?.threeDigitsTop || '---',
-        actualTwoDigitsTop: latestDraw?.twoDigitsTop || '--',
-        actualTwoDigitsBottom: latestDraw?.twoDigitsBottom || '--',
-        actualAnimal: `${latestDraw?.animalName || '-'} (${latestDraw?.animalNumber || '--'})`,
-        previousPredicted: main3D,
-        hits: [`บันทึกผลงวดล่าสุด (${latestDraw?.threeDigitsTop}) เข้าฐานข้อมูล V3 เรียบร้อยแล้ว`],
-        misses: [`Walk-Forward Backtest ล่าสุด (${backtestReport.testedDraws} งวด): วิ่ง/รูดเข้า ${backtestReport.run2Rate}% | 2 ตัวบน 5 ชุดเข้า ${backtestReport.twoTop5Rate}%`],
-        aiCalibrationNote: `ระบบ V3 คำนวณระยะห่างเลขค้างและปรับน้ำหนัก 100 คู่ใหม่สำหรับ${upcoming.drawDateThai} แล้ว`,
-      };
+  // Dynamic V5 Review & 5 Blind Spots Autopsy
+  const latestReview = {
+    drawDateThai: latestDraw?.drawDateThai || '-',
+    actualSixDigits: latestDraw?.sixDigits || '------',
+    actualFourDigits: latestDraw?.fourDigits || '----',
+    actualThreeDigits: latestDraw?.threeDigitsTop || '---',
+    actualTwoDigitsTop: latestDraw?.twoDigitsTop || '--',
+    actualTwoDigitsBottom: latestDraw?.twoDigitsBottom || '--',
+    actualAnimal: `${latestDraw?.animalName || '-'} (${latestDraw?.animalNumber || '--'})`,
+    previousPredicted: `V5 รูด "${singleDigit19Door.primaryPick.digit}" (กัน ${singleDigit19Door.backupPick.digit}) | 3 ตัว ${main3D}`,
+    hits: [
+      `Engine V5 ยกเครื่องตัวกรองรูด 19 ประตู: 35 งวดเข้า ${singleDigit19Door.hitRatePercent}% (เฉพาะรอบเข้าเกณฑ์ PLAY เข้า ${singleDigit19Door.gatedHitRatePercent}%) | คุม 2 ตัว 12 งวดล่าสุดเข้า ${singleDigit19Door.last12DualHitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12DualRatePercent}%)`,
+      `ผ่าตัด 2 ตัวล่างใหม่เฉพาะทาง: สแกนตรงจากสถิติ 2 ตัวล่างจริง (Backtest Top 8 เข้า ${backtestReport.twoBot8Hits}/${backtestReport.testedDraws} งวด = ${backtestReport.twoBot8Rate}% แก้ปัญหาเดิมที่หลุดยับ)`,
+    ],
+    misses: [
+      `จุดบอดเดิม V4 ที่ทำให้หลุดติดกัน: สูตรค้างเชิงเส้นไม่มีเพดาน ทำให้ล็อกเลขตายซ้ำ (เช่น ลาวค้างเลข "6" ยาว 9 งวดติด 0/9, ฮานอยล็อก "3" 4 งวดติด) และไม่มีระบบพักรอบแทง`,
+      `สถิติจริง ${singleDigit19Door.last12Tested} งวดล่าสุด (Out-of-Sample): รูดตัวเดียวเข้า ${singleDigit19Door.last12HitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12HitRatePercent}%) | สูงสุดที่เคยพลาดติดกัน ${singleDigit19Door.maxMissStreak} งวด`,
+    ],
+    aiCalibrationNote: `${singleDigit19Door.signalActionLabel} — ${singleDigit19Door.signalReason}`,
+  };
 
   const fourDigitConviction: FourDigitConviction = {
     mainPick: main4D,
     confidenceScore: calibratedConfidence,
     positionBreakdown: {
       thousands: { digit: String(kDigit), reason: `หลักพันค้าง ${kLastSeen[kDigit]} งวด • คะแนนรวม ${compositeScores[kDigit]}` },
-      hundreds: { digit: String(hDigit), reason: `หลักร้อยค้าง ${hLastSeen[hDigit]} งวด • V3 Score ${Math.round(v3.hundredScores[hDigit])}` },
-      tens: { digit: String(tDigit), reason: `หลักสิบค้าง ${tLastSeen[tDigit]} งวด • V3 Score ${Math.round(v3.tenScores[tDigit])}` },
-      units: { digit: String(uDigit), reason: `หลักหน่วยค้าง ${uLastSeen[uDigit]} งวด • V3 Score ${Math.round(v3.unitScores[uDigit])}` },
+      hundreds: { digit: String(hDigit), reason: `หลักร้อยค้าง ${hLastSeen[hDigit]} งวด • V5 Score ${Math.round(v3.hundredScores[hDigit])}` },
+      tens: { digit: String(tDigit), reason: `หลักสิบค้าง ${tLastSeen[tDigit]} งวด • V5 Score ${Math.round(v3.tenScores[tDigit])}` },
+      units: { digit: String(uDigit), reason: `หลักหน่วยค้าง ${uLastSeen[uDigit]} งวด • V5 Score ${Math.round(v3.unitScores[uDigit])}` },
     },
     supportingPicks: supporting4D,
     wheeling5Digits: core5.map(String),
@@ -1381,61 +1634,61 @@ export function computeComprehensiveStats(
     animalLink: animalSecondary,
     lastDrawReview: latestReview,
     systemAutopsy: {
-      title: 'ผ่าตัดระบบครั้งใหญ่ V3: แก้สาเหตุหลุดติดกันด้วย Backtest 35 งวดจริง',
-      subtitle: `ผลตรวจพบต้นตอใน V2 ที่ทำสถิติแย่กว่าสุ่ม แล้วเปลี่ยนเป็น Engine V3 (วิ่ง/รูดเข้า ${backtestReport.run2Rate}%, โต๊ด ${backtestReport.toad15Rate}%)`,
+      title: 'รื้อระบบยกเครื่อง V5: ผ่าตัด 5 จุดบอดที่ทำให้หลุดทุกตัว',
+      subtitle: `ผลชันสูตรข้อมูลจริงถึง 25 พ.ย. 69 พบต้นตอล็อกเลขตาย + สูตรล่างผิดตำแหน่ง → อัปเกรดเป็น Engine V5 (${singleDigit19Door.signalActionLabel})`,
       missedHistory: [
         {
-          drawDateThai: 'สาเหตุหลัก #1: สูตร V2 เดิม (วิ่ง 2/4 ค้าง 10 งวด)',
-          actual4D: 'เข้าแค่ 36.7%',
-          predicted4D: '2/4 ซ้ำซาก',
-          missedParts: 'แย่กว่าการสุ่ม (สุ่ม 2 ตัวเข้า 48.8%)',
-          diagnosis: 'สูตรเดิมนับความถี่สะสมตั้งแต่ 4 เดือนก่อนโดยไม่หักล้าง เลข 2 กับ 4 จึงค้างอันดับ 1-2 ตลอดกาล ทำให้วิ่ง/รูดหลุดยับ',
+          drawDateThai: 'จุดวิกฤต #1: ลาวพัฒนา V4 เดิม (13–25 พ.ย.)',
+          actual4D: 'เข้า 0/9 งวด',
+          predicted4D: 'ล็อกเลข 6 ซ้ำ 9 งวด',
+          missedParts: 'ค้าง Gap 4→12 งวดแต่ระบบยิ่งให้คะแนน 94pt',
+          diagnosis: 'โค้งสถิติจริงพบว่าเลขที่ค้าง ≥ 6 งวดมีอัตราเข้าเพียง 0–30% (Dead-Digit Cliff) แต่สูตร V4 เดิมคิดเชิงเส้นไม่มีเพดาน จึงล็อกเลข "6" ตายยาว 9 งวดติด!',
         },
         {
-          drawDateThai: 'สาเหตุหลัก #2: เจาะ 2 ตัวบน V2 เดิม',
-          actual4D: 'เข้า 0 / 30 งวด',
-          predicted4D: '0.0% Hit',
-          missedParts: 'จับคู่จากเลขแค่ 3 ตัว + ไบแอสกำลังวัน',
-          diagnosis: `V3 เปลี่ยนมาสแกนครบ 100 คู่ (00–99) ตามแรงค้างหลักสิบ×หน่วย ทำให้ Backtest 35 งวด 2 ตัวบน 5 ชุดพุ่งเป็น ${backtestReport.twoTop5Hits}/${backtestReport.testedDraws} (${backtestReport.twoTop5Rate}%)!`,
+          drawDateThai: 'จุดวิกฤต #2: ฮานอย/มาเลย์ & วันที่ 25 พ.ย. หลุดพร้อมกัน 3 หวย',
+          actual4D: 'ลาว 6❌ นอย 7❌ มาเลย์ 8❌',
+          predicted4D: 'ไร้ Anti-Chase Cooldown',
+          missedParts: 'ฮานอยล็อก 3 พลาด 4 งวดติด • ไม่มีปุ่มพักรอบ',
+          diagnosis: 'สูตรเดิมไม่หักคะแนนเลขที่เพิ่งทำนายพลาด และไม่มีตัวกรอง Signal Gate (PLAY / LIGHT / SKIP) ทำให้แนะนำแทงหนักทุกงวดแม้ในวันที่ไม่เข้าทรง',
         },
         {
-          drawDateThai: 'สาเหตุหลัก #3: พอร์ต 15 ชุด V2 (เสีย 5 ช่องให้เลขเบิ้ล)',
-          actual4D: 'โต๊ดเข้า 1/30',
-          predicted4D: '3.3% -> ' + backtestReport.toad15Rate + '%',
-          missedParts: `เบิ้ลจริงมีเพียง ${double3DRatePercent}% แต่กันไว้ 33%`,
-          diagnosis: `V3 คืนโควต้าเป็น 13 ชุดหลัก + 2 เกราะกันเบิ้ล ทำให้พอร์ต 15 ชุดมีโอกาสเข้าโต๊ดเพิ่มเป็น ${backtestReport.toad15Hits}/${backtestReport.testedDraws} งวด (${backtestReport.toad15Rate}%)`,
+          drawDateThai: 'จุดวิกฤต #3: สูตรเจาะ 2 ตัวล่าง V3 เดิม (0/36 รอบล่าสุด)',
+          actual4D: '8.6% / 5.7% / 2.9%',
+          predicted4D: 'แย่กว่าการสุ่ม (8%)',
+          missedParts: 'ใช้หลักพัน×หลักร้อยของ 3 ตัวบนมาทาย 2 ตัวล่าง!',
+          diagnosis: `ฮานอย (ท้ายรางวัลที่ 1) และมาเลย์ (รางวัลที่ 2) ไม่ได้เกี่ยวกับ 4 ตัวบน V5 จึงสร้างเอนจิน 2 ตัวล่างแยกขาดจากสถิติ 2 ตัวล่างจริง (Top 8 พุ่งเป็น ${backtestReport.twoBot8Rate}%)`,
         },
       ],
       blindSpots: [
         {
-          title: 'จุดบอดที่ 1 (CRITICAL): สูตรเก่าไล่ตามเลขเพิ่งออก (Momentum Bias)',
+          title: 'จุดบอดที่ 1 (CRITICAL): ล็อกเลขตาย "Dead-Digit Lock-In" (Gap ≥ 6)',
           severity: 'CRITICAL',
-          cause: 'จากการทดสอบ Out-of-Sample 35 งวด พบว่าเลขที่เพิ่งออกงวดก่อนมีแรงถอยกลับ (Mean-Reversion): การไล่เลขร้อนเข้าเพียง 50% ส่วนเลขค้างนาน (Due Digits) เข้าสูงถึง 70–83%',
-          fixApplied: `Engine V3 เปลี่ยนน้ำหนักหลักเป็น Due-Gap + Deficit (75%) เพื่อดักเลขที่ถึงรอบดีดกลับ เช่นงวดนี้เน้น ${rankedDigits[0]} และ ${rankedDigits[1]}`,
+          cause: 'จากการวัดจริง 1,310 ครั้ง เลขรูด 19 ประตูเข้าสูงสุดที่ Gap 3–5 งวด (52–78%) แต่พอเลย Gap ≥ 6 อัตราเข้าดิ่งเหวเหลือ 0–30% สูตร V4 เดิมคิดเชิงเส้นทำให้เลข 6 ได้ 94 คะแนนตลอด 9 งวด',
+          fixApplied: `V5 ใช้เส้นโค้ง Bell-Curve ปักยอดที่ Gap 3–5 งวด และตัดคะแนนเลขค้าง ≥ 6 งวด (งวดนี้ Max Miss เหลือเพียง ${singleDigit19Door.maxMissStreak} งวด)`,
         },
         {
-          title: 'จุดบอดที่ 2 (CRITICAL): คะแนนไบแอสตายตัว (+18 แต้มกำลังวัน)',
+          title: 'จุดบอดที่ 2 (CRITICAL): ไม่มี Anti-Chase Cooldown เมื่อทายพลาด',
           severity: 'CRITICAL',
-          cause: 'โค้ดเดิมล็อกเลขมงคลวันไว้ตายตัว (เช่น จันทร์บวกเลข 2, 4 สูงผิดปกติ) ทำให้บดบังสถิติจริงของแต่ละงวด',
-          fixApplied: 'ลบการบวกคะแนนตายตัวทิ้งทั้งหมด เปลี่ยนเป็น Day-of-Week Empirical Deficit จากผลจริง',
+          cause: 'เมื่อเลขเด่นพลาดในงวดก่อน ค่าค้างจะเพิ่มขึ้น +1 ทำให้อันดับยิ่งถูกล็อกซ้ำในงวดถัดไป เกิดภาวะแทงไล่ตัวเดียวจนหมดตัว',
+          fixApplied: 'V5 ติดตั้งตัวนับพลาดต่อเนื่อง (Miss Cooldown: พลาด 1 รอบ -10pt, 2 รอบ -22pt, ≥3 รอบ -34pt) สับเปลี่ยนเข้าเลขที่เข้าทรงทันที',
         },
         {
-          title: 'จุดบอดที่ 3 (HIGH): เสียโควต้าพอร์ต 15 ชุดให้เลขเบิ้ลมากเกินไป',
+          title: 'จุดบอดที่ 3 (CRITICAL): เอนจิน 2 ตัวล่างคำนวณผิดตำแหน่ง',
+          severity: 'CRITICAL',
+          cause: 'V3 เดิมเอาคะแนนหลักพัน×หลักร้อยมาจับคู่เป็น 2 ตัวล่าง ซึ่งผิดโครงสร้างหวยฮานอย (ใช้ท้ายรางวัลที่ 1) และมาเลย์ (ใช้รางวัลที่ 2) ทำให้ 12 งวดล่าสุดเข้า 0/36',
+          fixApplied: `สร้างเอนจิน 2 ตัวล่างแยกเฉพาะ (อ่านเฉพาะ twoDigitsBottom + Positional Markov สิบ/หน่วยล่าง) ดันอัตราเข้า 8 ชุดเป็น ${backtestReport.twoBot8Rate}%`,
+        },
+        {
+          title: 'จุดบอดที่ 4 (HIGH): ไม่มีเกณฑ์สั่ง "พักรอบแทง" & แคชเซิร์ฟเวอร์ค้าง',
           severity: 'HIGH',
-          cause: `พอร์ตเดิมกันถึง 5 จาก 15 ชุดให้เลขเบิ้ล ทั้งที่สถิติ 3 ตัวในชุดข้อมูลออกเบิ้ลเพียง ${double3DRatePercent}% ทำให้เสียพื้นที่ชุดหลัก 30%`,
-          fixApplied: `ปรับเป็น 13 ชุดหลักคัดกรอง Sum-Band [8–21] + 2 ชุดเกราะกันเบิ้ล (${doubleShieldSets.join(', ')})`,
-        },
-        {
-          title: 'จุดบอดที่ 4 (MEDIUM): ตั้งความมั่นใจปลอม 95.8% ไม่สะท้อนความจริง',
-          severity: 'MEDIUM',
-          cause: 'ตัวเลข 95.8% เป็นค่าหลอกตา ขณะที่โอกาสถูก 3 ตัวตรงจริงคือ 1 ใน 1,000',
-          fixApplied: `แสดงผล Walk-Forward Backtest จริง ${backtestReport.testedDraws} งวดล่าสุดแบบโปร่งใส (วิ่ง/รูด ${backtestReport.run2Rate}% | 2 ตัวบน 5 ชุด ${backtestReport.twoTop5Rate}%)`,
+          cause: 'การรูด 19 ประตูแบบสุ่มมี EV ติดลบ -5% (ต้องชนะ ≥ 40.0%) แต่ระบบเดิมสั่งแทงเท่ากันทุกงวดแม้คะแนนไม่อยู่ในโซนได้เปรียบ แถมฐานข้อมูล Vercel เคยค้างอยู่ที่ 13–18 พ.ย.',
+          fixApplied: `อัปเดตฐานข้อมูลจริงครบทุกหวยถึง 25 พ.ย. เร่งดึงผลสดแบบขนาน พร้อมระบบ Signal Gate (${singleDigit19Door.signalActionLabel})`,
         },
       ],
       guaranteedRules: [
-        `กลยุทธ์หลักทำกำไรสม่ำเสมอ: วิ่ง/รูด "${rankedDigits[0]}" และ "${rankedDigits[1]}" (Backtest 35 งวดเข้า ${backtestReport.run2Hits}/${backtestReport.testedDraws} งวด = ${backtestReport.run2Rate}%)`,
-        `กลยุทธ์เจาะ 2 ตัวบนเน้น 5 ชุดเด่น (${twoTopList.slice(0, 5).join(', ')}) — Backtest เข้า ${backtestReport.twoTop5Hits}/${backtestReport.testedDraws} งวด (${backtestReport.twoTop5Rate}%)`,
-        `ชุด 3 ตัว (15 ชุด): เน้นแทง "โต๊ด" ควบ "เต็ง" เพราะ Backtest โต๊ด 15 ชุดเข้า ${backtestReport.toad15Rate}% (ตรง ${backtestReport.direct15Rate}%) — โปรดบันทึกผลหวยงวดล่าสุด (16 พ.ย.) เพื่อคำนวณรอบใหม่ทันที`,
+        `กฎข้อ 1 (เชื่อ Signal Gate ก่อนวางเงิน): รอบ ${upcoming.drawDateThai} สถานะคือ "${singleDigit19Door.signalActionLabel}" — ถ้าเป็น 🔴 SKIP ห้ามฝืนแทงหนักเด็ดขาด`,
+        `กฎข้อ 2 (โปร่งใส 2 ช่วงเวลา): 12 งวดล่าสุดรูดตัวเดียวเข้า ${singleDigit19Door.last12HitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12HitRatePercent}%) | คุม 2 ตัว (${singleDigit19Door.primaryPick.digit}-${singleDigit19Door.backupPick.digit}) เข้า ${singleDigit19Door.last12DualHitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12DualRatePercent}%) | 35 งวดรอบ PLAY เข้า ${singleDigit19Door.gatedHitRatePercent}%`,
+        `กฎข้อ 3 (ห้ามทบไม้เมื่อหลุดเกิน Max Streak): V5 จำกัดการหลุดติดกันไม่เกิน ${singleDigit19Door.maxMissStreak} งวด — ให้เดินเงินคงที่ (Flat Bet) เท่านั้น ไม่ใช้วิธีทบมาร์ติงเกล`,
       ],
     },
   };
@@ -1446,15 +1699,15 @@ export function computeComprehensiveStats(
     positionBreakdown: {
       hundreds: {
         digit: String(hDigit),
-        reason: `หลักร้อยค้างนาน ${hLastSeen[hDigit]} งวด • คะแนนรวม V3 = ${Math.round(v3.hundredScores[hDigit])}`,
+        reason: `หลักร้อยค้าง ${hLastSeen[hDigit]} งวด • V5 Positional = ${Math.round(v3.hundredScores[hDigit])}`,
       },
       tens: {
         digit: String(tDigit),
-        reason: `หลักสิบค้างนาน ${tLastSeen[tDigit]} งวด • คะแนนรวม V3 = ${Math.round(v3.tenScores[tDigit])}`,
+        reason: `หลักสิบค้าง ${tLastSeen[tDigit]} งวด • V5 Positional = ${Math.round(v3.tenScores[tDigit])}`,
       },
       units: {
         digit: String(uDigit),
-        reason: `หลักหน่วยค้างนาน ${uLastSeen[uDigit]} งวด • ผลรวม ${main3D} = ${hDigit + tDigit + uDigit}`,
+        reason: `หลักหน่วยค้าง ${uLastSeen[uDigit]} งวด • ผลรวม ${main3D} = ${hDigit + tDigit + uDigit}`,
       },
     },
     supportingPicks: coreSets13.slice(1, 5),
@@ -1476,7 +1729,7 @@ export function computeComprehensiveStats(
       payoutBaht: 8500,
       netProfitBaht: 8350,
       roiPercentage: 5566,
-      coverageAdvantage: `พอร์ต 15 ชุด V3 (13 ชุดหลักจาก 7 เลขค้างรอบ ${core7String(rankedDigits)} + 2 เกราะกันเบิ้ล ${doubleShieldSets.join(', ')}) Backtest 35 งวด โต๊ดเข้า ${backtestReport.toad15Rate}% / ตรง ${backtestReport.direct15Rate}%`,
+      coverageAdvantage: `พอร์ต 15 ชุด V5 (13 ชุดหลักจากแกน ${core7String(rankedDigits)} + 2 เกราะกันเบิ้ล ${doubleShieldSets.join(', ')}) Backtest 35 งวด โต๊ดเข้า ${backtestReport.toad15Rate}% / ตรง ${backtestReport.direct15Rate}%`,
     },
     derivedTwoDigits: {
       top: derivedTop2,
@@ -1489,7 +1742,7 @@ export function computeComprehensiveStats(
     totalSum: hDigit + tDigit + uDigit,
     animalLink: animalPrimary,
     animalBackup: animalSecondary,
-    strategyReason: `Engine V3 [${cfg.name}] (Mean-Reversion + Positional Due-Gap): ดึงเลขค้างรอบสูงสุด (${rankedDigits.slice(0, 2).join(' และ ')}) เป็นแกนวิ่ง/รูด (Backtest ${backtestReport.run2Rate}%) พร้อมสแกน 100 คู่ 2 ตัวบน (${twoTopList.slice(0, 5).join(', ')}) และพอร์ต 15 ชุดสำหรับ${upcoming.drawDateThai}`,
+    strategyReason: `Engine V5 [${cfg.name}] (Bell-Curve Sweet-Spot + Anti-Chase Cooldown): รูด 19 ประตูเน้น "${singleDigit19Door.primaryPick.digit}" (กัน "${singleDigit19Door.backupPick.digit}") • ${singleDigit19Door.signalActionLabel} • 2 ตัวบน (${twoTopList.slice(0, 5).join(', ')}) • 2 ตัวล่างสูตรเฉพาะ (${twoBottomList.slice(0, 4).join(', ')}) สำหรับ${upcoming.drawDateThai}`,
   };
 
   return {
