@@ -1,5 +1,5 @@
 import { LaoLotteryDraw, HISTORICAL_DRAWS, LAO_ANIMALS } from '../data/laoLotteryHistory';
-import { LotteryType, LOTTERY_CONFIGS, DayOfWeekEnglish } from './lotteryTypes';
+import { LotteryType, LOTTERY_CONFIGS, DayOfWeekEnglish, isLotteryDrawOnDate } from './lotteryTypes';
 
 export interface DigitStat {
   digit: number;
@@ -341,12 +341,15 @@ export function getUpcomingLaoDraw(
   const currentTotalMin = bangkokRef.getUTCHours() * 60 + bangkokRef.getUTCMinutes();
   const isPastDrawCutoffToday = currentTotalMin > cfg.cutoffTotalMin;
 
+  let guardDays = 0;
   while (
-    !cfg.drawDays.includes(candidate.getUTCDay()) ||
-    formatDateStr(candidate) <= latestDrawnDate ||
-    (isPastDrawCutoffToday && formatDateStr(candidate) === todayStr)
+    guardDays < 62 &&
+    (!isLotteryDrawOnDate(cfg, candidate) ||
+      formatDateStr(candidate) <= latestDrawnDate ||
+      (isPastDrawCutoffToday && formatDateStr(candidate) === todayStr))
   ) {
     candidate.setUTCDate(candidate.getUTCDate() + 1);
+    guardDays++;
   }
 
   const dayNum = candidate.getUTCDay();

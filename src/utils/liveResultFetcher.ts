@@ -6,6 +6,21 @@ const THAI_MONTHS = [
   'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม',
 ];
 
+const SHORT_THAI_MONTHS: Record<string, number> = {
+  'ม.ค.': 1,
+  'ก.พ.': 2,
+  'มี.ค.': 3,
+  'เม.ย.': 4,
+  'พ.ค.': 5,
+  'มิ.ย.': 6,
+  'ก.ค.': 7,
+  'ส.ค.': 8,
+  'ก.ย.': 9,
+  'ต.ค.': 10,
+  'พ.ย.': 11,
+  'ธ.ค.': 12,
+};
+
 const WEEKDAY_META: Record<number, { en: DayOfWeekEnglish; th: string; shortTh: string }> = {
   0: { en: 'Sunday', th: 'วันอาทิตย์', shortTh: 'อาทิตย์' },
   1: { en: 'Monday', th: 'วันจันทร์', shortTh: 'จันทร์' },
@@ -161,39 +176,39 @@ export async function fetchLiveHanoiResults(): Promise<LiveFetchOutcome> {
     const parsedByDate = new Map<string, LaoLotteryDraw>();
     try {
       const rss = await fetchTextWithTimeout('https://xskt.com.vn/rss-feed/mien-bac-xsmb.rss', 4500);
-    const itemRe = /<item>([\s\S]*?)<\/item>/g;
-    let im: RegExpExecArray | null;
+      const itemRe = /<item>([\s\S]*?)<\/item>/g;
+      let im: RegExpExecArray | null;
 
-    while ((im = itemRe.exec(rss)) !== null) {
-      const block = im[1];
-      const linkM = block.match(/ngay-(\d{2})-(\d{2})-(\d{4})/);
-      const descM = block.match(/<description>([\s\S]*?)<\/description>/);
-      if (!linkM || !descM) continue;
+      while ((im = itemRe.exec(rss)) !== null) {
+        const block = im[1];
+        const linkM = block.match(/ngay-(\d{2})-(\d{2})-(\d{4})/);
+        const descM = block.match(/<description>([\s\S]*?)<\/description>/);
+        if (!linkM || !descM) continue;
 
-      const iso = `${linkM[3]}-${linkM[2]}-${linkM[1]}`;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso > todayIso || parsedByDate.has(iso)) continue;
+        const iso = `${linkM[3]}-${linkM[2]}-${linkM[1]}`;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso > todayIso || parsedByDate.has(iso)) continue;
 
-      const desc = descM[1].replace(/\s+/g, ' ');
-      const numM = desc.match(/ĐB:\s*(\d{5})\s*1:\s*(\d{5})/);
-      if (!numM) continue;
+        const desc = descM[1].replace(/\s+/g, ' ');
+        const numM = desc.match(/ĐB:\s*(\d{5})\s*1:\s*(\d{5})/);
+        if (!numM) continue;
 
-      const fiveDigits = numM[1];
-      const prize1 = numM[2];
-      const meta = resolveDateMeta(iso);
+        const fiveDigits = numM[1];
+        const prize1 = numM[2];
+        const meta = resolveDateMeta(iso);
 
-      parsedByDate.set(iso, {
-        id: `hanoi-${iso}`,
-        drawDate: iso,
-        drawDateThai: meta.drawDateThai,
-        dayOfWeek: meta.dayOfWeek,
-        dayOfWeekThai: meta.dayOfWeekThai,
-        sixDigits: fiveDigits,
-        fourDigits: fiveDigits.slice(-4),
-        threeDigitsTop: fiveDigits.slice(-3),
-        twoDigitsTop: fiveDigits.slice(-2),
-        twoDigitsBottom: prize1.slice(-2),
-      });
-    }
+        parsedByDate.set(iso, {
+          id: `hanoi-${iso}`,
+          drawDate: iso,
+          drawDateThai: meta.drawDateThai,
+          dayOfWeek: meta.dayOfWeek,
+          dayOfWeekThai: meta.dayOfWeekThai,
+          sixDigits: fiveDigits,
+          fourDigits: fiveDigits.slice(-4),
+          threeDigitsTop: fiveDigits.slice(-3),
+          twoDigitsTop: fiveDigits.slice(-2),
+          twoDigitsBottom: prize1.slice(-2),
+        });
+      }
     } catch {
       // Fall back to official XSMB HTML page if RSS feed fails
     }
@@ -301,8 +316,261 @@ export async function fetchLiveMalayResults(): Promise<LiveFetchOutcome> {
   }
 }
 
+export async function fetchLiveThaiResults(): Promise<LiveFetchOutcome> {
+  const sourceName = 'Sanook ตรวจสลากกินแบ่งรัฐบาล';
+  const todayIso = getBangkokTodayIso();
+  try {
+    const archiveHtml = await fetchTextWithTimeout('https://news.sanook.com/lotto/archive/', 4500);
+    const checkUrls = Array.from(
+      new Set(
+        Array.from(archiveHtml.matchAll(/https:\/\/news\.sanook\.com\/lotto\/check\/(\d{8})\//g)).map((m) => m[0])
+      )
+    ).slice(0, 3);
+
+    const htmlPages = await Promise.all(
+      checkUrls.map((url) => fetchTextWithTimeout(url, 4500).catch(() => null))
+    );
+
+    const parsedByDate = new Map<string, LaoLotteryDraw>();
+    for (let i = 0; i < checkUrls.length; i++) {
+      const html = htmlPages[i];
+      if (!html) continue;
+      const dm = checkUrls[i].match(/\/check\/(\d{2})(\d{2})(\d{4})\//);
+      if (!dm) continue;
+      const adYear = parseInt(dm[3], 10) > 2400 ? parseInt(dm[3], 10) - 543 : parseInt(dm[3], 10);
+      const iso = `${adYear}-${dm[2]}-${dm[1]}`;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso > todayIso || parsedByDate.has(iso)) continue;
+
+      const clean = html
+        .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+        .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ');
+
+      const p1 = clean.match(/รางวัลที่\s*1\s*(?:รางวัลละ\s*[0-9,]+\s*บาท)?\s*(\d{6})/);
+      const b2 = clean.match(/เลขท้าย\s*2\s*ตัว\s*(?:1\s*รางวัลๆละ\s*[0-9,]+\s*บาท)?\s*(\d{2})/);
+      if (!p1 || !b2) continue;
+
+      const sixDigits = p1[1];
+      const twoDigitsBottom = b2[1];
+      const meta = resolveDateMeta(iso);
+
+      parsedByDate.set(iso, {
+        id: `thai-${iso}`,
+        drawDate: iso,
+        drawDateThai: meta.drawDateThai,
+        dayOfWeek: meta.dayOfWeek,
+        dayOfWeekThai: meta.dayOfWeekThai,
+        sixDigits,
+        fourDigits: sixDigits.slice(-4),
+        threeDigitsTop: sixDigits.slice(-3),
+        twoDigitsTop: sixDigits.slice(-2),
+        twoDigitsBottom,
+      });
+    }
+
+    const fetchedDraws = Array.from(parsedByDate.values()).sort((a, b) =>
+      b.drawDate.localeCompare(a.drawDate)
+    );
+    return {
+      lotteryType: 'thai',
+      sourceName,
+      fetchedDraws,
+      ok: fetchedDraws.length > 0,
+      error: fetchedDraws.length === 0 ? 'ยังไม่มีผลหวยไทยงวดใหม่จาก Sanook' : undefined,
+    };
+  } catch (err: any) {
+    return {
+      lotteryType: 'thai',
+      sourceName,
+      fetchedDraws: [],
+      ok: false,
+      error: err?.message || 'ไม่สามารถเชื่อมต่อแหล่งผลหวยไทยได้',
+    };
+  }
+}
+
+export async function fetchLiveBaacResults(): Promise<LiveFetchOutcome> {
+  const sourceName = 'BAAC ธ.ก.ส. Official';
+  const todayIso = getBangkokTodayIso();
+  try {
+    const html = await fetchTextWithTimeout('https://www.baac.or.th/salak/content-lotto.php', 6000);
+    const normalized = html.replace(/\\"/g, '"');
+
+    let prize1 = '';
+    let iso = '';
+
+    const prizeMatch = normalized.match(/"prizeSummary"\s*:\s*(\[[^\]]*\])/);
+    const dateOptMatch = normalized.match(/"drawDateOptions"\s*:\s*(\[[^\]]*\])/);
+    if (prizeMatch) {
+      try {
+        const prizeSummary = JSON.parse(prizeMatch[1]) as Array<{ id?: string; number?: string; label?: string }>;
+        const prize1Item = prizeSummary.find((p) => p.id === '1' || (p.label && p.label.includes('รางวัลที่ 1')));
+        prize1 = (prize1Item?.number || '').replace(/\D/g, '');
+      } catch {
+        // fallback regex below
+      }
+    }
+    if (dateOptMatch) {
+      try {
+        const drawDateOptions = JSON.parse(dateOptMatch[1]) as Array<{ label?: string; value?: string }>;
+        const latestOpt = drawDateOptions.find((o) => o.value && /^\d{4}-\d{2}-\d{2}$/.test(o.value));
+        iso = latestOpt?.value || '';
+      } catch {
+        // fallback regex below
+      }
+    }
+
+    if (!prize1) {
+      const m1 = normalized.match(/"prizeSummary"[\s\S]{0,200}?"id":"1","number":"(\d{7})"/);
+      if (m1) prize1 = m1[1];
+    }
+    if (!iso) {
+      const m2 = normalized.match(/"drawDateOptions"[\s\S]{0,160}?"value":"(\d{4}-\d{2}-\d{2})"/);
+      if (m2) iso = m2[1];
+    }
+
+    if (!iso || iso > todayIso || prize1.length !== 7) {
+      return {
+        lotteryType: 'baac',
+        sourceName,
+        fetchedDraws: [],
+        ok: false,
+        error: 'ผลรางวัลสลาก ธ.ก.ส. ล่าสุดยังไม่ครบถ้วน',
+      };
+    }
+
+    const meta = resolveDateMeta(iso);
+    const draw: LaoLotteryDraw = {
+      id: `baac-${iso}`,
+      drawDate: iso,
+      drawDateThai: meta.drawDateThai,
+      dayOfWeek: meta.dayOfWeek,
+      dayOfWeekThai: meta.dayOfWeekThai,
+      sixDigits: prize1.slice(-6),
+      fourDigits: prize1.slice(-4),
+      threeDigitsTop: prize1.slice(-3),
+      twoDigitsTop: prize1.slice(-2),
+      twoDigitsBottom: prize1.slice(2, 4),
+    };
+
+    return { lotteryType: 'baac', sourceName, fetchedDraws: [draw], ok: true };
+  } catch (err: any) {
+    return {
+      lotteryType: 'baac',
+      sourceName,
+      fetchedDraws: [],
+      ok: false,
+      error: err?.message || 'ไม่สามารถเชื่อมต่อเว็บไซต์ ธ.ก.ส. ได้',
+    };
+  }
+}
+
+export async function fetchLiveGsbResults(): Promise<LiveFetchOutcome> {
+  const sourceName = 'กรุงเทพธุรกิจ / ผลสลากออมสิน';
+  const todayIso = getBangkokTodayIso();
+  try {
+    const tagUrl = 'https://www.bangkokbiznews.com/tags/%E0%B8%AB%E0%B8%A7%E0%B8%A2%E0%B8%AD%E0%B8%AD%E0%B8%A1%E0%B8%AA%E0%B8%B4%E0%B8%99';
+    const tagHtml = await fetchTextWithTimeout(tagUrl, 4500);
+    const nextM = tagHtml.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+    if (!nextM) {
+      return { lotteryType: 'gsb', sourceName, fetchedDraws: [], ok: false, error: 'ไม่พบฟีดข่าวผลสลากออมสิน' };
+    }
+
+    const tagData = JSON.parse(nextM[1]);
+    const articles: Array<{ title?: string; link?: string; published_at?: string }> =
+      tagData?.props?.pageProps?.articles || [];
+
+    const candidateUrls = articles
+      .filter((a) => a.link && /ออมสิน/.test(a.title || ''))
+      .slice(0, 3)
+      .map((a) => (a.link!.startsWith('http') ? a.link! : `https://www.bangkokbiznews.com${a.link}`));
+
+    const pages = await Promise.all(
+      candidateUrls.map((u) => fetchTextWithTimeout(u, 4500).catch(() => null))
+    );
+
+    const parsedByDate = new Map<string, LaoLotteryDraw>();
+    for (const html of pages) {
+      if (!html) continue;
+      const artM = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+      const artJson = artM ? JSON.parse(artM[1])?.props?.pageProps?.article : null;
+      const title = String(artJson?.title || '');
+      const rawBody = String(artJson?.detail || html)
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/\s+/g, ' ');
+
+      const r1 = rawBody.match(/อันดับที่\s*1[\s\S]{0,160}?\b(\d{7})\b/);
+      const r2 = rawBody.match(/อันดับที่\s*2[\s\S]{0,160}?\b(\d{7})\b/);
+      if (!r1 || !r2) continue;
+
+      let iso = '';
+      const slashM = title.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+      const thMonthM = title.match(/(\d{1,2})\s+(ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)\s*(\d{2,4})/);
+      if (slashM) {
+        const dd = slashM[1].padStart(2, '0');
+        const mm = slashM[2].padStart(2, '0');
+        let y = parseInt(slashM[3], 10);
+        if (y < 100) y = 2500 + y - 543;
+        else if (y > 2400) y -= 543;
+        iso = `${y}-${mm}-${dd}`;
+      } else if (thMonthM && SHORT_THAI_MONTHS[thMonthM[2]]) {
+        const dd = thMonthM[1].padStart(2, '0');
+        const mm = String(SHORT_THAI_MONTHS[thMonthM[2]]).padStart(2, '0');
+        let y = parseInt(thMonthM[3], 10);
+        if (y < 100) y = 2500 + y - 543;
+        else if (y > 2400) y -= 543;
+        iso = `${y}-${mm}-${dd}`;
+      } else if (artJson?.published_at) {
+        iso = String(artJson.published_at).slice(0, 10);
+      }
+
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso > todayIso || parsedByDate.has(iso)) continue;
+
+      const rank1 = r1[1];
+      const rank2 = r2[1];
+      const meta = resolveDateMeta(iso);
+      parsedByDate.set(iso, {
+        id: `gsb-${iso}`,
+        drawDate: iso,
+        drawDateThai: meta.drawDateThai,
+        dayOfWeek: meta.dayOfWeek,
+        dayOfWeekThai: meta.dayOfWeekThai,
+        sixDigits: rank1.slice(-6),
+        fourDigits: rank1.slice(-4),
+        threeDigitsTop: rank1.slice(-3),
+        twoDigitsTop: rank1.slice(-2),
+        twoDigitsBottom: rank2.slice(-2),
+      });
+    }
+
+    const fetchedDraws = Array.from(parsedByDate.values()).sort((a, b) =>
+      b.drawDate.localeCompare(a.drawDate)
+    );
+    return {
+      lotteryType: 'gsb',
+      sourceName,
+      fetchedDraws,
+      ok: fetchedDraws.length > 0,
+      error: fetchedDraws.length === 0 ? 'ผลสลากออมสินงวดใหม่ยังไม่ออกหรือกำลังรออัปเดต' : undefined,
+    };
+  } catch (err: any) {
+    return {
+      lotteryType: 'gsb',
+      sourceName,
+      fetchedDraws: [],
+      ok: false,
+      error: err?.message || 'ไม่สามารถเชื่อมต่อแหล่งผลสลากออมสินได้',
+    };
+  }
+}
+
 export async function fetchLiveResultsByType(type: LotteryType): Promise<LiveFetchOutcome> {
   if (type === 'hanoi') return fetchLiveHanoiResults();
   if (type === 'malay') return fetchLiveMalayResults();
+  if (type === 'thai') return fetchLiveThaiResults();
+  if (type === 'baac') return fetchLiveBaacResults();
+  if (type === 'gsb') return fetchLiveGsbResults();
   return fetchLiveLaoResults();
 }

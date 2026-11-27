@@ -14,11 +14,17 @@ import { computeComprehensiveStats, getUpcomingLaoDraw, ComprehensiveStats, Upco
 import { HISTORICAL_DRAWS, LaoLotteryDraw } from './data/laoLotteryHistory';
 import { HANOI_HISTORICAL_DRAWS } from './data/hanoiLotteryHistory';
 import { MALAY_HISTORICAL_DRAWS } from './data/malayLotteryHistory';
-import { LotteryType, LOTTERY_CONFIGS, LiveSyncStatusInfo } from './utils/lotteryTypes';
+import { THAI_HISTORICAL_DRAWS } from './data/thaiLotteryHistory';
+import { BAAC_HISTORICAL_DRAWS } from './data/baacLotteryHistory';
+import { GSB_HISTORICAL_DRAWS } from './data/gsbLotteryHistory';
+import { LotteryType, LOTTERY_CONFIGS, ALL_LOTTERY_TYPES, LiveSyncStatusInfo } from './utils/lotteryTypes';
 
 function getBaseDrawsForType(type: LotteryType): LaoLotteryDraw[] {
   if (type === 'hanoi') return HANOI_HISTORICAL_DRAWS;
   if (type === 'malay') return MALAY_HISTORICAL_DRAWS;
+  if (type === 'thai') return THAI_HISTORICAL_DRAWS;
+  if (type === 'baac') return BAAC_HISTORICAL_DRAWS;
+  if (type === 'gsb') return GSB_HISTORICAL_DRAWS;
   return HISTORICAL_DRAWS;
 }
 
@@ -117,7 +123,7 @@ export default function App() {
     hoursAhead: 2,
     customAlertTime: '18:30',
     earlyAlertTime: '16:30',
-    enabledLotteries: ['lao', 'hanoi', 'malay'],
+    enabledLotteries: [...ALL_LOTTERY_TYPES],
     targetTime: '18:30 น.',
     status: 'disconnected',
   });
@@ -604,7 +610,7 @@ export default function App() {
       {/* Clean Footer */}
       <footer className="border-t border-slate-900 bg-slate-950/80 px-6 py-6 text-center text-xs text-slate-500">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p>LaoLotto AI © 2026 • ระบบวิเคราะห์สถิติ 3 หวย (ลาวพัฒนา / ฮานอยปกติ / มาเลย์ Magnum 4D) & แจ้งเตือน Telegram อัตโนมัติ</p>
+          <p>LaoLotto AI © 2026 • ระบบวิเคราะห์สถิติ 6 หวย (ลาว / ฮานอยปกติ / มาเลย์ / รัฐบาลไทย / ธ.ก.ส. / ออมสิน) & แจ้งเตือน Telegram อัตโนมัติ</p>
           <p className="text-slate-600">
             โปรดเสี่ยงโชคอย่างมีสติและรับผิดชอบ ข้อมูลในระบบคำนวณตามหลักสถิติและความน่าจะเป็น
           </p>

@@ -24,6 +24,9 @@ export const Navbar: React.FC<NavbarProps> = ({
     lao: 'bg-amber-500 text-slate-950 font-bold shadow-sm shadow-amber-500/30',
     hanoi: 'bg-rose-500 text-white font-bold shadow-sm shadow-rose-500/30',
     malay: 'bg-cyan-400 text-slate-950 font-bold shadow-sm shadow-cyan-500/30',
+    thai: 'bg-indigo-500 text-white font-bold shadow-sm shadow-indigo-500/30',
+    baac: 'bg-emerald-500 text-slate-950 font-bold shadow-sm shadow-emerald-500/30',
+    gsb: 'bg-pink-500 text-white font-bold shadow-sm shadow-pink-500/30',
   };
 
   return (
@@ -84,7 +87,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <Send className="w-3.5 h-3.5 text-[#229ED9]" />
             <span className="font-semibold text-sky-400">กลุ่ม Telegram</span>
             <span className="text-[10px] px-1.5 py-0.2 bg-sky-500/20 text-sky-300 rounded font-mono">
-              3 หวย
+              {ALL_LOTTERY_TYPES.length} หวย
             </span>
           </button>
 

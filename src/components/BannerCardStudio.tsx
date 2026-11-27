@@ -47,6 +47,9 @@ export const BannerCardStudio: React.FC<BannerCardStudioProps> = ({
     lao: { badgeBg: '#B45309', borderOuter: '#D97706', borderInner: '#FBBF24' },
     hanoi: { badgeBg: '#9F1239', borderOuter: '#E11D48', borderInner: '#FDA4AF' },
     malay: { badgeBg: '#0E7490', borderOuter: '#06B6D4', borderInner: '#67E8F9' },
+    thai: { badgeBg: '#3730A3', borderOuter: '#6366F1', borderInner: '#A5B4FC' },
+    baac: { badgeBg: '#065F46', borderOuter: '#10B981', borderInner: '#6EE7B7' },
+    gsb: { badgeBg: '#9D174D', borderOuter: '#EC4899', borderInner: '#F9A8D4' },
   };
 
   const renderCanvas = () => {

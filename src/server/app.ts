@@ -7,7 +7,17 @@ import { GoogleGenAI } from '@google/genai';
 import { HISTORICAL_DRAWS, LAO_ANIMALS, LaoLotteryDraw } from '../data/laoLotteryHistory.ts';
 import { HANOI_HISTORICAL_DRAWS } from '../data/hanoiLotteryHistory.ts';
 import { MALAY_HISTORICAL_DRAWS } from '../data/malayLotteryHistory.ts';
-import { LotteryType, LOTTERY_CONFIGS, ALL_LOTTERY_TYPES, DayOfWeekEnglish, LiveSyncStatusInfo } from '../utils/lotteryTypes.ts';
+import { THAI_HISTORICAL_DRAWS } from '../data/thaiLotteryHistory.ts';
+import { BAAC_HISTORICAL_DRAWS } from '../data/baacLotteryHistory.ts';
+import { GSB_HISTORICAL_DRAWS } from '../data/gsbLotteryHistory.ts';
+import {
+  LotteryType,
+  LOTTERY_CONFIGS,
+  ALL_LOTTERY_TYPES,
+  DayOfWeekEnglish,
+  LiveSyncStatusInfo,
+  isLotteryDrawOnDate,
+} from '../utils/lotteryTypes.ts';
 import { computeComprehensiveStats, getUpcomingLaoDraw } from '../utils/lotteryStats.ts';
 import { fetchLiveResultsByType } from '../utils/liveResultFetcher.ts';
 
@@ -96,18 +106,27 @@ const CUSTOM_DRAWS_FILENAMES: Record<LotteryType, string> = {
   lao: '.custom_draws.json',
   hanoi: '.custom_draws_hanoi.json',
   malay: '.custom_draws_malay.json',
+  thai: '.custom_draws_thai.json',
+  baac: '.custom_draws_baac.json',
+  gsb: '.custom_draws_gsb.json',
 };
 
 function resolveLotteryType(raw: any): LotteryType {
   const s = String(raw || '').toLowerCase().trim();
   if (s === 'hanoi') return 'hanoi';
   if (s === 'malay') return 'malay';
+  if (s === 'thai') return 'thai';
+  if (s === 'baac') return 'baac';
+  if (s === 'gsb') return 'gsb';
   return 'lao';
 }
 
 function getBaseDrawsByType(type: LotteryType): LaoLotteryDraw[] {
   if (type === 'hanoi') return HANOI_HISTORICAL_DRAWS;
   if (type === 'malay') return MALAY_HISTORICAL_DRAWS;
+  if (type === 'thai') return THAI_HISTORICAL_DRAWS;
+  if (type === 'baac') return BAAC_HISTORICAL_DRAWS;
+  if (type === 'gsb') return GSB_HISTORICAL_DRAWS;
   return HISTORICAL_DRAWS;
 }
 
@@ -124,6 +143,9 @@ const customDrawsMap: Record<LotteryType, LaoLotteryDraw[]> = {
   lao: loadCustomDrawsByType('lao'),
   hanoi: loadCustomDrawsByType('hanoi'),
   malay: loadCustomDrawsByType('malay'),
+  thai: loadCustomDrawsByType('thai'),
+  baac: loadCustomDrawsByType('baac'),
+  gsb: loadCustomDrawsByType('gsb'),
 };
 
 function getAllDraws(type: LotteryType = 'lao'): LaoLotteryDraw[] {
@@ -141,48 +163,34 @@ const LIVE_SOURCE_LABELS: Record<LotteryType, string> = {
   lao: 'Sanook ตรวจหวยลาว',
   hanoi: 'XSKT เวียดนาม/ฮานอยปกติ (Official XSMB)',
   malay: '4D88 Magnum 4D Live',
+  thai: 'Sanook ตรวจสลากกินแบ่งรัฐบาล',
+  baac: 'BAAC ธ.ก.ส. Official',
+  gsb: 'กรุงเทพธุรกิจ / ผลสลากออมสิน',
 };
 
+function createInitialLiveSyncState(type: LotteryType): LiveSyncStatusInfo {
+  return {
+    lotteryType: type,
+    sourceName: LIVE_SOURCE_LABELS[type],
+    lastCheckedAt: null,
+    lastSyncedAt: null,
+    latestLiveDrawDate: null,
+    latestLiveNumbers: null,
+    addedCount: 0,
+    updatedCount: 0,
+    lastResultSummary: null,
+    lastError: null,
+    isSyncing: false,
+  };
+}
+
 const liveSyncState: Record<LotteryType, LiveSyncStatusInfo> = {
-  lao: {
-    lotteryType: 'lao',
-    sourceName: LIVE_SOURCE_LABELS.lao,
-    lastCheckedAt: null,
-    lastSyncedAt: null,
-    latestLiveDrawDate: null,
-    latestLiveNumbers: null,
-    addedCount: 0,
-    updatedCount: 0,
-    lastResultSummary: null,
-    lastError: null,
-    isSyncing: false,
-  },
-  hanoi: {
-    lotteryType: 'hanoi',
-    sourceName: LIVE_SOURCE_LABELS.hanoi,
-    lastCheckedAt: null,
-    lastSyncedAt: null,
-    latestLiveDrawDate: null,
-    latestLiveNumbers: null,
-    addedCount: 0,
-    updatedCount: 0,
-    lastResultSummary: null,
-    lastError: null,
-    isSyncing: false,
-  },
-  malay: {
-    lotteryType: 'malay',
-    sourceName: LIVE_SOURCE_LABELS.malay,
-    lastCheckedAt: null,
-    lastSyncedAt: null,
-    latestLiveDrawDate: null,
-    latestLiveNumbers: null,
-    addedCount: 0,
-    updatedCount: 0,
-    lastResultSummary: null,
-    lastError: null,
-    isSyncing: false,
-  },
+  lao: createInitialLiveSyncState('lao'),
+  hanoi: createInitialLiveSyncState('hanoi'),
+  malay: createInitialLiveSyncState('malay'),
+  thai: createInitialLiveSyncState('thai'),
+  baac: createInitialLiveSyncState('baac'),
+  gsb: createInitialLiveSyncState('gsb'),
 };
 
 const LIVE_CHECK_COOLDOWN_MS = 180 * 1000;
@@ -340,6 +348,7 @@ export async function syncAllLotteriesFromLive(options?: { force?: boolean }) {
 function getBangkokDateParts() {
   const bkk = new Date(Date.now() + 7 * 60 * 60 * 1000);
   return {
+    bangkokDate: bkk,
     todayIso: bkk.toISOString().slice(0, 10),
     dayOfWeek: bkk.getUTCDay(),
     totalMin: bkk.getUTCHours() * 60 + bkk.getUTCMinutes(),
@@ -347,13 +356,33 @@ function getBangkokDateParts() {
 }
 
 export async function runPostDrawLiveSyncCheck() {
-  const { todayIso, dayOfWeek, totalMin } = getBangkokDateParts();
+  const { bangkokDate, todayIso, totalMin } = getBangkokDateParts();
   for (const lt of ALL_LOTTERY_TYPES) {
     const cfg = LOTTERY_CONFIGS[lt];
-    if (!cfg.drawDays.includes(dayOfWeek)) continue;
+    if (!isLotteryDrawOnDate(cfg, bangkokDate)) continue;
 
-    const startMin = lt === 'lao' ? 20 * 60 + 32 : lt === 'malay' ? 19 * 60 : 18 * 60 + 32;
-    const endMin = lt === 'lao' ? 23 * 60 + 30 : 22 * 60 + 30;
+    const startMin =
+      lt === 'baac'
+        ? 10 * 60 + 32
+        : lt === 'gsb'
+        ? 14 * 60 + 2
+        : lt === 'thai'
+        ? 15 * 60 + 32
+        : lt === 'lao'
+        ? 20 * 60 + 32
+        : lt === 'malay'
+        ? 19 * 60
+        : 18 * 60 + 32;
+    const endMin =
+      lt === 'baac'
+        ? 14 * 60 + 30
+        : lt === 'gsb'
+        ? 18 * 60
+        : lt === 'thai'
+        ? 19 * 60 + 30
+        : lt === 'lao'
+        ? 23 * 60 + 30
+        : 22 * 60 + 30;
     if (totalMin < startMin || totalMin > endMin) continue;
 
     const latest = getAllDraws(lt)[0];
@@ -536,11 +565,11 @@ app.post('/api/history/add', (req: Request, res: Response) => {
   const cleanFull = sixDigits ? String(sixDigits).trim() : '';
   const f4 = /^\d{4}$/.test(clean4)
     ? clean4
-    : /^\d{4,6}$/.test(cleanFull)
+    : /^\d{4,7}$/.test(cleanFull)
     ? cleanFull.slice(-4)
     : `-${t3}`;
-  const s6 = /^\d{4,6}$/.test(cleanFull)
-    ? cleanFull
+  const s6 = /^\d{4,7}$/.test(cleanFull)
+    ? cleanFull.slice(-6)
     : /^\d{4}$/.test(f4)
     ? f4
     : `---${t3}`;
@@ -1154,7 +1183,7 @@ function normalizeEnabledLotteries(input?: any): LotteryType[] {
     const filtered = input.map(resolveLotteryType);
     return Array.from(new Set(filtered));
   }
-  return ['lao', 'hanoi', 'malay'];
+  return [...ALL_LOTTERY_TYPES];
 }
 
 function loadTelegramConfig(): TelegramNotificationConfig {
@@ -1208,7 +1237,7 @@ function loadTelegramConfig(): TelegramNotificationConfig {
     hoursAhead: 2,
     customAlertTime: `${String(defaultTimeInfo.hour).padStart(2, '0')}:${String(defaultTimeInfo.minute).padStart(2, '0')}`,
     earlyAlertTime: defaultEarly,
-    enabledLotteries: ['lao', 'hanoi', 'malay'],
+    enabledLotteries: [...ALL_LOTTERY_TYPES],
     targetTime: defaultTimeInfo.label,
     status: 'connected',
     lastNotifiedByType: {},
@@ -1236,6 +1265,16 @@ function escapeHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+function getAlertTimeInfoForLottery(lt: LotteryType) {
+  if (lt === 'lao') {
+    return computeTargetAlertTime(telegramConfig.hoursAhead, telegramConfig.customAlertTime);
+  }
+  if (lt === 'hanoi' || lt === 'malay') {
+    return computeTargetAlertTime(2, telegramConfig.earlyAlertTime || '16:30');
+  }
+  return computeTargetAlertTime(2, LOTTERY_CONFIGS[lt].defaultAlertTime);
+}
+
 function buildDefaultTelegramMessage(
   upcoming: ReturnType<typeof getUpcomingLaoDraw>,
   stats: ReturnType<typeof computeComprehensiveStats>,
@@ -1244,10 +1283,7 @@ function buildDefaultTelegramMessage(
   const cfg = LOTTERY_CONFIGS[lotteryType];
   const conv3D = stats.threeDigitConviction;
   const single19 = stats.singleDigit19Door;
-  const alertTimeStr =
-    lotteryType === 'lao'
-      ? computeTargetAlertTime(telegramConfig.hoursAhead, telegramConfig.customAlertTime).label
-      : `${telegramConfig.earlyAlertTime || cfg.defaultAlertTime} น.`;
+  const alertTimeStr = getAlertTimeInfoForLottery(lotteryType).label;
   const mainD = single19.primaryPick.digit;
   const secD = single19.backupPick.digit;
   const top2Str = (conv3D.derivedTwoDigits.topList || [conv3D.derivedTwoDigits.top]).slice(0, 5).join(' - ');
@@ -1256,7 +1292,16 @@ function buildDefaultTelegramMessage(
   const animalLine = cfg.hasAnimals
     ? `\n🐉 <b>นามสัตว์มงคล:</b> ${escapeHtml(conv3D.animalLink.name)} (${conv3D.animalLink.number}) / ${escapeHtml(conv3D.animalBackup.name)} (${conv3D.animalBackup.number})`
     : '';
-  const closeHint = lotteryType === 'lao' ? '20:00 น.' : '18:00 น.';
+  const closeHint =
+    lotteryType === 'lao'
+      ? '20:00 น.'
+      : lotteryType === 'baac'
+      ? '10:15 น.'
+      : lotteryType === 'gsb'
+      ? '13:30 น.'
+      : lotteryType === 'thai'
+      ? '15:00 น.'
+      : '18:00 น.';
 
   return `${cfg.flag}<b>【 แจ้งเตือนสมาชิกกลุ่ม! ${escapeHtml(cfg.name)}ออกวันนี้ 】</b>${cfg.flag}
 ⏰ เวลาแจ้งเตือน ${alertTimeStr} (หวยออกเวลา ${cfg.drawTimeLabel})
@@ -1293,7 +1338,7 @@ function getTelegramSchedulerStatus() {
   const thaiDays = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
 
   const enabledLotteries = normalizeEnabledLotteries(telegramConfig.enabledLotteries);
-  const isDrawDay = enabledLotteries.some((lt) => LOTTERY_CONFIGS[lt].drawDays.includes(dayOfWeek));
+  const isDrawDay = enabledLotteries.some((lt) => isLotteryDrawOnDate(LOTTERY_CONFIGS[lt], bangkokTime));
 
   const timeInfo = computeTargetAlertTime(telegramConfig.hoursAhead, telegramConfig.customAlertTime);
   const earlyTimeInfo = computeTargetAlertTime(2, telegramConfig.earlyAlertTime || '16:30');
@@ -1311,8 +1356,8 @@ function getTelegramSchedulerStatus() {
     const cfg = LOTTERY_CONFIGS[lt];
     acc[lt] = {
       enabled: enabledLotteries.includes(lt),
-      isDrawDayToday: cfg.drawDays.includes(dayOfWeek),
-      alertTimeLabel: lt === 'lao' ? timeInfo.label : earlyTimeInfo.label,
+      isDrawDayToday: isLotteryDrawOnDate(cfg, bangkokTime),
+      alertTimeLabel: getAlertTimeInfoForLottery(lt).label,
       drawTimeLabel: cfg.drawTimeLabel,
       notifiedToday: telegramConfig.lastNotifiedByType?.[lt] === todayStr,
     };
@@ -1321,9 +1366,9 @@ function getTelegramSchedulerStatus() {
 
   const alreadyNotifiedToday =
     enabledLotteries
-      .filter((lt) => LOTTERY_CONFIGS[lt].drawDays.includes(dayOfWeek))
+      .filter((lt) => isLotteryDrawOnDate(LOTTERY_CONFIGS[lt], bangkokTime))
       .every((lt) => telegramConfig.lastNotifiedByType?.[lt] === todayStr) &&
-    enabledLotteries.some((lt) => LOTTERY_CONFIGS[lt].drawDays.includes(dayOfWeek));
+    enabledLotteries.some((lt) => isLotteryDrawOnDate(LOTTERY_CONFIGS[lt], bangkokTime));
 
   return {
     serverBangkokTime: `${String(currentHour).padStart(2, '0')}:${String(currentMin).padStart(2, '0')} น.`,
@@ -1473,7 +1518,7 @@ export async function runTelegramAutoScheduler(options?: {
   force?: boolean;
   source?: string;
   lotteryType?: LotteryType;
-  slot?: 'early' | 'lao';
+  slot?: 'morning' | 'thai' | 'early' | 'lao';
   allowCronHourGrace?: boolean;
 }) {
   if (isTelegramSchedulerRunning) {
@@ -1487,18 +1532,19 @@ export async function runTelegramAutoScheduler(options?: {
 
     const now = new Date();
     const bangkokTime = new Date(now.getTime() + 7 * 60 * 60 * 1000);
-    const dayOfWeek = bangkokTime.getUTCDay();
     const currentHour = bangkokTime.getUTCHours();
     const currentMin = bangkokTime.getUTCMinutes();
     const todayStr = bangkokTime.toISOString().slice(0, 10);
     const currentTotalMin = currentHour * 60 + currentMin;
 
-    const laoTimeInfo = computeTargetAlertTime(telegramConfig.hoursAhead, telegramConfig.customAlertTime);
-    const earlyTimeInfo = computeTargetAlertTime(2, telegramConfig.earlyAlertTime || '16:30');
     const enabledLotteries = normalizeEnabledLotteries(telegramConfig.enabledLotteries);
 
     let scopedEnabled = enabledLotteries;
-    if (options?.slot === 'early') {
+    if (options?.slot === 'morning') {
+      scopedEnabled = enabledLotteries.filter((lt) => lt === 'baac' || lt === 'gsb');
+    } else if (options?.slot === 'thai') {
+      scopedEnabled = enabledLotteries.filter((lt) => lt === 'thai' || lt === 'gsb' || lt === 'baac');
+    } else if (options?.slot === 'early') {
       scopedEnabled = enabledLotteries.filter((lt) => lt === 'hanoi' || lt === 'malay');
     } else if (options?.slot === 'lao') {
       scopedEnabled = enabledLotteries.filter((lt) => lt === 'lao');
@@ -1507,8 +1553,8 @@ export async function runTelegramAutoScheduler(options?: {
     const targetTypes: LotteryType[] = options?.force
       ? options.lotteryType
         ? [options.lotteryType]
-        : scopedEnabled.filter((lt) => LOTTERY_CONFIGS[lt].drawDays.includes(dayOfWeek)).length > 0
-        ? scopedEnabled.filter((lt) => LOTTERY_CONFIGS[lt].drawDays.includes(dayOfWeek))
+        : scopedEnabled.filter((lt) => isLotteryDrawOnDate(LOTTERY_CONFIGS[lt], bangkokTime)).length > 0
+        ? scopedEnabled.filter((lt) => isLotteryDrawOnDate(LOTTERY_CONFIGS[lt], bangkokTime))
         : [options.lotteryType || 'lao']
       : options?.lotteryType
       ? scopedEnabled.filter((lt) => lt === options.lotteryType)
@@ -1523,11 +1569,11 @@ export async function runTelegramAutoScheduler(options?: {
     for (const lt of targetTypes) {
       const cfg = LOTTERY_CONFIGS[lt];
       if (!options?.force) {
-        if (!cfg.drawDays.includes(dayOfWeek)) {
+        if (!isLotteryDrawOnDate(cfg, bangkokTime)) {
           skipReasons.push(`${cfg.shortName}: วันนี้ไม่ออก`);
           continue;
         }
-        const alertInfo = lt === 'lao' ? laoTimeInfo : earlyTimeInfo;
+        const alertInfo = getAlertTimeInfoForLottery(lt);
         const alertMin = alertInfo.hour * 60 + alertInfo.minute - cronGraceMinutes;
         if (currentTotalMin < alertMin) {
           skipReasons.push(`${cfg.shortName}: รอ ${alertInfo.label}`);
@@ -1829,7 +1875,16 @@ app.all('/api/telegram/cron-trigger', async (req: Request, res: Response) => {
   const rawType = req.query.type || req.body?.lotteryType;
   const lotteryType = rawType ? resolveLotteryType(rawType) : undefined;
   const rawSlot = String(req.query.slot || req.body?.slot || '').toLowerCase().trim();
-  const slot: 'early' | 'lao' | undefined = rawSlot === 'early' ? 'early' : rawSlot === 'lao' ? 'lao' : undefined;
+  const slot: 'morning' | 'thai' | 'early' | 'lao' | undefined =
+    rawSlot === 'morning'
+      ? 'morning'
+      : rawSlot === 'thai'
+      ? 'thai'
+      : rawSlot === 'early'
+      ? 'early'
+      : rawSlot === 'lao'
+      ? 'lao'
+      : undefined;
   const ua = String(req.headers['user-agent'] || '').toLowerCase();
   const isVercelCron = ua.includes('vercel-cron') || Boolean(req.headers['x-vercel-cron']) || req.query.cron === 'vercel';
 
