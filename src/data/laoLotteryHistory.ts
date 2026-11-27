@@ -61,6 +61,20 @@ export const LAO_ANIMALS: Record<string, { name: string; lao: string; numbers: s
 
 export const HISTORICAL_DRAWS: LaoLotteryDraw[] = [
   {
+    id: 'lao-2026-11-26',
+    drawDate: '2026-11-26',
+    drawDateThai: 'พฤหัสบดี 26 พฤศจิกายน 2569',
+    dayOfWeek: 'Thursday',
+    dayOfWeekThai: 'วันพฤหัสบดี',
+    sixDigits: '117823',
+    fourDigits: '7823',
+    threeDigitsTop: '823',
+    twoDigitsTop: '23',
+    twoDigitsBottom: '78',
+    animalName: 'ลิง',
+    animalNumber: '23',
+  },
+  {
     id: 'lao-2026-11-25',
     drawDate: '2026-11-25',
     drawDateThai: 'พุธ 25 พฤศจิกายน 2569',

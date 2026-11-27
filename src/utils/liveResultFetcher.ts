@@ -155,11 +155,12 @@ export async function fetchLiveLaoResults(): Promise<LiveFetchOutcome> {
 }
 
 export async function fetchLiveHanoiResults(): Promise<LiveFetchOutcome> {
-  const sourceName = 'XSKT Miền Bắc Official RSS';
+  const sourceName = 'XSKT เวียดนาม/ฮานอยปกติ (Official XSMB)';
   const todayIso = getBangkokTodayIso();
   try {
-    const rss = await fetchTextWithTimeout('https://xskt.com.vn/rss-feed/mien-bac-xsmb.rss', 4500);
     const parsedByDate = new Map<string, LaoLotteryDraw>();
+    try {
+      const rss = await fetchTextWithTimeout('https://xskt.com.vn/rss-feed/mien-bac-xsmb.rss', 4500);
     const itemRe = /<item>([\s\S]*?)<\/item>/g;
     let im: RegExpExecArray | null;
 
@@ -193,6 +194,39 @@ export async function fetchLiveHanoiResults(): Promise<LiveFetchOutcome> {
         twoDigitsBottom: prize1.slice(-2),
       });
     }
+    } catch {
+      // Fall back to official XSMB HTML page if RSS feed fails
+    }
+
+    if (parsedByDate.size < 5) {
+      const html = await fetchTextWithTimeout('https://xskt.com.vn/xsmb', 4500).catch(() => '');
+      if (html) {
+        const blocks = html.split(/<table class="result"/i).slice(1);
+        for (const b of blocks) {
+          const dm = b.match(/ngay\s+(\d{2})-(\d{2})-(\d{4})/i) || b.match(/thu-do\/(\d{2})-(\d{2})-(\d{4})/i);
+          const dbm = b.match(/Giải ĐB[\s\S]{0,80}?<em>(\d{5})<\/em>/i);
+          const g1m = b.match(/Giải nhất[\s\S]{0,80}?<p>(\d{5})<\/p>/i);
+          if (!dm || !dbm || !g1m) continue;
+          const iso = `${dm[3]}-${dm[2]}-${dm[1]}`;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso > todayIso || parsedByDate.has(iso)) continue;
+          const fiveDigits = dbm[1];
+          const prize1 = g1m[1];
+          const meta = resolveDateMeta(iso);
+          parsedByDate.set(iso, {
+            id: `hanoi-${iso}`,
+            drawDate: iso,
+            drawDateThai: meta.drawDateThai,
+            dayOfWeek: meta.dayOfWeek,
+            dayOfWeekThai: meta.dayOfWeekThai,
+            sixDigits: fiveDigits,
+            fourDigits: fiveDigits.slice(-4),
+            threeDigitsTop: fiveDigits.slice(-3),
+            twoDigitsTop: fiveDigits.slice(-2),
+            twoDigitsBottom: prize1.slice(-2),
+          });
+        }
+      }
+    }
 
     const fetchedDraws = Array.from(parsedByDate.values()).sort((a, b) =>
       b.drawDate.localeCompare(a.drawDate)
@@ -204,7 +238,7 @@ export async function fetchLiveHanoiResults(): Promise<LiveFetchOutcome> {
       sourceName,
       fetchedDraws: [],
       ok: false,
-      error: err?.message || 'ไม่สามารถเชื่อมต่อแหล่งผลหวยฮานอยได้',
+      error: err?.message || 'ไม่สามารถเชื่อมต่อแหล่งผลหวยเวียดนาม/ฮานอยได้',
     };
   }
 }

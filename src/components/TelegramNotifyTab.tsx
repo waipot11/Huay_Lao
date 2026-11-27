@@ -233,7 +233,7 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
   const telegramHtmlPreviewMessage = `${cfg.flag}<b>【 แจ้งเตือนสมาชิกกลุ่ม! ${cfg.name}ออกวันนี้ 】</b>${cfg.flag}
 ⏰ เวลาแจ้งเตือน ${targetNotificationTime} (หวยออกเวลา ${cfg.drawTimeLabel})
 📅 งวดประจำ${upcoming.drawDateThai}
-🚦 <b>Signal Gate (Engine V5):</b> ${signalGateLine}
+🚦 <b>Signal Gate (Engine V5.1):</b> ${signalGateLine}
 📊 <i>ฟอร์ม 12 งวดล่าสุด: ${last12Rate}% (คุม 2 ตัว ${dual12Rate}%) • 35 งวด: ${single19?.hitRatePercent ?? 0}% • รอบ PLAY: ${gatedPlayRate}%</i>
 
 🔥 <b>รูด 1 ตัว 19 ประตู บน+ล่าง (ตัวเดียวเน้นๆ):</b> 🌟 <code>${highlightMain}</code> 🌟 (ค้าง ${single19?.primaryPick?.dueGap4Pos ?? '-'} งวด • คะแนน ${single19?.primaryPick?.score ?? '-'})
@@ -299,7 +299,7 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
       });
       setTestResult({
         type: 'success',
-        text: `บันทึกการตั้งค่า Telegram กลุ่มสมาชิกเรียบร้อยแล้ว (ฮานอย/มาเลย์ ${earlyAlertTime} น. • หวยลาว ${customAlertTime} น.)`,
+        text: `บันทึกการตั้งค่า Telegram กลุ่มสมาชิกเรียบร้อยแล้ว (เวียดนาม-ฮานอย/มาเลย์ ${earlyAlertTime} น. • หวยลาว ${customAlertTime} น.)`,
       });
       if (onRefreshStatus) await onRefreshStatus();
     } catch (e: any) {
@@ -467,7 +467,7 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">
-                ส่งแนวทาง <strong>🇱🇦 หวยลาว (20:30 น.) • 🇻🇳 ฮานอยปกติ (18:30 น.) • 🇲🇾 มาเลย์ (18:30 น.)</strong> ตรงเข้า{' '}
+                ส่งแนวทาง <strong>🇱🇦 หวยลาว (20:30 น.) • 🇻🇳 เวียดนาม/ฮานอยปกติ (18:30 น.) • 🇲🇾 มาเลย์ (18:30 น.)</strong> ตรงเข้า{' '}
                 <strong>กลุ่มสมาชิก Telegram</strong> ฟรีไม่จำกัดโควต้า (ตัวอย่างที่กำลังดู: {cfg.flag} {cfg.name} เตือนเวลา <strong className="text-sky-400 font-mono">{targetNotificationTime}</strong>)
               </p>
             </div>
@@ -931,7 +931,7 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
               <div className="bg-slate-900/60 p-4 rounded-2xl border border-slate-800 space-y-2.5">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <label className="text-xs font-bold text-rose-300">
-                    🇻🇳🇲🇾 เวลาเตือนหวยฮานอย (ปกติ) & หวยมาเลย์ (ออกรางวัล 18:30 น.):
+                    🇻🇳🇲🇾 เวลาเตือนหวยเวียดนามปกติ (ฮานอยปกติ) & หวยมาเลย์ (ออกรางวัล 18:30 น.):
                   </label>
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] text-slate-400">กำหนดเวลาเอง:</span>
@@ -1108,7 +1108,7 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
               </div>
               <p className="text-[11px] text-slate-400 leading-relaxed">
                 บน <strong className="text-white">Vercel</strong> ระบบ <code className="text-sky-300">vercel.json</code> จะตั้ง Cron ปลุกให้อัตโนมัติ หรือใช้ <strong className="text-white">cron-job.org</strong> ยิงทุกวัน:
-                <br />• <strong className="text-rose-300">{earlyAlertTime} น.</strong> (ฮานอย/มาเลย์): <code className="text-rose-200">?slot=early</code>
+                <br />• <strong className="text-rose-300">{earlyAlertTime} น.</strong> (เวียดนาม-ฮานอย/มาเลย์): <code className="text-rose-200">?slot=early</code>
                 <br />• <strong className="text-sky-300">{customAlertTime} น.</strong> (หวยลาว จ–ศ): <code className="text-sky-200">?slot=lao</code>
               </p>
               <div className="flex items-center gap-1.5">

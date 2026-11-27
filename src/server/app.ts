@@ -139,7 +139,7 @@ function getAllDraws(type: LotteryType = 'lao'): LaoLotteryDraw[] {
 
 const LIVE_SOURCE_LABELS: Record<LotteryType, string> = {
   lao: 'Sanook ตรวจหวยลาว',
-  hanoi: 'XSKT Miền Bắc Official RSS',
+  hanoi: 'XSKT เวียดนาม/ฮานอยปกติ (Official XSMB)',
   malay: '4D88 Magnum 4D Live',
 };
 

@@ -55,8 +55,8 @@ export const LOTTERY_CONFIGS: Record<LotteryType, LotteryTypeConfig> = {
   },
   hanoi: {
     id: 'hanoi',
-    name: 'หวยฮานอย (ปกติ)',
-    shortName: 'ฮานอยปกติ',
+    name: 'หวยเวียดนามปกติ (ฮานอยปกติ)',
+    shortName: 'เวียดนาม/ฮานอย',
     flag: '🇻🇳',
     drawDays: [0, 1, 2, 3, 4, 5, 6],
     drawScheduleLabel: 'ออกรางวัลทุกวัน (จันทร์–อาทิตย์)',
@@ -71,8 +71,8 @@ export const LOTTERY_CONFIGS: Record<LotteryType, LotteryTypeConfig> = {
     fourDigitsLabel: '4 ตัวบน',
     hasAnimals: false,
     accentColor: 'rose',
-    pageDefaultName: 'เพจแนวทางหวยฮานอย AI มหาเฮง',
-    hashtags: '#หวยฮานอย #ฮานอยปกติ #แนวทางฮานอย #วิ่งรูดฮานอย #2ตัวบน #15ชุดกันหลุด #สถิติฮานอย',
+    pageDefaultName: 'เพจแนวทางหวยเวียดนาม-ฮานอย AI มหาเฮง',
+    hashtags: '#หวยเวียดนามปกติ #เวียดนามปกติ #หวยฮานอย #ฮานอยปกติ #แนวทางเวียดนาม #วิ่งรูดฮานอย #15ชุดกันหลุด #สถิติฮานอย',
   },
   malay: {
     id: 'malay',
