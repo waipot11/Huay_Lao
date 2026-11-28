@@ -15,9 +15,10 @@ const DAY_META: Record<number, { en: LaoLotteryDraw['dayOfWeek']; th: string; sh
   6: { en: 'Saturday', th: 'วันเสาร์', shortTh: 'เสาร์' },
 };
 
-// Baseline draws for Malaysian Lottery (Magnum 4D: Wed, Sat, Sun 18:30 น.) updated through 2026-11-25
+// Baseline draws for Malaysian Lottery (Magnum 4D: Wed, Sat, Sun 18:30 น.) updated through 2026-11-28
 // Format: [YYYY-MM-DD, 1st Prize 4D, 2nd Prize Last-2 (2 ตัวล่าง)]
 const MALAY_TUPLES: Array<[string, string, string]> = [
+  ['2026-11-28', '4113', '09'],
   ['2026-11-25', '8621', '62'],
   ['2026-11-22', '3661', '26'],
   ['2026-11-21', '5117', '67'],

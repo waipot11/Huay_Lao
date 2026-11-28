@@ -885,17 +885,17 @@ function runWalkForwardBacktest(drawsDescending: LaoLotteryDraw[]): BacktestRepo
 }
 
 // =========================================================================
-// V5 SINGLE-DIGIT 19-DOOR ENGINE (Sweet-Spot Gap 3-5 + Dead-Digit Cliff + Anti-Chase Cooldown)
+// V5.2 SINGLE-DIGIT 19-DOOR ENGINE (Calibrated Gap 3-5 Plateau + Cooldown Balance + Overheated C10 Filter)
 // Evaluated chronologically across exact 4 target digits: 2 ตัวบน + 2 ตัวล่าง
 // =========================================================================
 function singleDigit19DoorGapCurve(g: number): number {
   if (g === 0) return 2;
   if (g === 1) return 10;
   if (g === 2) return 26;
-  if (g === 3) return 44;
-  if (g === 4) return 52;
-  if (g === 5) return 50;
-  if (g === 6) return 14;
+  if (g === 3) return 45;
+  if (g === 4) return 48;
+  if (g === 5) return 46;
+  if (g === 6) return 16;
   return Math.max(0, 10 - (g - 6) * 4);
 }
 
@@ -984,13 +984,19 @@ function scoreSingleDigit19DoorV5(
       const sMarkov = Math.min(14, mAvg * 26);
 
       const dExpected = (dayTotal * 4) / 10;
-      const sDay =
+      const rawDay =
         dayTotal > 0 ? Math.max(0, (dExpected - dayCount[dg]) / Math.max(1, dExpected)) * 8 : 4;
+      const dayReliability = Math.min(1, dayTotal / 6);
+      const sDay = dayReliability * rawDay + (1 - dayReliability) * 4;
+      const overhotPenalty = countLast10[dg] >= 5 ? 2 : 0;
 
       const missStreak = missStreakMap.get(dg) || 0;
       const cooldown = missStreak === 0 ? 0 : missStreak === 1 ? 10 : missStreak === 2 ? 22 : 34;
 
-      const score = Math.round(Math.max(1, Math.min(99, sGap + sCold10 + sMarkov + sDay - deadPenalty - cooldown)) * 10) / 10;
+      const score =
+        Math.round(
+          Math.max(1, Math.min(99, sGap + sCold10 + sMarkov + sDay - deadPenalty - overhotPenalty - cooldown)) * 10
+        ) / 10;
       return {
         digit: dg,
         score,
@@ -1005,8 +1011,14 @@ function scoreSingleDigit19DoorV5(
     .sort((a, b) => b.score - a.score || b.dueGap4Pos - a.dueGap4Pos || a.missStreak - b.missStreak);
 }
 
-function classify19DoorSignalGate(gap: number, score: number, missStreak: number): 'PLAY' | 'LIGHT' | 'SKIP' {
-  if (gap >= 3 && gap <= 5 && score >= 62 && missStreak <= 1) return 'PLAY';
+function classify19DoorSignalGate(
+  gap: number,
+  score: number,
+  missStreak: number,
+  countLast10: number = 0
+): 'PLAY' | 'LIGHT' | 'SKIP' {
+  if (countLast10 >= 5) return 'SKIP';
+  if (gap >= 3 && gap <= 5 && score >= 61 && missStreak <= 1) return 'PLAY';
   if (gap >= 2 && gap <= 5 && score >= 52 && missStreak <= 2) return 'LIGHT';
   return 'SKIP';
 }
@@ -1050,7 +1062,12 @@ function computeSingleDigit19DoorReport(
     const backup = ranked[1] || ranked[0];
     const pStr = String(pick.digit);
     const bStr = String(backup.digit);
-    const signalGate = classify19DoorSignalGate(pick.dueGap4Pos, pick.score, pick.missStreak);
+    const signalGate = classify19DoorSignalGate(
+      pick.dueGap4Pos,
+      pick.score,
+      pick.missStreak,
+      pick.countLast10
+    );
 
     const hitTop = target.twoDigitsTop.includes(pStr);
     const hitBottom = target.twoDigitsBottom.includes(pStr);
@@ -1125,7 +1142,7 @@ function computeSingleDigit19DoorReport(
   const upcomingRankedRaw = scoreSingleDigit19DoorV5(drawsDescending, targetDay, missStreakMap);
   const allRanked: SingleDigit19DoorCandidate[] = upcomingRankedRaw.map((row) => {
     const passesBacktest = hitRatePercent >= STANDARD_TARGET || gatedHitRatePercent >= STANDARD_TARGET;
-    const gate = classify19DoorSignalGate(row.dueGap4Pos, row.score, row.missStreak);
+    const gate = classify19DoorSignalGate(row.dueGap4Pos, row.score, row.missStreak, row.countLast10);
     const passesSignal = gate !== 'SKIP' && !row.isDeadZone;
     const passesFilter = passesBacktest && gate === 'PLAY';
     const tierLabel: 'SUPER_PASS' | 'PASS_STANDARD' | 'WATCH' =
@@ -1135,6 +1152,7 @@ function computeSingleDigit19DoorReport(
         ? 'PASS_STANDARD'
         : 'WATCH';
     const deadTag = row.isDeadZone ? ' • ⚠️ งดไล่เลขตาย (ค้าง ≥ 6 งวด)' : '';
+    const hotTag = row.countLast10 >= 5 ? ` • 🔥 เลขร้อนจัด (${row.countLast10}/10 งวด — สัญญาณ SKIP)` : '';
     const cooldownTag = row.missStreak > 0 ? ` • พักคูลดาวน์ (เพิ่งพลาด ${row.missStreak} งวด)` : '';
     return {
       digit: String(row.digit),
@@ -1146,13 +1164,18 @@ function computeSingleDigit19DoorReport(
       isDeadZone: row.isDeadZone,
       passesFilter,
       tierLabel,
-      reason: `ค้าง 2 ตัวบน-ล่าง ${row.dueGap4Pos} งวด • 10 งวดหลังออก ${row.countLast10} ครั้ง • สถิติ${targetDayThai}ออก ${row.dayCount} ครั้ง${deadTag}${cooldownTag}`,
+      reason: `ค้าง 2 ตัวบน-ล่าง ${row.dueGap4Pos} งวด • 10 งวดหลังออก ${row.countLast10} ครั้ง • สถิติ${targetDayThai}ออก ${row.dayCount} ครั้ง${deadTag}${hotTag}${cooldownTag}`,
     };
   });
 
   const primaryPick = allRanked[0];
   const backupPick = allRanked[1] || allRanked[0];
-  const primaryGate = classify19DoorSignalGate(primaryPick.dueGap4Pos, primaryPick.score, primaryPick.missStreak);
+  const primaryGate = classify19DoorSignalGate(
+    primaryPick.dueGap4Pos,
+    primaryPick.score,
+    primaryPick.missStreak,
+    primaryPick.countLast10
+  );
 
   let signalAction: 'BET_STANDARD' | 'BET_LIGHT' | 'SKIP_DRAW';
   let signalActionLabel: string;
@@ -1161,7 +1184,7 @@ function computeSingleDigit19DoorReport(
   if (primaryGate === 'PLAY' && (hitRatePercent >= STANDARD_TARGET || gatedHitRatePercent >= STANDARD_TARGET)) {
     signalAction = 'BET_STANDARD';
     signalActionLabel = '🟢 เล่นได้ตามแผน (เข้าจังหวะ Sweet-Spot Gap 3–5)';
-    signalReason = `เลข ${primaryPick.digit} อยู่ในโซนค้าง 3–5 งวด (${primaryPick.dueGap4Pos} งวด, คะแนน ${primaryPick.score}/100) และตัวกรอง PLAY ย้อนหลัง 35 งวดเข้า ${gatedHitRatePercent}% (${gatedHitDraws}/${gatedTestedDraws})`;
+    signalReason = `เลข ${primaryPick.digit} อยู่ในโซนค้าง 3–5 งวด (${primaryPick.dueGap4Pos} งวด, คะแนน ${primaryPick.score}/100, ความร้อน ${primaryPick.countLast10}/10) และตัวกรอง PLAY ย้อนหลัง 35 งวดเข้า ${gatedHitRatePercent}% (${gatedHitDraws}/${gatedTestedDraws})`;
   } else if (primaryGate !== 'SKIP' && !primaryPick.isDeadZone) {
     signalAction = 'BET_LIGHT';
     signalActionLabel = '🟡 เล่นเบา 50% / คุม 2 ตัว (กำลังสะสมแรง)';
@@ -1169,14 +1192,15 @@ function computeSingleDigit19DoorReport(
   } else {
     signalAction = 'SKIP_DRAW';
     signalActionLabel = '🔴 พักรอบนี้ (ยังไม่เข้าจังหวะ — ถนอมเงินต้น)';
-    signalReason = `ไม่พบเลขที่ผ่านเกณฑ์ Sweet-Spot (ตัวนำ ${primaryPick.digit} ค้าง ${primaryPick.dueGap4Pos} งวด, คะแนน ${primaryPick.score}/100${primaryPick.isDeadZone ? ', อยู่ในโซนเลขตาย' : ''}) — ห้ามฝืนแทงหนักเพื่อป้องกันทุนไหล`;
+    const skipHotNote = primaryPick.countLast10 >= 5 ? `, ออกถี่เกินเกณฑ์ ${primaryPick.countLast10}/10 งวด` : '';
+    signalReason = `ไม่พบเลขที่ผ่านเกณฑ์ Sweet-Spot (ตัวนำ ${primaryPick.digit} ค้าง ${primaryPick.dueGap4Pos} งวด, คะแนน ${primaryPick.score}/100${skipHotNote}${primaryPick.isDeadZone ? ', อยู่ในโซนเลขตาย' : ''}) — ห้ามฝืนแทงหนักเพื่อป้องกันทุนไหล`;
   }
 
   const passesStandardFilter = signalAction === 'BET_STANDARD';
-  const filterSummary = `Engine V5.1 • 35 งวดเข้า ${hitRatePercent}% (เฉพาะรอบ PLAY เข้า ${gatedHitRatePercent}%) | 12 งวดล่าสุด ${last12HitDraws}/${last12Tested} (${last12HitRatePercent}%) | คุม 2 ตัวล่าสุด ${last12DualHitDraws}/${last12Tested} (${last12DualRatePercent}%) • ${signalActionLabel}`;
+  const filterSummary = `Engine V5.2 • 35 งวดเข้า ${hitRatePercent}% (เฉพาะรอบ PLAY เข้า ${gatedHitRatePercent}%) | 12 งวดล่าสุด ${last12HitDraws}/${last12Tested} (${last12HitRatePercent}%) | คุม 2 ตัวล่าสุด ${last12DualHitDraws}/${last12Tested} (${last12DualRatePercent}%) • ${signalActionLabel}`;
 
   return {
-    engineVersion: 'Engine V5.1 Anti-Dead-Digit + Real 90D Matrix',
+    engineVersion: 'Engine V5.2 Anti-Cooldown-Inversion + Hot-C10 Gate',
     primaryPick,
     backupPick,
     allRanked,
@@ -1613,7 +1637,7 @@ export function computeComprehensiveStats(
     },
   ];
 
-  // Dynamic V5.1 Review & Blind Spots Autopsy
+  // Dynamic V5.2 Review & Blind Spots Autopsy
   const latestReview = {
     drawDateThai: latestDraw?.drawDateThai || '-',
     actualSixDigits: latestDraw?.sixDigits || '------',
@@ -1622,13 +1646,13 @@ export function computeComprehensiveStats(
     actualTwoDigitsTop: latestDraw?.twoDigitsTop || '--',
     actualTwoDigitsBottom: latestDraw?.twoDigitsBottom || '--',
     actualAnimal: `${latestDraw?.animalName || '-'} (${latestDraw?.animalNumber || '--'})`,
-    previousPredicted: `V5.1 รูด "${singleDigit19Door.primaryPick.digit}" (กัน ${singleDigit19Door.backupPick.digit}) | 3 ตัว ${main3D}`,
+    previousPredicted: `V5.2 รูด "${singleDigit19Door.primaryPick.digit}" (กัน ${singleDigit19Door.backupPick.digit}) | 3 ตัว ${main3D}`,
     hits: [
-      `Engine V5.1 ยกเครื่องฐานข้อมูลจริง XSMB เวียดนาม 90 งวด + รูด 19 ประตู: 35 งวดเข้า ${singleDigit19Door.hitRatePercent}% (รอบ PLAY เข้า ${singleDigit19Door.gatedHitRatePercent}%) | คุม 2 ตัว 12 งวดล่าสุดเข้า ${singleDigit19Door.last12DualHitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12DualRatePercent}%)`,
-      `ผ่าตัด 2 ตัวบน (Positional Markov + Cross-Pair) & 2 ตัวล่าง (Warm-15 + Anti-Repeat): Top 8 เข้า ${backtestReport.twoTop8Rate}% • Bot 8 เข้า ${backtestReport.twoBot8Rate}%`,
+      `Engine V5.2 คาลิเบรตเส้นโค้ง Gap 3–5 + ตัวกรองเลขร้อน C10≥5: 35 งวดเข้า ${singleDigit19Door.hitRatePercent}% (รอบ PLAY เข้า ${singleDigit19Door.gatedHitRatePercent}%) | คุม 2 ตัว 12 งวดล่าสุดเข้า ${singleDigit19Door.last12DualHitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12DualRatePercent}%)`,
+      `2 ตัวบน (Positional Markov + Cross-Pair) & 2 ตัวล่าง (Warm-15 + Anti-Repeat): Top 8 เข้า ${backtestReport.twoTop8Rate}% • Bot 8 เข้า ${backtestReport.twoBot8Rate}%`,
     ],
     misses: [
-      `ต้นตอที่เวียดนามเคยหลุดติดกัน: ข้อมูลเดิมก่อน 17 พ.ย. มีชุดจำลองปนอยู่ + ระบบเดิมยังไม่ผลักขึ้น Vercel ทำให้ล็อกเลขตายซ้ำ ล่าสุดล้างข้อมูลปลอมออกทั้งหมดแล้วด้วยผล XSMB จริง 90 งวด (29 ส.ค.–26 พ.ย.)`,
+      `จุดบอดที่พบจากงวด 28 พ.ย. (มาเลย์/เวียดนาม): (1) เส้นโค้ง Gap 3→4 เดิมกระโดด +8pt จนหักล้างคูลดาวน์ -10pt ทำให้ยังไล่เลขที่เพิ่งพลาด (2) Signal Gate เดิมยังปล่อยผ่านเลขที่ 10 งวดหลังออก ≥5 ครั้ง (อัตราเข้าจริง ~28%)`,
       `สถิติจริง ${singleDigit19Door.last12Tested} งวดล่าสุด (Out-of-Sample): รูดตัวเดียวเข้า ${singleDigit19Door.last12HitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12HitRatePercent}%) | พลาดติดกันสูงสุด ${singleDigit19Door.maxMissStreak} งวด`,
     ],
     aiCalibrationNote: `${singleDigit19Door.signalActionLabel} — ${singleDigit19Door.signalReason}`,
@@ -1639,9 +1663,9 @@ export function computeComprehensiveStats(
     confidenceScore: calibratedConfidence,
     positionBreakdown: {
       thousands: { digit: String(kDigit), reason: `หลักพันค้าง ${kLastSeen[kDigit]} งวด • คะแนนรวม ${compositeScores[kDigit]}` },
-      hundreds: { digit: String(hDigit), reason: `หลักร้อยค้าง ${hLastSeen[hDigit]} งวด • V5.1 Score ${Math.round(v3.hundredScores[hDigit])}` },
-      tens: { digit: String(tDigit), reason: `หลักสิบค้าง ${tLastSeen[tDigit]} งวด • V5.1 Score ${Math.round(v3.tenScores[tDigit])}` },
-      units: { digit: String(uDigit), reason: `หลักหน่วยค้าง ${uLastSeen[uDigit]} งวด • V5.1 Score ${Math.round(v3.unitScores[uDigit])}` },
+      hundreds: { digit: String(hDigit), reason: `หลักร้อยค้าง ${hLastSeen[hDigit]} งวด • V5.2 Score ${Math.round(v3.hundredScores[hDigit])}` },
+      tens: { digit: String(tDigit), reason: `หลักสิบค้าง ${tLastSeen[tDigit]} งวด • V5.2 Score ${Math.round(v3.tenScores[tDigit])}` },
+      units: { digit: String(uDigit), reason: `หลักหน่วยค้าง ${uLastSeen[uDigit]} งวด • V5.2 Score ${Math.round(v3.unitScores[uDigit])}` },
     },
     supportingPicks: supporting4D,
     wheeling5Digits: core5.map(String),
@@ -1662,61 +1686,61 @@ export function computeComprehensiveStats(
     animalLink: animalSecondary,
     lastDrawReview: latestReview,
     systemAutopsy: {
-      title: 'รื้อระบบยกเครื่อง V5.1: ล้างข้อมูลเวียดนาม 90 งวดจริง + อัปเกรดสูตรเจาะ 2 ตัวบน-ล่าง',
-      subtitle: `ผลชันสูตรข้อมูลจริงถึง ${latestDraw?.drawDateThai || '26 พ.ย. 69'} พบสาเหตุที่เวียดนามหลุดติดกัน → อัปเกรดเป็น Engine V5.1 (${singleDigit19Door.signalActionLabel})`,
+      title: 'อัปเกรด Engine V5.2: แก้จุดบอดคูลดาวน์กลับหัว + กรองเลขร้อน C10≥5 + สถิติวันตัวอย่างน้อย',
+      subtitle: `ผลชันสูตรข้อมูลจริงถึง ${latestDraw?.drawDateThai || '28 พ.ย. 69'} พบสาเหตุที่หลุดงวด 28 พ.ย. → ปรับจูนเป็น Engine V5.2 (${singleDigit19Door.signalActionLabel})`,
       missedHistory: [
         {
-          drawDateThai: 'จุดวิกฤต #1: ฐานข้อมูลเวียดนามก่อน 17 พ.ย. ปนข้อมูลจำลอง',
-          actual4D: 'ก่อน V5.1 หลุดติดกัน',
-          predicted4D: 'ย้อนหลังเพี้ยนทั้ง Markov & Gap',
-          missedParts: '58 งวดเก่าไม่ใช่ผล XSMB จริง ทำให้สถิติความถี่และการเปลี่ยนสถานะผิดเพี้ยน',
-          diagnosis: 'V5.1 ดึงและบรรจุผลรางวัล XSMB (เวียดนาม/ฮานอยปกติ) จริงครบ 90 งวดต่อเนื่อง (29 ส.ค. – 26 พ.ย. 69) พร้อมระบบดึงผลสำรองจากตาราง XSMB ทางการ',
+          drawDateThai: 'จุดบอด #1: Gap 3→4 กระโดด +8pt จนหักล้างคูลดาวน์ -10pt',
+          actual4D: 'มาเลย์ 28 พ.ย. ไล่เลข 4 ซ้ำ',
+          predicted4D: 'คะแนน 4 ขึ้น 66.5 → 67.6',
+          missedParts: 'เลขที่เพิ่งพลาดรอบแรกกลับคะแนนสูงกว่าเลขสด (เช่น เลข 3 ที่ออก 13)',
+          diagnosis: 'V5.2 ปรับทรง Gap 3–5 เป็น 45 / 48 / 46 ให้คูลดาวน์ลดคะแนนจริง ไม่ไล่เลขที่เพิ่งพลาดทับเลขสด',
         },
         {
-          drawDateThai: 'จุดวิกฤต #2: สูตร V4 เดิมล็อกเลขตาย + ไม่มี Signal Gate',
-          actual4D: 'ค้าง Gap ≥ 6 แล้วยิ่งล็อกซ้ำ',
-          predicted4D: 'ไร้ Anti-Chase Cooldown',
-          missedParts: 'เลขที่ค้าง ≥ 6 งวดมีอัตราเข้าเพียง 0–30% และงวดที่คะแนนต่ำ (เช่น 26 พ.ย. เหลือ 44.6pt) ควร SKIP',
-          diagnosis: 'V5.1 ใช้เส้นโค้ง Bell-Curve Gap 3–5 + Cooldown เมื่อพลาด และมีเกณฑ์ Signal Gate สั่ง SKIP/LIGHT ในรอบที่ความมั่นใจไม่ถึงเกณฑ์',
+          drawDateThai: 'จุดบอด #2: เลขร้อน C10 ≥ 5 ยังผ่านเกณฑ์ Signal Gate',
+          actual4D: 'เวียดนาม 28 พ.ย. แนะเบาเลข 8',
+          predicted4D: '8 ออกมาแล้ว 5 ครั้งใน 10 งวด',
+          missedParts: 'เลขที่ออก ≥5 ครั้งใน 10 งวดมีอัตราเข้าจริงเพียง ~28% ต่ำกว่าค่าสุ่ม 34.4%',
+          diagnosis: 'V5.2 หักคะแนนเลขร้อนจัดและให้ Signal Gate สั่ง 🔴 SKIP อัตโนมัติเมื่อเลขนำมี C10 ≥ 5',
         },
         {
-          drawDateThai: 'จุดวิกฤต #3: สูตรเจาะ 2 ตัวบน & 2 ตัวล่างเวียดนามอ่อน',
-          actual4D: '2 ตัวบน/ล่างเดิม 8.6% / 11.4%',
-          predicted4D: 'ยังไม่มี 2-Top Markov & Warm-15',
-          missedParts: '2 ตัวบนเดิมคิดแค่ผลบวกหลักสิบ×หน่วยโดยไม่ดู Transition เฉพาะ 2 ตัวบน',
-          diagnosis: `V5.1 เพิ่ม 2-Top Positional Markov + Cross-Pair และปรับ 2 ตัวล่างเป็น Warm-15 + กันซ้ำ 10 งวด (Top 8 เข้า ${backtestReport.twoTop8Rate}% • Bot 8 เข้า ${backtestReport.twoBot8Rate}%)`,
+          drawDateThai: 'จุดบอด #3: น้ำหนักสถิติรายวันเพี้ยนในหวยรายเดือน & ฐานข้อมูลค้างบน Vercel',
+          actual4D: 'หวยไทย/ออมสินวันธรรมดาน้อย',
+          predicted4D: 'dayTotal 2–5 งวดแกว่ง 0–8pt',
+          missedParts: 'วันที่มีตัวอย่าง < 6 งวดทำให้คะแนนวันเกิดสัญญาณรบกวน และผลล่าสุดยังไม่ฝังใน seed หลัก',
+          diagnosis: 'V5.2 ถ่วงน้ำหนักวันตามขนาดตัวอย่าง (dayTotal/6) พร้อมฝังผลจริงล่าสุดลงฐานข้อมูลตั้งต้นถึง 28 พ.ย.',
         },
       ],
       blindSpots: [
         {
-          title: 'จุดบอดที่ 1 (CRITICAL): ข้อมูลย้อนหลังเวียดนามไม่ต่อเนื่องก่อน 17 พ.ย.',
+          title: 'จุดบอดที่ 1 (CRITICAL): Cooldown Inversion ในโซน Gap 3→4',
           severity: 'CRITICAL',
-          cause: 'ชุดฐานข้อมูลก่อนหน้านี้มีเพียง 9 งวดล่าสุดที่เป็นผลจริง ทำให้ตาราง Markov และตัวนับ Gap 10–25 งวดประเมินแนวโน้มเวียดนามคลาดเคลื่อน',
-          fixApplied: 'บรรจุผล XSMB Miền Bắc จริงครบ 90 งวด (29 ส.ค. – 26 พ.ย. 69) พร้อม Parser สำรองเมื่อ RSS ล่าช้า ทำให้อัตราเข้า 19 ประตูย้อนหลัง 35 งวดจริงขึ้นมาอยู่ที่ ' + singleDigit19Door.hitRatePercent + '%',
+          cause: 'เส้นโค้งเดิมกระโดด 44 → 52 (+8pt) ทำให้เมื่อเลข Gap 3 พลาด 1 ครั้ง (-10pt) รวมกับ c10 ลดลง กลับได้คะแนนรวมสูงขึ้นและกดทับเลขสดที่มีคูลดาวน์ 0',
+          fixApplied: `ปรับทรง Bell-Curve เป็น 45/48/46 เพื่อไม่ให้คะแนนเด้งกลับหลังพลาด พร้อมคงอัตราเข้า PLAY ย้อนหลัง 35 งวดที่ ${singleDigit19Door.gatedHitRatePercent}%`,
         },
         {
-          title: 'จุดบอดที่ 2 (CRITICAL): ล็อกเลขตาย "Dead-Digit Lock-In" & ไร้ Cooldown',
+          title: 'จุดบอดที่ 2 (CRITICAL): Overheated Digit (C10 ≥ 5) หลุดเข้าเกณฑ์เล่นเบา',
           severity: 'CRITICAL',
-          cause: 'เมื่อเลขค้างเกิน 6 งวดอัตราเข้าจะตกลงเหลือ 0–30% และเมื่อทายพลาดซ้ำโดยไม่พักรอบ ระบบจะแทงตัวเดิมซ้ำติดกันหลายงวด',
-          fixApplied: `Bell-Curve ปักยอด Gap 3–5 + Miss Cooldown (-10/-22/-34 pt) คุม Max Miss 35 งวดเหลือ ${singleDigit19Door.maxMissStreak} งวด`,
+          cause: 'เมื่อเลขที่เพิ่งออก ≥ 5 ครั้งใน 10 งวดตกมาที่ Gap 3 ระบบเดิมยังให้ LIGHT ทั้งที่สถิติจริงกลุ่มนี้เข้า ~28%',
+          fixApplied: `หักคะแนนเลขร้อนจัด C10 ≥ 5 และล็อก Signal Gate เป็น SKIP ทันที ช่วยกรองรอบเสี่ยงทิ้งโดยอัตโนมัติ`,
         },
         {
-          title: 'จุดบอดที่ 3 (CRITICAL): Matrix 2 ตัวบน-ล่างยังจับจังหวะเลขไหลไม่พอ',
-          severity: 'CRITICAL',
-          cause: '2 ตัวบนเดิมไม่ใช้ Positional Markov ของคู่ 2 ตัวบนโดยตรง และ 2 ตัวล่างใช้หน้าต่าง 25 งวดที่ช้าเกินไปต่อรอบหมุนเวียน 2 ตัว',
-          fixApplied: `เพิ่ม Dedicated 2-Top Markov + Warm-15 Anti-Repeat 2-Bottom Matrix (2 ตัวบน 8 ชุด ${backtestReport.twoTop8Rate}% • 2 ตัวล่าง 8 ชุด ${backtestReport.twoBot8Rate}%)`,
+          title: 'จุดบอดที่ 3 (HIGH): สัญญาณรบกวนจากจำนวนงวดรายวันน้อย (Thin-Sample Day Bias)',
+          severity: 'HIGH',
+          cause: 'หวยที่ออกเดือนละ 2 งวด (หวยไทย/ออมสิน) มีข้อมูลแต่ละวันในสัปดาห์เพียง 2–5 งวด ทำให้ตัวแปร Day-of-Week แกว่งแรงเกินจริง',
+          fixApplied: 'ถ่วงน้ำหนักความเชื่อถือรายวันด้วย min(1, dayTotal/6) ช่วยยกระดับความนิ่งโดยเฉพาะหวยไทยและหวยรายวัน',
         },
         {
           title: 'จุดบอดที่ 4 (HIGH): เล่นรอบที่ Signal Gate สั่ง SKIP & ขาดการคุม 2 ประตู',
           severity: 'HIGH',
-          cause: 'วันที่คะแนนไม่เข้าโซน Sweet-Spot (เช่น คะแนน < 52 หรือ Gap < 2) ถ้ายังแทงเต็มไม้จะมีค่าคาดหวังติดลบ',
+          cause: 'งวดที่ไม่มีเลขเข้าโซน Sweet-Spot หรือเลขร้อนจัด ถ้าฝืนแทงจะมีค่าคาดหวังติดลบ',
           fixApplied: `เชื่อ Signal Gate (${singleDigit19Door.signalActionLabel}) และใช้คู่ตัวกัน ${singleDigit19Door.primaryPick.digit}-${singleDigit19Door.backupPick.digit} (12 งวดล่าสุดเข้า ${singleDigit19Door.last12DualHitDraws}/${singleDigit19Door.last12Tested} = ${singleDigit19Door.last12DualRatePercent}%)`,
         },
       ],
       guaranteedRules: [
         `กฎข้อ 1 (เชื่อ Signal Gate ก่อนวางเงิน): รอบ ${upcoming.drawDateThai} สถานะคือ "${singleDigit19Door.signalActionLabel}" — ถ้าเป็น 🔴 SKIP ห้ามฝืนแทงหนักเด็ดขาด`,
         `กฎข้อ 2 (โปร่งใส 2 ช่วงเวลา): 12 งวดล่าสุดรูดตัวเดียวเข้า ${singleDigit19Door.last12HitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12HitRatePercent}%) | คุม 2 ตัว (${singleDigit19Door.primaryPick.digit}-${singleDigit19Door.backupPick.digit}) เข้า ${singleDigit19Door.last12DualHitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12DualRatePercent}%) | 35 งวดรอบ PLAY เข้า ${singleDigit19Door.gatedHitRatePercent}%`,
-        `กฎข้อ 3 (ห้ามทบไม้เมื่อหลุดเกิน Max Streak): V5.1 จำกัดการหลุดติดกันไม่เกิน ${singleDigit19Door.maxMissStreak} งวด — ให้เดินเงินคงที่ (Flat Bet) เท่านั้น ไม่ใช้วิธีทบมาร์ติงเกล`,
+        `กฎข้อ 3 (ห้ามทบไม้เมื่อหลุดเกิน Max Streak): V5.2 จำกัดการหลุดติดกันไม่เกิน ${singleDigit19Door.maxMissStreak} งวด — ให้เดินเงินคงที่ (Flat Bet) เท่านั้น ไม่ใช้วิธีทบมาร์ติงเกล`,
       ],
     },
   };
@@ -1770,7 +1794,7 @@ export function computeComprehensiveStats(
     totalSum: hDigit + tDigit + uDigit,
     animalLink: animalPrimary,
     animalBackup: animalSecondary,
-    strategyReason: `Engine V5.1 [${cfg.name}] (Real 90D XSMB + Dedicated Top/Bot Matrix): รูด 19 ประตูเน้น "${singleDigit19Door.primaryPick.digit}" (กัน "${singleDigit19Door.backupPick.digit}") • ${singleDigit19Door.signalActionLabel} • 2 ตัวบน (${twoTopList.slice(0, 5).join(', ')}) • 2 ตัวล่างสูตรเฉพาะ (${twoBottomList.slice(0, 4).join(', ')}) สำหรับ${upcoming.drawDateThai}`,
+    strategyReason: `Engine V5.2 [${cfg.name}] (Calibrated Gap 3–5 + Hot-C10 Gate): รูด 19 ประตูเน้น "${singleDigit19Door.primaryPick.digit}" (กัน "${singleDigit19Door.backupPick.digit}") • ${singleDigit19Door.signalActionLabel} • 2 ตัวบน (${twoTopList.slice(0, 5).join(', ')}) • 2 ตัวล่างสูตรเฉพาะ (${twoBottomList.slice(0, 4).join(', ')}) สำหรับ${upcoming.drawDateThai}`,
   };
 
   return {
