@@ -280,7 +280,7 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
           <div className="space-y-3 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-semibold">
               <Crown className="w-3.5 h-3.5 text-amber-400" />
-              <span>{cfg.flag} Engine V5.1 (Real 90D + Signal Gate) • {cfg.name} ({cfg.drawTimeLabel})</span>
+              <span>{cfg.flag} Engine V5.3 (Real 90D + Signal Gate) • {cfg.name} ({cfg.drawTimeLabel})</span>
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">
@@ -288,7 +288,7 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
             </h1>
 
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              ยกเครื่องระบบใหม่ <strong>Engine V5.1</strong> ตัดเลขตาย Gap ≥ 6 + Anti-Chase Cooldown + <strong>Dedicated 2 ตัวบน-ล่าง</strong> + <strong>Signal Gate (เตือนรอบควรเล่น/พัก)</strong>{' '}
+              ยกเครื่องระบบใหม่ <strong>Engine V5.3</strong> ล็อก PLAY โซนทอง Gap 3–4 + กันหวยต่ำกว่าค่าสุ่ม 35% + ตัดเลขตาย Gap ≥ 6 + เลขร้อน C10 ≥ 5 + <strong>Signal Gate (เตือนรอบควรเล่น/พัก)</strong>{' '}
               ตรวจจริง <strong>12 งวดล่าสุด ({single19.last12HitRatePercent}%)</strong> • <strong>35 งวด ({single19.hitRatePercent}%)</strong> • เฉพาะรอบ PLAY ({single19.gatedHitRatePercent}%) พร้อมเอนจินเจาะ 2 ตัวล่างแยกส่วนและ 3 ตัวครบชุด
             </p>
 
@@ -669,9 +669,9 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-bold text-white flex items-center gap-1.5">
                   <Target className="w-4 h-4 text-emerald-400" />
-                  <span>จัดอันดับตัวกรอง V5 (0–9) สำหรับรูด 19 ประตู ({upcoming.drawDateThai})</span>
+                  <span>จัดอันดับตัวกรอง V5.3 (0–9) สำหรับรูด 19 ประตู ({upcoming.drawDateThai})</span>
                 </span>
-                <span className="text-[11px] text-slate-400">สูตร V5: โซนทอง Gap 3–5 + หักเลขตาย Gap≥6 + Cooldown ตัวที่เพิ่งหลุด</span>
+                <span className="text-[11px] text-slate-400">สูตร V5.3: PLAY โซนทอง Gap 3–4 • LIGHT Gap 3–5 • กันเลขตาย Gap≥6 / C10≥5 + Cooldown</span>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -819,12 +819,12 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
           <div className="flex items-center gap-2">
             <span className="text-xs text-emerald-400 bg-emerald-950/70 border border-emerald-600/80 px-3.5 py-1.5 rounded-xl font-bold flex items-center gap-1.5 shadow-sm">
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              <span>Engine V5.1 • วิ่ง/รูด {backtest.run2Rate}% | ล่าง V5.1 {backtest.twoBot8Rate}%</span>
+              <span>Engine V5.3 • วิ่ง/รูด {backtest.run2Rate}% | ล่าง V5.3 {backtest.twoBot8Rate}%</span>
             </span>
           </div>
         </div>
 
-        {/* Walk-Forward Out-of-Sample Backtest Scoreboard (V5.1) */}
+        {/* Walk-Forward Out-of-Sample Backtest Scoreboard (V5.3) */}
         <div className="bg-slate-950/90 border border-emerald-500/40 rounded-2xl p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
@@ -832,7 +832,7 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
               <span>ผลทดสอบความแม่นยำย้อนหลังจริงแบบ Walk-Forward ({backtest.testedDraws} งวดล่าสุด — ไม่แอบดูเฉลย)</span>
             </span>
             <span className="text-[11px] font-mono text-slate-400">
-              Engine V5.1 • 2 บน Top8 {backtest.twoTop8Rate}% • 2 ล่าง Top8 {backtest.twoBot8Rate}% • โต๊ด15 {backtest.toad15Rate}%
+              Engine V5.3 • 2 บน Top8 {backtest.twoTop8Rate}% • 2 ล่าง Top8 {backtest.twoBot8Rate}% • โต๊ด15 {backtest.toad15Rate}%
             </span>
           </div>
 
@@ -2170,7 +2170,7 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
 
         <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs text-slate-200 font-mono whitespace-pre-wrap leading-relaxed max-h-72 overflow-y-auto">
           {analysis?.facebookPostContent ||
-            `${cfg.flag} สรุปแนวทาง${cfg.name} ประจำ${upcoming.drawDateThai} ${cfg.flag}\n(Engine V5.1 Real 90D + Dedicated Top/Bot + Signal Gate)\n📌 สัญญาณรอบนี้: ${single19.signalActionLabel}\n📊 ฟอร์ม 12 งวดล่าสุด: ${single19.last12HitRatePercent}% | 35 งวด: ${single19.hitRatePercent}% | PLAY Gate: ${single19.gatedHitRatePercent}%\n\n🔥 【 ตัวเดียวเน้นๆ รูด 19 ประตู บน+ล่าง 】:  ⭐ ${highlightMain} ⭐  (ค้าง 4 ตำแหน่ง ${single19.primaryPick.dueGap4Pos} งวด • คะแนน ${single19.primaryPick.score}/100)\n🛡️ ตัวกันรอง: ${highlightSecondary} (ค้าง ${single19.backupPick.dueGap4Pos} งวด)\n\n🎯 เจาะ 2 ตัวบน (V5.1): ${topPairsList.slice(0, 5).join(' - ')}\n🎯 เจาะ 2 ตัวล่าง (V5.1): ${bottomPairsList.slice(0, 4).join(' - ')}\n\n👑 【 ฟันธง 3 ตัวเต็ง เม็ดเดียว 】:  🌟 ${main3D} 🌟\n💎 ชุด 6 กลับ (6 ประตูเต็ง-โต๊ด): ${threeConviction.permutations6.join(' - ')}\n\n🛡️ 【 พอร์ต 15 ชุด V5.1 (${15 - doubleShieldCount} ชุดหลัก + ${doubleShieldCount} กันเบิ้ล) 】:\n🥇 Tier 1 (เม็ดทองเน้นหนัก): ${portfolio15.tier1Gold.join(' - ')}\n🥈 Tier 2 (เม็ดเงินเต็งรอง): ${portfolio15.tier2Silver.join(' - ')}\n🥉 Tier 3 (แกนเสริม + เกราะกันเบิ้ล): ${portfolio15.tier3Shield.join(' - ')}\n\n⭐ ${cfg.fourDigitsLabel} แจ็กพอตเสริม: ${main4D}${
+            `${cfg.flag} สรุปแนวทาง${cfg.name} ประจำ${upcoming.drawDateThai} ${cfg.flag}\n(Engine V5.3 Real 90D + Dedicated Top/Bot + Signal Gate)\n📌 สัญญาณรอบนี้: ${single19.signalActionLabel}\n📊 ฟอร์ม 12 งวดล่าสุด: ${single19.last12HitRatePercent}% | 35 งวด: ${single19.hitRatePercent}% | PLAY Gate: ${single19.gatedHitRatePercent}%\n\n🔥 【 ตัวเดียวเน้นๆ รูด 19 ประตู บน+ล่าง 】:  ⭐ ${highlightMain} ⭐  (ค้าง 4 ตำแหน่ง ${single19.primaryPick.dueGap4Pos} งวด • คะแนน ${single19.primaryPick.score}/100)\n🛡️ ตัวกันรอง: ${highlightSecondary} (ค้าง ${single19.backupPick.dueGap4Pos} งวด)\n\n🎯 เจาะ 2 ตัวบน (V5.3): ${topPairsList.slice(0, 5).join(' - ')}\n🎯 เจาะ 2 ตัวล่าง (V5.3): ${bottomPairsList.slice(0, 4).join(' - ')}\n\n👑 【 ฟันธง 3 ตัวเต็ง เม็ดเดียว 】:  🌟 ${main3D} 🌟\n💎 ชุด 6 กลับ (6 ประตูเต็ง-โต๊ด): ${threeConviction.permutations6.join(' - ')}\n\n🛡️ 【 พอร์ต 15 ชุด V5.3 (${15 - doubleShieldCount} ชุดหลัก + ${doubleShieldCount} กันเบิ้ล) 】:\n🥇 Tier 1 (เม็ดทองเน้นหนัก): ${portfolio15.tier1Gold.join(' - ')}\n🥈 Tier 2 (เม็ดเงินเต็งรอง): ${portfolio15.tier2Silver.join(' - ')}\n🥉 Tier 3 (แกนเสริม + เกราะกันเบิ้ล): ${portfolio15.tier3Shield.join(' - ')}\n\n⭐ ${cfg.fourDigitsLabel} แจ็กพอตเสริม: ${main4D}${
               cfg.hasAnimals
                 ? `\n\n🐉 นามสัตว์มงคล: ${animalMain.name} (${animalMain.number}) / ${animalBackup.name} (${animalBackup.number})`
                 : ''

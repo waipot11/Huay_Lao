@@ -246,19 +246,19 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
   const telegramHtmlPreviewMessage = `${cfg.flag}<b>【 แจ้งเตือนสมาชิกกลุ่ม! ${cfg.name}ออกวันนี้ 】</b>${cfg.flag}
 ⏰ เวลาแจ้งเตือน ${targetNotificationTime} (หวยออกเวลา ${cfg.drawTimeLabel})
 📅 งวดประจำ${upcoming.drawDateThai}
-🚦 <b>Signal Gate (Engine V5.1):</b> ${signalGateLine}
+🚦 <b>Signal Gate (Engine V5.3):</b> ${signalGateLine}
 📊 <i>ฟอร์ม 12 งวดล่าสุด: ${last12Rate}% (คุม 2 ตัว ${dual12Rate}%) • 35 งวด: ${single19?.hitRatePercent ?? 0}% • รอบ PLAY: ${gatedPlayRate}%</i>
 
 🔥 <b>รูด 1 ตัว 19 ประตู บน+ล่าง (ตัวเดียวเน้นๆ):</b> 🌟 <code>${highlightMain}</code> 🌟 (ค้าง ${single19?.primaryPick?.dueGap4Pos ?? '-'} งวด • คะแนน ${single19?.primaryPick?.score ?? '-'})
 🛡️ <b>ตัวกันรอง (คุม 2 ตัว):</b> <code>${highlightSecondary}</code> (ค้าง ${single19?.backupPick?.dueGap4Pos ?? '-'} งวด)
 
 🎯 <b>2 ตัวบน (5 ชุดคัดพิเศษ):</b> <code>${topPairs}</code>
-🎯 <b>2 ตัวล่าง (เอนจินล่าง V5):</b> <code>${bottomPairs}</code>
+🎯 <b>2 ตัวล่าง (เอนจินล่าง V5.3):</b> <code>${bottomPairs}</code>
 
 👑 <b>ฟันธง 3 ตัวเต็ง เม็ดเดียว:</b> <code>${main3D}</code>
 💎 <b>ชุด 6 กลับ (เต็ง-โต๊ด):</b> <code>${conv3D.permutations6.join(' - ')}</code>
 
-🛡️ <b>พอร์ต 15 ชุด V5 (${15 - doubleShieldList.length} ชุดหลัก + ${doubleShieldList.length} เกราะกันเบิ้ล):</b>
+🛡️ <b>พอร์ต 15 ชุด V5.3 (${15 - doubleShieldList.length} ชุดหลัก + ${doubleShieldList.length} เกราะกันเบิ้ล):</b>
 🥇 <b>Tier 1 (เม็ดทอง):</b> <code>${portfolio15.tier1Gold.join(' - ')}</code>
 🥈 <b>Tier 2 (เม็ดเงิน):</b> <code>${portfolio15.tier2Silver.join(' - ')}</code>
 🥉 <b>Tier 3 (หลักเสริม + กันเบิ้ล):</b> <code>${portfolio15.tier3Shield.join(' - ')}</code>${
