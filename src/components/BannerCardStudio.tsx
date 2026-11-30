@@ -102,7 +102,7 @@ export const BannerCardStudio: React.FC<BannerCardStudioProps> = ({
     ctx.font = 'bold 21px Prompt, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`${cfg.flag} แนวทาง${cfg.name} (Engine V5.3 & AI) ${cfg.flag}`, width / 2, 60);
+    ctx.fillText(`${cfg.flag} แนวทาง${cfg.name} (Engine V6.0 & AI) ${cfg.flag}`, width / 2, 60);
 
     // Target Draw Date + Signal Gate status
     ctx.fillStyle = bannerData.signalAction === 'SKIP_DRAW' ? '#FDA4AF' : '#FDE68A';

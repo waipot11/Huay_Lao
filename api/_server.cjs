@@ -92,6 +92,20 @@ var LAO_ANIMALS = {
 };
 var HISTORICAL_DRAWS = [
   {
+    id: "lao-2026-11-30",
+    drawDate: "2026-11-30",
+    drawDateThai: "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+    dayOfWeek: "Monday",
+    dayOfWeekThai: "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+    sixDigits: "750705",
+    fourDigits: "0705",
+    threeDigitsTop: "705",
+    twoDigitsTop: "05",
+    twoDigitsBottom: "07",
+    animalName: "\u0E2A\u0E34\u0E07\u0E42\u0E15",
+    animalNumber: "05"
+  },
+  {
     id: "lao-2026-11-27",
     drawDate: "2026-11-27",
     drawDateThai: "\u0E28\u0E38\u0E01\u0E23\u0E4C 27 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
@@ -1014,6 +1028,7 @@ var DAY_META = {
   6: { en: "Saturday", th: "\u0E27\u0E31\u0E19\u0E40\u0E2A\u0E32\u0E23\u0E4C", shortTh: "\u0E40\u0E2A\u0E32\u0E23\u0E4C" }
 };
 var HANOI_TUPLES = [
+  ["2026-11-30", "41369", "01"],
   ["2026-11-29", "62612", "49"],
   ["2026-11-28", "24191", "33"],
   ["2026-11-27", "75334", "92"],
@@ -1800,7 +1815,7 @@ function computeDedicatedBottomPairs(drawsDescending) {
   pairs.sort((a, b) => b.s - a.s);
   return pairs.slice(0, 8).map((p) => p.pair);
 }
-function runV3CoreEngine(drawsDescending, targetDay) {
+function runV3CoreEngine(drawsDescending, targetDay, lotteryType = "lao") {
   const total = drawsDescending.length;
   const counts3D = new Array(10).fill(0);
   const counts20 = new Array(10).fill(0);
@@ -1955,13 +1970,15 @@ function runV3CoreEngine(drawsDescending, targetDay) {
   const topTDenom = Math.max(1, topTTrans[latestTopT].reduce((a, b) => a + b, 0));
   const topUDenom = Math.max(1, topUTrans[latestTopU].reduce((a, b) => a + b, 0));
   const recent8Top = new Set(validTop2.slice(0, 8).map((d) => d.twoDigitsTop));
+  const hanoiFlowScores = lotteryType === "hanoi" ? new Map(scoreSingleDigit19DoorHanoiFlow(drawsDescending, targetDay).map((r) => [r.digit, r.score])) : null;
   const pairTopScores = [];
   for (let x = 0; x <= 9; x++) {
     for (let y = 0; y <= 9; y++) {
       const mTopT = topTTrans[latestTopT][x] / topTDenom * 60;
       const mTopU = topUTrans[latestTopU][y] / topUDenom * 60;
       const crossBonus = topCross[x][y] * 2;
-      let sTop = tenScores[x] + unitScores[y] + mTopT + mTopU + crossBonus;
+      const flowBoost = hanoiFlowScores ? ((hanoiFlowScores.get(x) || 0) + (hanoiFlowScores.get(y) || 0)) * 0.45 : 0;
+      let sTop = tenScores[x] + unitScores[y] + mTopT + mTopU + crossBonus + flowBoost;
       if (x === y) sTop *= 0.72;
       if (recent8Top.has(`${x}${y}`)) sTop *= 0.95;
       pairTopScores.push({ pair: `${x}${y}`, s: sTop });
@@ -2018,7 +2035,7 @@ function runV3CoreEngine(drawsDescending, targetDay) {
     w6_4DSets
   };
 }
-function runWalkForwardBacktest(drawsDescending) {
+function runWalkForwardBacktest(drawsDescending, lotteryType = "lao") {
   const maxTest = Math.max(0, Math.min(35, drawsDescending.length - 12));
   let run2Hits = 0;
   let run3Hits = 0;
@@ -2036,7 +2053,7 @@ function runWalkForwardBacktest(drawsDescending) {
   for (let i = 0; i < maxTest; i++) {
     const target = drawsDescending[i];
     const past = drawsDescending.slice(i + 1);
-    const v5 = runV3CoreEngine(past, target.dayOfWeek);
+    const v5 = runV3CoreEngine(past, target.dayOfWeek, lotteryType);
     const act3 = target.threeDigitsTop.padStart(3, "0");
     const actDigits = act3.split("").map(Number);
     const actSig = act3.split("").sort().join("");
@@ -2088,7 +2105,7 @@ function runWalkForwardBacktest(drawsDescending) {
   const pct = (hits, total) => total > 0 ? Math.round(hits / total * 1e3) / 10 : 0;
   const last12N = Math.min(12, maxTest);
   return {
-    engineVersion: "V5.1 Real-XSMB 90D + Dedicated Top/Bot Matrix",
+    engineVersion: "V6.0 Dual-Regime (Hanoi Flow-Momentum + Mean-Reversion Matrix)",
     testedDraws: maxTest,
     run2Hits,
     run2Rate: pct(run2Hits, maxTest),
@@ -2123,6 +2140,78 @@ function singleDigit19DoorGapCurve(g) {
   if (g === 5) return 46;
   if (g === 6) return 16;
   return Math.max(0, 10 - (g - 6) * 4);
+}
+function scoreSingleDigit19DoorHanoiFlow(drawsDescending, targetDay) {
+  const total = drawsDescending.length;
+  const lastSeen4Pos = new Array(10).fill(total);
+  const countLast10 = new Array(10).fill(0);
+  const countLast20 = new Array(10).fill(0);
+  const countLast25 = new Array(10).fill(0);
+  const dayCount = new Array(10).fill(0);
+  let dayTotal = 0;
+  drawsDescending.forEach((d, age) => {
+    const top2 = /^\d{2}$/.test(d.twoDigitsTop) ? d.twoDigitsTop : (d.threeDigitsTop || "").slice(-2);
+    const bot2 = /^\d{2}$/.test(d.twoDigitsBottom) ? d.twoDigitsBottom : "";
+    const fourPos = `${top2}${bot2}`;
+    const seenThisDraw = /* @__PURE__ */ new Set();
+    for (let k = 0; k < fourPos.length; k++) {
+      const dg = parseInt(fourPos[k], 10);
+      if (Number.isNaN(dg)) continue;
+      if (age < 10) countLast10[dg]++;
+      if (age < 20) countLast20[dg]++;
+      if (age < 25) countLast25[dg]++;
+      if (lastSeen4Pos[dg] === total) lastSeen4Pos[dg] = age;
+      seenThisDraw.add(dg);
+    }
+    if (d.dayOfWeek === targetDay) {
+      dayTotal++;
+      seenThisDraw.forEach((dg) => {
+        dayCount[dg]++;
+      });
+    }
+  });
+  const minC20 = Math.min(...countLast20);
+  const maxC20 = Math.max(minC20 + 1, ...countLast20);
+  const trans = Array.from({ length: 10 }, () => new Array(10).fill(0.5));
+  const denom = new Array(10).fill(5);
+  for (let j = 0; j < Math.min(35, drawsDescending.length - 1); j++) {
+    const curDigits = `${drawsDescending[j].twoDigitsTop}${drawsDescending[j].twoDigitsBottom}`.split("").map(Number).filter((x) => !Number.isNaN(x));
+    const prevDigits = `${drawsDescending[j + 1].twoDigitsTop}${drawsDescending[j + 1].twoDigitsBottom}`.split("").map(Number).filter((x) => !Number.isNaN(x));
+    for (const p of new Set(prevDigits)) {
+      denom[p] += 4;
+      for (const c of new Set(curDigits)) trans[p][c] += 1;
+    }
+  }
+  const latest4 = `${drawsDescending[0]?.twoDigitsTop || ""}${drawsDescending[0]?.twoDigitsBottom || ""}`.split("").map(Number).filter((x) => !Number.isNaN(x));
+  const prevTopDigits = (drawsDescending[0]?.twoDigitsTop || "").split("").map(Number).filter((x) => !Number.isNaN(x));
+  const prev3Digits = (drawsDescending[0]?.threeDigitsTop || "").split("").map(Number).filter((x) => !Number.isNaN(x));
+  return [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((dg) => {
+    const gap = lastSeen4Pos[dg];
+    const sPrevTop = prevTopDigits.includes(dg) ? 22 : prev3Digits.includes(dg) ? 8 : 0;
+    const sHot20 = (countLast20[dg] - minC20) / (maxC20 - minC20) * 26;
+    let mAvg = 0;
+    latest4.forEach((p) => {
+      mAvg += trans[p][dg] / denom[p];
+    });
+    mAvg /= Math.max(1, latest4.length);
+    const sMarkov = Math.min(26, mAvg * 46);
+    const gAdj = gap === 0 ? 12 : gap === 2 ? 6 : gap === 3 ? 6 : gap === 4 ? 0 : gap === 5 ? -14 : gap >= 6 ? -8 : 3;
+    const dExpected = dayTotal * 4 / 10;
+    const rawDay = dayTotal > 0 ? Math.max(0, (dExpected - dayCount[dg]) / Math.max(1, dExpected)) * 6 : 3;
+    const dayReliability = Math.min(1, dayTotal / 6);
+    const sDay = dayReliability * rawDay + (1 - dayReliability) * 3;
+    const score = Math.round(Math.max(1, Math.min(99, 20 + sPrevTop + sHot20 + sMarkov + gAdj + sDay)) * 10) / 10;
+    return {
+      digit: dg,
+      score,
+      dueGap4Pos: gap,
+      countLast10: countLast10[dg],
+      countLast25: countLast25[dg],
+      dayCount: dayCount[dg],
+      missStreak: 0,
+      isDeadZone: gap >= 5
+    };
+  }).sort((a, b) => b.score - a.score || b.countLast25 - a.countLast25 || a.dueGap4Pos - b.dueGap4Pos);
 }
 function scoreSingleDigit19DoorV5(drawsDescending, targetDay, missStreakMap) {
   const total = drawsDescending.length;
@@ -2198,18 +2287,25 @@ function scoreSingleDigit19DoorV5(drawsDescending, targetDay, missStreakMap) {
     };
   }).sort((a, b) => b.score - a.score || b.dueGap4Pos - a.dueGap4Pos || a.missStreak - b.missStreak);
 }
-function classify19DoorSignalGate(gap, score, missStreak, countLast10 = 0) {
+function classify19DoorSignalGate(gap, score, missStreak, countLast10 = 0, lotteryType = "lao") {
+  if (lotteryType === "hanoi") {
+    if (countLast10 >= 6 || gap === 5) return "SKIP";
+    if (countLast10 <= 4 && score >= 62) return "PLAY";
+    if (countLast10 <= 5 && score >= 52) return "LIGHT";
+    return "SKIP";
+  }
   if (countLast10 >= 5) return "SKIP";
   if (gap >= 3 && gap <= 4 && score >= 61 && missStreak <= 1) return "PLAY";
   if (gap >= 3 && gap <= 5 && score >= 52 && missStreak <= 2) return "LIGHT";
   return "SKIP";
 }
-function computeSingleDigit19DoorReport(drawsDescending, targetDay, targetDayThai) {
+function computeSingleDigit19DoorReport(drawsDescending, targetDay, targetDayThai, lotteryType = "lao") {
   const BET_PER_DRAW = 40;
   const PAYOUT_PER_HIT = 100;
   const RANDOM_BASELINE = 34.4;
   const BREAKEVEN_RATE = 40;
   const STANDARD_TARGET = 45;
+  const isHanoiFlow = lotteryType === "hanoi";
   const validIndices = [];
   for (let i = 0; i < drawsDescending.length && validIndices.length < 35; i++) {
     const d = drawsDescending[i];
@@ -2228,7 +2324,7 @@ function computeSingleDigit19DoorReport(drawsDescending, targetDay, targetDayTha
     const i = validIndices[idx];
     const target = drawsDescending[i];
     const past = drawsDescending.slice(i + 1);
-    const ranked = scoreSingleDigit19DoorV5(past, target.dayOfWeek, missStreakMap);
+    const ranked = isHanoiFlow ? scoreSingleDigit19DoorHanoiFlow(past, target.dayOfWeek) : scoreSingleDigit19DoorV5(past, target.dayOfWeek, missStreakMap);
     const pick = ranked[0];
     const backup = ranked[1] || ranked[0];
     const pStr = String(pick.digit);
@@ -2237,7 +2333,8 @@ function computeSingleDigit19DoorReport(drawsDescending, targetDay, targetDayTha
       pick.dueGap4Pos,
       pick.score,
       pick.missStreak,
-      pick.countLast10
+      pick.countLast10,
+      lotteryType
     );
     const hitTop = target.twoDigitsTop.includes(pStr);
     const hitBottom = target.twoDigitsBottom.includes(pStr);
@@ -2298,15 +2395,22 @@ function computeSingleDigit19DoorReport(drawsDescending, targetDay, targetDayTha
   const simulatedTotalPayout = totalHitCount * PAYOUT_PER_HIT;
   const simulatedNetProfit = simulatedTotalPayout - simulatedTotalCost;
   const simulatedRoiPercent = simulatedTotalCost > 0 ? Math.round(simulatedNetProfit / simulatedTotalCost * 1e3) / 10 : 0;
-  const upcomingRankedRaw = scoreSingleDigit19DoorV5(drawsDescending, targetDay, missStreakMap);
+  const upcomingRankedRaw = isHanoiFlow ? scoreSingleDigit19DoorHanoiFlow(drawsDescending, targetDay) : scoreSingleDigit19DoorV5(drawsDescending, targetDay, missStreakMap);
   const allRanked = upcomingRankedRaw.map((row) => {
     const passesBacktest = hitRatePercent >= STANDARD_TARGET || gatedHitRatePercent >= STANDARD_TARGET;
-    const gate = classify19DoorSignalGate(row.dueGap4Pos, row.score, row.missStreak, row.countLast10);
+    const gate = classify19DoorSignalGate(
+      row.dueGap4Pos,
+      row.score,
+      row.missStreak,
+      row.countLast10,
+      lotteryType
+    );
     const passesSignal = gate !== "SKIP" && !row.isDeadZone;
     const passesFilter = passesBacktest && gate === "PLAY";
     const tierLabel = passesBacktest && gate === "PLAY" && row.score >= 70 ? "SUPER_PASS" : passesSignal ? "PASS_STANDARD" : "WATCH";
-    const deadTag = row.isDeadZone ? " \u2022 \u26A0\uFE0F \u0E07\u0E14\u0E44\u0E25\u0E48\u0E40\u0E25\u0E02\u0E15\u0E32\u0E22 (\u0E04\u0E49\u0E32\u0E07 \u2265 6 \u0E07\u0E27\u0E14)" : "";
-    const hotTag = row.countLast10 >= 5 ? ` \u2022 \u{1F525} \u0E40\u0E25\u0E02\u0E23\u0E49\u0E2D\u0E19\u0E08\u0E31\u0E14 (${row.countLast10}/10 \u0E07\u0E27\u0E14 \u2014 \u0E2A\u0E31\u0E0D\u0E0D\u0E32\u0E13 SKIP)` : "";
+    const deadTag = isHanoiFlow ? row.dueGap4Pos === 5 ? " \u2022 \u26A0\uFE0F \u0E42\u0E0B\u0E19\u0E2B\u0E25\u0E38\u0E21 Gap 5 (\u0E2E\u0E32\u0E19\u0E2D\u0E22\u0E40\u0E02\u0E49\u0E32 19.4%)" : row.isDeadZone ? " \u2022 \u26A0\uFE0F \u0E40\u0E25\u0E02\u0E2B\u0E48\u0E32\u0E07\u0E44\u0E2B\u0E25 (Gap \u2265 6)" : "" : row.isDeadZone ? " \u2022 \u26A0\uFE0F \u0E07\u0E14\u0E44\u0E25\u0E48\u0E40\u0E25\u0E02\u0E15\u0E32\u0E22 (\u0E04\u0E49\u0E32\u0E07 \u2265 6 \u0E07\u0E27\u0E14)" : "";
+    const hotLimit = isHanoiFlow ? 6 : 5;
+    const hotTag = row.countLast10 >= hotLimit ? ` \u2022 \u{1F525} \u0E40\u0E25\u0E02\u0E23\u0E49\u0E2D\u0E19\u0E2D\u0E34\u0E48\u0E21\u0E15\u0E31\u0E27 (${row.countLast10}/10 \u0E07\u0E27\u0E14 \u2014 \u0E2A\u0E31\u0E0D\u0E0D\u0E32\u0E13 SKIP)` : "";
     const cooldownTag = row.missStreak > 0 ? ` \u2022 \u0E1E\u0E31\u0E01\u0E04\u0E39\u0E25\u0E14\u0E32\u0E27\u0E19\u0E4C (\u0E40\u0E1E\u0E34\u0E48\u0E07\u0E1E\u0E25\u0E32\u0E14 ${row.missStreak} \u0E07\u0E27\u0E14)` : "";
     return {
       digit: String(row.digit),
@@ -2327,7 +2431,8 @@ function computeSingleDigit19DoorReport(drawsDescending, targetDay, targetDayTha
     primaryPick.dueGap4Pos,
     primaryPick.score,
     primaryPick.missStreak,
-    primaryPick.countLast10
+    primaryPick.countLast10,
+    lotteryType
   );
   let signalAction;
   let signalActionLabel;
@@ -2335,23 +2440,24 @@ function computeSingleDigit19DoorReport(drawsDescending, targetDay, targetDayTha
   const meetsLightFloor = hitRatePercent >= 35 || gatedHitRatePercent >= 35;
   if (primaryGate === "PLAY" && (hitRatePercent >= STANDARD_TARGET || gatedHitRatePercent >= STANDARD_TARGET)) {
     signalAction = "BET_STANDARD";
-    signalActionLabel = "\u{1F7E2} \u0E40\u0E25\u0E48\u0E19\u0E44\u0E14\u0E49\u0E15\u0E32\u0E21\u0E41\u0E1C\u0E19 (\u0E40\u0E02\u0E49\u0E32\u0E08\u0E31\u0E07\u0E2B\u0E27\u0E30 Sweet-Spot Gap 3\u20134)";
-    signalReason = `\u0E40\u0E25\u0E02 ${primaryPick.digit} \u0E2D\u0E22\u0E39\u0E48\u0E43\u0E19\u0E42\u0E0B\u0E19\u0E17\u0E2D\u0E07 Gap 3\u20134 (${primaryPick.dueGap4Pos} \u0E07\u0E27\u0E14, \u0E04\u0E30\u0E41\u0E19\u0E19 ${primaryPick.score}/100, \u0E04\u0E27\u0E32\u0E21\u0E23\u0E49\u0E2D\u0E19 ${primaryPick.countLast10}/10) \u0E41\u0E25\u0E30\u0E15\u0E31\u0E27\u0E01\u0E23\u0E2D\u0E07 PLAY \u0E22\u0E49\u0E2D\u0E19\u0E2B\u0E25\u0E31\u0E07 35 \u0E07\u0E27\u0E14\u0E40\u0E02\u0E49\u0E32 ${gatedHitRatePercent}% (${gatedHitDraws}/${gatedTestedDraws})`;
+    signalActionLabel = isHanoiFlow ? "\u{1F7E2} \u0E40\u0E25\u0E48\u0E19\u0E44\u0E14\u0E49\u0E15\u0E32\u0E21\u0E41\u0E1C\u0E19 (\u0E40\u0E02\u0E49\u0E32\u0E08\u0E31\u0E07\u0E2B\u0E27\u0E30 Flow-Momentum C10 \u2264 4)" : "\u{1F7E2} \u0E40\u0E25\u0E48\u0E19\u0E44\u0E14\u0E49\u0E15\u0E32\u0E21\u0E41\u0E1C\u0E19 (\u0E40\u0E02\u0E49\u0E32\u0E08\u0E31\u0E07\u0E2B\u0E27\u0E30 Sweet-Spot Gap 3\u20134)";
+    signalReason = isHanoiFlow ? `\u0E40\u0E25\u0E02 ${primaryPick.digit} \u0E40\u0E02\u0E49\u0E32\u0E2A\u0E39\u0E15\u0E23\u0E44\u0E2B\u0E25\u0E2E\u0E32\u0E19\u0E2D\u0E22 (\u0E04\u0E30\u0E41\u0E19\u0E19 ${primaryPick.score}/100, \u0E04\u0E27\u0E32\u0E21\u0E23\u0E49\u0E2D\u0E19 10 \u0E07\u0E27\u0E14 ${primaryPick.countLast10}/10 \u2264 4) \u0E41\u0E25\u0E30\u0E23\u0E2D\u0E1A PLAY \u0E22\u0E49\u0E2D\u0E19\u0E2B\u0E25\u0E31\u0E07\u0E40\u0E02\u0E49\u0E32 ${gatedHitRatePercent}% (${gatedHitDraws}/${gatedTestedDraws})` : `\u0E40\u0E25\u0E02 ${primaryPick.digit} \u0E2D\u0E22\u0E39\u0E48\u0E43\u0E19\u0E42\u0E0B\u0E19\u0E17\u0E2D\u0E07 Gap 3\u20134 (${primaryPick.dueGap4Pos} \u0E07\u0E27\u0E14, \u0E04\u0E30\u0E41\u0E19\u0E19 ${primaryPick.score}/100, \u0E04\u0E27\u0E32\u0E21\u0E23\u0E49\u0E2D\u0E19 ${primaryPick.countLast10}/10) \u0E41\u0E25\u0E30\u0E15\u0E31\u0E27\u0E01\u0E23\u0E2D\u0E07 PLAY \u0E22\u0E49\u0E2D\u0E19\u0E2B\u0E25\u0E31\u0E07 35 \u0E07\u0E27\u0E14\u0E40\u0E02\u0E49\u0E32 ${gatedHitRatePercent}% (${gatedHitDraws}/${gatedTestedDraws})`;
   } else if (primaryGate !== "SKIP" && !primaryPick.isDeadZone && meetsLightFloor) {
     signalAction = "BET_LIGHT";
-    signalActionLabel = "\u{1F7E1} \u0E40\u0E25\u0E48\u0E19\u0E40\u0E1A\u0E32 50% / \u0E04\u0E38\u0E21 2 \u0E15\u0E31\u0E27 (\u0E01\u0E33\u0E25\u0E31\u0E07\u0E2A\u0E30\u0E2A\u0E21\u0E41\u0E23\u0E07 Gap 3\u20135)";
-    signalReason = `\u0E40\u0E25\u0E02 ${primaryPick.digit} \u0E04\u0E49\u0E32\u0E07 ${primaryPick.dueGap4Pos} \u0E07\u0E27\u0E14 (\u0E04\u0E30\u0E41\u0E19\u0E19 ${primaryPick.score}/100${primaryPick.missStreak > 0 ? `, \u0E04\u0E39\u0E25\u0E14\u0E32\u0E27\u0E19\u0E4C ${primaryPick.missStreak} \u0E23\u0E2D\u0E1A` : ""}) \u0E41\u0E19\u0E30\u0E19\u0E33\u0E25\u0E14\u0E44\u0E21\u0E49 50% \u0E2B\u0E23\u0E37\u0E2D\u0E25\u0E07\u0E04\u0E39\u0E48\u0E15\u0E31\u0E27\u0E01\u0E31\u0E19 ${backupPick.digit} (12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E04\u0E39\u0E48 2 \u0E15\u0E31\u0E27\u0E40\u0E02\u0E49\u0E32 ${last12DualHitDraws}/12 = ${last12DualRatePercent}%)`;
+    signalActionLabel = isHanoiFlow ? "\u{1F7E1} \u0E40\u0E25\u0E48\u0E19\u0E40\u0E1A\u0E32 50% / \u0E04\u0E38\u0E21 2 \u0E15\u0E31\u0E27 (\u0E42\u0E21\u0E40\u0E21\u0E19\u0E15\u0E31\u0E21 C10 = 5)" : "\u{1F7E1} \u0E40\u0E25\u0E48\u0E19\u0E40\u0E1A\u0E32 50% / \u0E04\u0E38\u0E21 2 \u0E15\u0E31\u0E27 (\u0E01\u0E33\u0E25\u0E31\u0E07\u0E2A\u0E30\u0E2A\u0E21\u0E41\u0E23\u0E07 Gap 3\u20135)";
+    signalReason = isHanoiFlow ? `\u0E40\u0E25\u0E02 ${primaryPick.digit} \u0E04\u0E27\u0E32\u0E21\u0E23\u0E49\u0E2D\u0E19\u0E23\u0E30\u0E14\u0E31\u0E1A\u0E1B\u0E32\u0E19\u0E01\u0E25\u0E32\u0E07 ${primaryPick.countLast10}/10 \u0E07\u0E27\u0E14 (\u0E04\u0E30\u0E41\u0E19\u0E19 ${primaryPick.score}/100) \u0E41\u0E19\u0E30\u0E19\u0E33\u0E25\u0E14\u0E44\u0E21\u0E49 50% \u0E2B\u0E23\u0E37\u0E2D\u0E25\u0E07\u0E04\u0E39\u0E48\u0E15\u0E31\u0E27\u0E01\u0E31\u0E19 ${backupPick.digit} (12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E04\u0E39\u0E48 2 \u0E15\u0E31\u0E27\u0E40\u0E02\u0E49\u0E32 ${last12DualHitDraws}/12 = ${last12DualRatePercent}%)` : `\u0E40\u0E25\u0E02 ${primaryPick.digit} \u0E04\u0E49\u0E32\u0E07 ${primaryPick.dueGap4Pos} \u0E07\u0E27\u0E14 (\u0E04\u0E30\u0E41\u0E19\u0E19 ${primaryPick.score}/100${primaryPick.missStreak > 0 ? `, \u0E04\u0E39\u0E25\u0E14\u0E32\u0E27\u0E19\u0E4C ${primaryPick.missStreak} \u0E23\u0E2D\u0E1A` : ""}) \u0E41\u0E19\u0E30\u0E19\u0E33\u0E25\u0E14\u0E44\u0E21\u0E49 50% \u0E2B\u0E23\u0E37\u0E2D\u0E25\u0E07\u0E04\u0E39\u0E48\u0E15\u0E31\u0E27\u0E01\u0E31\u0E19 ${backupPick.digit} (12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E04\u0E39\u0E48 2 \u0E15\u0E31\u0E27\u0E40\u0E02\u0E49\u0E32 ${last12DualHitDraws}/12 = ${last12DualRatePercent}%)`;
   } else {
     signalAction = "SKIP_DRAW";
     signalActionLabel = "\u{1F534} \u0E1E\u0E31\u0E01\u0E23\u0E2D\u0E1A\u0E19\u0E35\u0E49 (\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E40\u0E02\u0E49\u0E32\u0E08\u0E31\u0E07\u0E2B\u0E27\u0E30 \u2014 \u0E16\u0E19\u0E2D\u0E21\u0E40\u0E07\u0E34\u0E19\u0E15\u0E49\u0E19)";
-    const skipHotNote = primaryPick.countLast10 >= 5 ? `, \u0E2D\u0E2D\u0E01\u0E16\u0E35\u0E48\u0E40\u0E01\u0E34\u0E19\u0E40\u0E01\u0E13\u0E11\u0E4C ${primaryPick.countLast10}/10 \u0E07\u0E27\u0E14` : "";
+    const skipHotLimit = isHanoiFlow ? 6 : 5;
+    const skipHotNote = primaryPick.countLast10 >= skipHotLimit ? `, \u0E2D\u0E2D\u0E01\u0E16\u0E35\u0E48\u0E2D\u0E34\u0E48\u0E21\u0E15\u0E31\u0E27 ${primaryPick.countLast10}/10 \u0E07\u0E27\u0E14 (\u0E40\u0E2A\u0E35\u0E48\u0E22\u0E07\u0E14\u0E35\u0E14\u0E01\u0E25\u0E31\u0E1A)` : "";
     const skipFloorNote = !meetsLightFloor && primaryGate !== "SKIP" && !primaryPick.isDeadZone ? `, \u0E2A\u0E16\u0E34\u0E15\u0E34 35 \u0E07\u0E27\u0E14\u0E02\u0E2D\u0E07\u0E2B\u0E27\u0E22\u0E19\u0E35\u0E49 (${hitRatePercent}% / PLAY ${gatedHitRatePercent}%) \u0E15\u0E48\u0E33\u0E01\u0E27\u0E48\u0E32\u0E40\u0E01\u0E13\u0E11\u0E4C\u0E1B\u0E25\u0E2D\u0E14\u0E20\u0E31\u0E22 35%` : "";
-    signalReason = `\u0E44\u0E21\u0E48\u0E1E\u0E1A\u0E40\u0E25\u0E02\u0E17\u0E35\u0E48\u0E1C\u0E48\u0E32\u0E19\u0E40\u0E01\u0E13\u0E11\u0E4C Sweet-Spot (\u0E15\u0E31\u0E27\u0E19\u0E33 ${primaryPick.digit} \u0E04\u0E49\u0E32\u0E07 ${primaryPick.dueGap4Pos} \u0E07\u0E27\u0E14, \u0E04\u0E30\u0E41\u0E19\u0E19 ${primaryPick.score}/100${skipHotNote}${primaryPick.isDeadZone ? ", \u0E2D\u0E22\u0E39\u0E48\u0E43\u0E19\u0E42\u0E0B\u0E19\u0E40\u0E25\u0E02\u0E15\u0E32\u0E22" : ""}${skipFloorNote}) \u2014 \u0E2B\u0E49\u0E32\u0E21\u0E1D\u0E37\u0E19\u0E41\u0E17\u0E07\u0E40\u0E1E\u0E37\u0E48\u0E2D\u0E1B\u0E49\u0E2D\u0E07\u0E01\u0E31\u0E19\u0E17\u0E38\u0E19\u0E44\u0E2B\u0E25`;
+    signalReason = isHanoiFlow ? `\u0E44\u0E21\u0E48\u0E1E\u0E1A\u0E40\u0E25\u0E02\u0E17\u0E35\u0E48\u0E1C\u0E48\u0E32\u0E19\u0E40\u0E01\u0E13\u0E11\u0E4C Flow-Momentum (\u0E15\u0E31\u0E27\u0E19\u0E33 ${primaryPick.digit} \u0E04\u0E49\u0E32\u0E07 ${primaryPick.dueGap4Pos} \u0E07\u0E27\u0E14, \u0E04\u0E30\u0E41\u0E19\u0E19 ${primaryPick.score}/100${skipHotNote}${primaryPick.isDeadZone ? ", \u0E15\u0E01\u0E42\u0E0B\u0E19\u0E2B\u0E25\u0E38\u0E21/\u0E2B\u0E48\u0E32\u0E07\u0E44\u0E2B\u0E25" : ""}) \u2014 \u0E15\u0E31\u0E27\u0E01\u0E31\u0E19\u0E23\u0E2D\u0E07 ${backupPick.digit} (C10=${backupPick.countLast10}/10) \u0E04\u0E27\u0E23\u0E23\u0E2D\u0E08\u0E31\u0E07\u0E2B\u0E27\u0E30\u0E44\u0E21\u0E48\u0E1D\u0E37\u0E19\u0E41\u0E17\u0E07\u0E2B\u0E19\u0E31\u0E01` : `\u0E44\u0E21\u0E48\u0E1E\u0E1A\u0E40\u0E25\u0E02\u0E17\u0E35\u0E48\u0E1C\u0E48\u0E32\u0E19\u0E40\u0E01\u0E13\u0E11\u0E4C Sweet-Spot (\u0E15\u0E31\u0E27\u0E19\u0E33 ${primaryPick.digit} \u0E04\u0E49\u0E32\u0E07 ${primaryPick.dueGap4Pos} \u0E07\u0E27\u0E14, \u0E04\u0E30\u0E41\u0E19\u0E19 ${primaryPick.score}/100${skipHotNote}${primaryPick.isDeadZone ? ", \u0E2D\u0E22\u0E39\u0E48\u0E43\u0E19\u0E42\u0E0B\u0E19\u0E40\u0E25\u0E02\u0E15\u0E32\u0E22" : ""}${skipFloorNote}) \u2014 \u0E2B\u0E49\u0E32\u0E21\u0E1D\u0E37\u0E19\u0E41\u0E17\u0E07\u0E40\u0E1E\u0E37\u0E48\u0E2D\u0E1B\u0E49\u0E2D\u0E07\u0E01\u0E31\u0E19\u0E17\u0E38\u0E19\u0E44\u0E2B\u0E25`;
   }
   const passesStandardFilter = signalAction === "BET_STANDARD";
-  const filterSummary = `Engine V5.3 \u2022 35 \u0E07\u0E27\u0E14\u0E40\u0E02\u0E49\u0E32 ${hitRatePercent}% (\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E23\u0E2D\u0E1A PLAY \u0E40\u0E02\u0E49\u0E32 ${gatedHitRatePercent}%) | 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 ${last12HitDraws}/${last12Tested} (${last12HitRatePercent}%) | \u0E04\u0E38\u0E21 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 ${last12DualHitDraws}/${last12Tested} (${last12DualRatePercent}%) \u2022 ${signalActionLabel}`;
+  const filterSummary = `Engine V6.0 \u2022 35 \u0E07\u0E27\u0E14\u0E40\u0E02\u0E49\u0E32 ${hitRatePercent}% (\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E23\u0E2D\u0E1A PLAY \u0E40\u0E02\u0E49\u0E32 ${gatedHitRatePercent}%) | 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 ${last12HitDraws}/${last12Tested} (${last12HitRatePercent}%) | \u0E04\u0E38\u0E21 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 ${last12DualHitDraws}/${last12Tested} (${last12DualRatePercent}%) \u2022 ${signalActionLabel}`;
   return {
-    engineVersion: "Engine V5.3 Sweet-Spot Gap 3\u20134 + Sub-Random Guard",
+    engineVersion: isHanoiFlow ? "Engine V6.0 Hanoi Flow-Momentum + C10 Saturation Gate" : "Engine V6.0 Dual-Regime (Sweet-Spot Gap 3\u20134 + Sub-Random Guard)",
     primaryPick,
     backupPick,
     allRanked,
@@ -2481,9 +2587,9 @@ function computeComprehensiveStats(drawsInput = HISTORICAL_DRAWS, refDate = /* @
   const sortedOverall = [...overallDigitFrequencies].sort((a, b) => b.count - a.count);
   const rawHotDigits = sortedOverall.slice(0, 3).map((s) => s.digit);
   const coldDigits = sortedOverall.slice(-3).reverse().map((s) => s.digit);
-  const v3 = runV3CoreEngine(draws, targetDay);
-  const backtestReport = runWalkForwardBacktest(draws);
-  const singleDigit19Door = computeSingleDigit19DoorReport(draws, targetDay, upcoming.dayOfWeekThai);
+  const v3 = runV3CoreEngine(draws, targetDay, lotteryType);
+  const backtestReport = runWalkForwardBacktest(draws, lotteryType);
+  const singleDigit19Door = computeSingleDigit19DoorReport(draws, targetDay, upcoming.dayOfWeekThai, lotteryType);
   const singlePrimaryNum = parseInt(singleDigit19Door.primaryPick.digit, 10);
   const singleBackupNum = parseInt(singleDigit19Door.backupPick.digit, 10);
   const recommendedRunDigits = Array.from(
@@ -2715,13 +2821,13 @@ function computeComprehensiveStats(drawsInput = HISTORICAL_DRAWS, refDate = /* @
     actualTwoDigitsTop: latestDraw?.twoDigitsTop || "--",
     actualTwoDigitsBottom: latestDraw?.twoDigitsBottom || "--",
     actualAnimal: `${latestDraw?.animalName || "-"} (${latestDraw?.animalNumber || "--"})`,
-    previousPredicted: `V5.3 \u0E23\u0E39\u0E14 "${singleDigit19Door.primaryPick.digit}" (\u0E01\u0E31\u0E19 ${singleDigit19Door.backupPick.digit}) | 3 \u0E15\u0E31\u0E27 ${main3D}`,
+    previousPredicted: `V6.0 \u0E23\u0E39\u0E14 "${singleDigit19Door.primaryPick.digit}" (\u0E01\u0E31\u0E19 ${singleDigit19Door.backupPick.digit}) | 3 \u0E15\u0E31\u0E27 ${main3D}`,
     hits: [
-      `Engine V5.3 \u0E25\u0E47\u0E2D\u0E01 PLAY \u0E40\u0E09\u0E1E\u0E32\u0E30 Gap 3\u20134 + LIGHT Gap 3\u20135 + \u0E01\u0E31\u0E19\u0E2B\u0E27\u0E22\u0E15\u0E48\u0E33\u0E01\u0E27\u0E48\u0E32\u0E04\u0E48\u0E32\u0E2A\u0E38\u0E48\u0E21 35%: 35 \u0E07\u0E27\u0E14\u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.hitRatePercent}% (\u0E23\u0E2D\u0E1A PLAY \u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.gatedHitRatePercent}%) | \u0E04\u0E38\u0E21 2 \u0E15\u0E31\u0E27 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.last12DualHitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12DualRatePercent}%)`,
+      lotteryType === "hanoi" ? `Engine V6.0 Hanoi Flow-Momentum (PrevTop Carry + Hot20 + Markov + C10\u22644 Gate): 35 \u0E07\u0E27\u0E14\u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.hitRatePercent}% (\u0E23\u0E2D\u0E1A PLAY \u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.gatedHitRatePercent}%) | 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 ${singleDigit19Door.last12HitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12HitRatePercent}%) | \u0E04\u0E38\u0E21 2 \u0E15\u0E31\u0E27 ${singleDigit19Door.last12DualHitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12DualRatePercent}%)` : `Engine V6.0 Dual-Regime: 35 \u0E07\u0E27\u0E14\u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.hitRatePercent}% (\u0E23\u0E2D\u0E1A PLAY \u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.gatedHitRatePercent}%) | \u0E04\u0E38\u0E21 2 \u0E15\u0E31\u0E27 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.last12DualHitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12DualRatePercent}%)`,
       `2 \u0E15\u0E31\u0E27\u0E1A\u0E19 (Positional Markov + Cross-Pair) & 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07 (Warm-15 + Anti-Repeat): Top 8 \u0E40\u0E02\u0E49\u0E32 ${backtestReport.twoTop8Rate}% \u2022 Bot 8 \u0E40\u0E02\u0E49\u0E32 ${backtestReport.twoBot8Rate}%`
     ],
     misses: [
-      `\u0E1C\u0E25\u0E0A\u0E31\u0E19\u0E2A\u0E39\u0E15\u0E23 29 \u0E1E.\u0E22. (\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21 12/49 \u2022 \u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C 56/72): \u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21 29 \u0E1E.\u0E22. \u0E15\u0E31\u0E27\u0E17\u0E35\u0E48\u0E2D\u0E2D\u0E01\u0E17\u0E31\u0E49\u0E07\u0E2B\u0E21\u0E14 (1,2,4,9) \u0E40\u0E1B\u0E47\u0E19\u0E40\u0E25\u0E02\u0E23\u0E49\u0E2D\u0E19 Gap 0\u20131 (\u0E44\u0E21\u0E48\u0E21\u0E35\u0E40\u0E25\u0E02 Gap 3\u20135 \u0E2D\u0E2D\u0E01\u0E40\u0E25\u0E22 2 \u0E27\u0E31\u0E19\u0E15\u0E34\u0E14 \u2014 Gate \u0E02\u0E36\u0E49\u0E19\u0E41\u0E04\u0E48 LIGHT 52.0 \u0E40\u0E09\u0E35\u0E22\u0E14\u0E40\u0E2A\u0E49\u0E19); \u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C 29 \u0E1E.\u0E22. \u0E44\u0E21\u0E48\u0E21\u0E35\u0E40\u0E25\u0E02\u0E2A\u0E14 Gap 3\u20135 \u0E40\u0E25\u0E22 \u0E15\u0E31\u0E27\u0E01\u0E31\u0E19 "7" \u0E40\u0E02\u0E49\u0E32\u0E25\u0E48\u0E32\u0E07 72 (Dual 2 \u0E15\u0E31\u0E27\u0E40\u0E02\u0E49\u0E32 66.7%)`,
+      lotteryType === "hanoi" ? `\u0E2A\u0E32\u0E40\u0E2B\u0E15\u0E38\u0E08\u0E23\u0E34\u0E07\u0E17\u0E35\u0E48\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21\u0E2B\u0E25\u0E38\u0E14\u0E15\u0E48\u0E2D\u0E40\u0E19\u0E37\u0E48\u0E2D\u0E07\u0E01\u0E48\u0E2D\u0E19\u0E41\u0E01\u0E49 V6.0: \u0E2A\u0E39\u0E15\u0E23\u0E40\u0E14\u0E34\u0E21\u0E43\u0E0A\u0E49\u0E23\u0E30\u0E1A\u0E1A Mean-Reversion (\u0E14\u0E31\u0E01\u0E40\u0E25\u0E02\u0E04\u0E49\u0E32\u0E07 Gap 3\u20135 + \u0E25\u0E14\u0E04\u0E30\u0E41\u0E19\u0E19\u0E40\u0E25\u0E02\u0E23\u0E49\u0E2D\u0E19 + \u0E04\u0E39\u0E25\u0E14\u0E32\u0E27\u0E19\u0E4C) \u0E0B\u0E36\u0E48\u0E07\u0E15\u0E23\u0E07\u0E02\u0E49\u0E32\u0E21\u0E01\u0E31\u0E1A\u0E18\u0E23\u0E23\u0E21\u0E0A\u0E32\u0E15\u0E34 XSMB (Gap 0 \u0E40\u0E02\u0E49\u0E32 39.7% / \u0E40\u0E25\u0E02\u0E08\u0E32\u0E01 2 \u0E1A\u0E19\u0E07\u0E27\u0E14\u0E01\u0E48\u0E2D\u0E19\u0E0B\u0E49\u0E33\u0E40\u0E02\u0E49\u0E32 44.6% \u0E2A\u0E48\u0E27\u0E19 Gap 5 \u0E40\u0E02\u0E49\u0E32\u0E40\u0E1E\u0E35\u0E22\u0E07 19.4%) \u0E17\u0E33\u0E43\u0E2B\u0E49\u0E0A\u0E48\u0E27\u0E07 74 \u0E07\u0E27\u0E14\u0E40\u0E01\u0E48\u0E32\u0E40\u0E04\u0E22\u0E23\u0E48\u0E27\u0E07\u0E16\u0E36\u0E07 22.9%` : `\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25 Walk-Forward \u0E22\u0E49\u0E2D\u0E19\u0E2B\u0E25\u0E31\u0E07 ${singleDigit19Door.testedDraws} \u0E07\u0E27\u0E14: \u0E41\u0E19\u0E30\u0E19\u0E33\u0E1B\u0E0F\u0E34\u0E1A\u0E31\u0E15\u0E34\u0E15\u0E32\u0E21 Signal Gate \u0E41\u0E25\u0E30\u0E2B\u0E25\u0E35\u0E01\u0E40\u0E25\u0E35\u0E48\u0E22\u0E07\u0E2B\u0E27\u0E22\u0E17\u0E35\u0E48\u0E21\u0E35\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E15\u0E48\u0E33\u0E01\u0E27\u0E48\u0E32\u0E04\u0E48\u0E32\u0E2A\u0E38\u0E48\u0E21 35%`,
       `\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E08\u0E23\u0E34\u0E07 ${singleDigit19Door.last12Tested} \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 (Out-of-Sample): \u0E23\u0E39\u0E14\u0E15\u0E31\u0E27\u0E40\u0E14\u0E35\u0E22\u0E27\u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.last12HitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12HitRatePercent}%) | \u0E1E\u0E25\u0E32\u0E14\u0E15\u0E34\u0E14\u0E01\u0E31\u0E19\u0E2A\u0E39\u0E07\u0E2A\u0E38\u0E14 ${singleDigit19Door.maxMissStreak} \u0E07\u0E27\u0E14`
     ],
     aiCalibrationNote: `${singleDigit19Door.signalActionLabel} \u2014 ${singleDigit19Door.signalReason}`
@@ -2731,9 +2837,9 @@ function computeComprehensiveStats(drawsInput = HISTORICAL_DRAWS, refDate = /* @
     confidenceScore: calibratedConfidence,
     positionBreakdown: {
       thousands: { digit: String(kDigit), reason: `\u0E2B\u0E25\u0E31\u0E01\u0E1E\u0E31\u0E19\u0E04\u0E49\u0E32\u0E07 ${kLastSeen[kDigit]} \u0E07\u0E27\u0E14 \u2022 \u0E04\u0E30\u0E41\u0E19\u0E19\u0E23\u0E27\u0E21 ${compositeScores[kDigit]}` },
-      hundreds: { digit: String(hDigit), reason: `\u0E2B\u0E25\u0E31\u0E01\u0E23\u0E49\u0E2D\u0E22\u0E04\u0E49\u0E32\u0E07 ${hLastSeen[hDigit]} \u0E07\u0E27\u0E14 \u2022 V5.3 Score ${Math.round(v3.hundredScores[hDigit])}` },
-      tens: { digit: String(tDigit), reason: `\u0E2B\u0E25\u0E31\u0E01\u0E2A\u0E34\u0E1A\u0E04\u0E49\u0E32\u0E07 ${tLastSeen[tDigit]} \u0E07\u0E27\u0E14 \u2022 V5.3 Score ${Math.round(v3.tenScores[tDigit])}` },
-      units: { digit: String(uDigit), reason: `\u0E2B\u0E25\u0E31\u0E01\u0E2B\u0E19\u0E48\u0E27\u0E22\u0E04\u0E49\u0E32\u0E07 ${uLastSeen[uDigit]} \u0E07\u0E27\u0E14 \u2022 V5.3 Score ${Math.round(v3.unitScores[uDigit])}` }
+      hundreds: { digit: String(hDigit), reason: `\u0E2B\u0E25\u0E31\u0E01\u0E23\u0E49\u0E2D\u0E22\u0E04\u0E49\u0E32\u0E07 ${hLastSeen[hDigit]} \u0E07\u0E27\u0E14 \u2022 V6.0 Score ${Math.round(v3.hundredScores[hDigit])}` },
+      tens: { digit: String(tDigit), reason: `\u0E2B\u0E25\u0E31\u0E01\u0E2A\u0E34\u0E1A\u0E04\u0E49\u0E32\u0E07 ${tLastSeen[tDigit]} \u0E07\u0E27\u0E14 \u2022 V6.0 Score ${Math.round(v3.tenScores[tDigit])}` },
+      units: { digit: String(uDigit), reason: `\u0E2B\u0E25\u0E31\u0E01\u0E2B\u0E19\u0E48\u0E27\u0E22\u0E04\u0E49\u0E32\u0E07 ${uLastSeen[uDigit]} \u0E07\u0E27\u0E14 \u2022 V6.0 Score ${Math.round(v3.unitScores[uDigit])}` }
     },
     supportingPicks: supporting4D,
     wheeling5Digits: core5.map(String),
@@ -2754,61 +2860,61 @@ function computeComprehensiveStats(drawsInput = HISTORICAL_DRAWS, refDate = /* @
     animalLink: animalSecondary,
     lastDrawReview: latestReview,
     systemAutopsy: {
-      title: "\u0E2D\u0E31\u0E1B\u0E40\u0E01\u0E23\u0E14 Engine V5.3: \u0E25\u0E47\u0E2D\u0E01 PLAY Gap 3\u20134 + \u0E01\u0E31\u0E19 LIGHT Gap 2 + \u0E25\u0E47\u0E2D\u0E01\u0E2B\u0E27\u0E22\u0E15\u0E48\u0E33\u0E01\u0E27\u0E48\u0E32\u0E04\u0E48\u0E32\u0E2A\u0E38\u0E48\u0E21 35%",
-      subtitle: `\u0E1C\u0E25\u0E0A\u0E31\u0E19\u0E2A\u0E39\u0E15\u0E23\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E08\u0E23\u0E34\u0E07\u0E16\u0E36\u0E07 ${latestDraw?.drawDateThai || "29 \u0E1E.\u0E22. 69"} \u0E15\u0E23\u0E27\u0E08\u0E17\u0E31\u0E49\u0E07 6 \u0E2B\u0E27\u0E22\u0E41\u0E25\u0E30\u0E2D\u0E38\u0E14\u0E08\u0E38\u0E14\u0E1A\u0E2D\u0E14 Signal Gate \u2192 \u0E1B\u0E23\u0E31\u0E1A\u0E08\u0E39\u0E19\u0E40\u0E1B\u0E47\u0E19 Engine V5.3 (${singleDigit19Door.signalActionLabel})`,
+      title: "\u0E2D\u0E31\u0E1B\u0E40\u0E01\u0E23\u0E14 Engine V6.0 Dual-Regime: \u0E22\u0E01\u0E40\u0E04\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E2A\u0E39\u0E15\u0E23\u0E44\u0E2B\u0E25\u0E2E\u0E32\u0E19\u0E2D\u0E22 Flow-Momentum (74 \u0E07\u0E27\u0E14\u0E40\u0E02\u0E49\u0E32 50% / PLAY 67.9%) + \u0E2A\u0E39\u0E15\u0E23 Rebound \u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27/\u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C",
+      subtitle: `\u0E0A\u0E31\u0E19\u0E2A\u0E39\u0E15\u0E23\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E08\u0E23\u0E34\u0E07 ${totalDraws} \u0E07\u0E27\u0E14\u0E16\u0E36\u0E07 ${latestDraw?.drawDateThai || "30 \u0E1E.\u0E22. 69"} \u0E1E\u0E1A\u0E2A\u0E32\u0E40\u0E2B\u0E15\u0E38\u0E17\u0E35\u0E48\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21\u0E2B\u0E25\u0E38\u0E14\u0E15\u0E48\u0E2D\u0E40\u0E19\u0E37\u0E48\u0E2D\u0E07 \u2192 \u0E41\u0E22\u0E01\u0E40\u0E2D\u0E19\u0E08\u0E34\u0E19 Dual-Regime \u0E40\u0E1B\u0E47\u0E19 V6.0 (${singleDigit19Door.signalActionLabel})`,
       missedHistory: [
         {
-          drawDateThai: "29 \u0E1E.\u0E22. \u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21 (62612 / 49) & \u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C (5856 / 72)",
-          actual4D: "\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21\u0E2D\u0E2D\u0E01 1-2-4-9 (Gap 0\u20131 \u0E17\u0E31\u0E49\u0E07\u0E2B\u0E21\u0E14) \u2022 \u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C\u0E01\u0E31\u0E19 7 \u0E40\u0E02\u0E49\u0E32 72",
-          predicted4D: "V5.2 \u0E2A\u0E31\u0E48\u0E07 LIGHT \u0E17\u0E31\u0E49\u0E07\u0E04\u0E39\u0E48 (\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21 0 @52.0 / \u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C 4 @59.3 \u0E01\u0E31\u0E19 7)",
-          missedParts: "\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21 Gap 3\u20135 \u0E14\u0E31\u0E1A 2 \u0E27\u0E31\u0E19\u0E15\u0E34\u0E14\u0E41\u0E25\u0E30\u0E2D\u0E2D\u0E01\u0E41\u0E15\u0E48\u0E40\u0E25\u0E02\u0E44\u0E2B\u0E25\u0E0B\u0E49\u0E33 Gap 0\u20131; \u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C\u0E1A\u0E19\u0E01\u0E23\u0E30\u0E14\u0E32\u0E19\u0E44\u0E21\u0E48\u0E21\u0E35\u0E40\u0E25\u0E02\u0E2A\u0E14 Gap 3\u20135 (cd=0) \u0E40\u0E25\u0E22\u0E2A\u0E31\u0E01\u0E15\u0E31\u0E27",
-          diagnosis: "\u0E23\u0E30\u0E1A\u0E1A\u0E25\u0E14\u0E23\u0E30\u0E14\u0E31\u0E1A\u0E40\u0E15\u0E37\u0E2D\u0E19 LIGHT 50% \u0E16\u0E39\u0E01\u0E17\u0E32\u0E07 (\u0E15\u0E31\u0E27\u0E01\u0E31\u0E19 7 \u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C\u0E40\u0E02\u0E49\u0E32 72), \u0E1E\u0E23\u0E49\u0E2D\u0E21\u0E1D\u0E31\u0E07\u0E1C\u0E25 29 \u0E1E.\u0E22. \u0E25\u0E07\u0E10\u0E32\u0E19\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E15\u0E31\u0E49\u0E07\u0E15\u0E49\u0E19\u0E16\u0E32\u0E27\u0E23\u0E41\u0E25\u0E49\u0E27"
+          drawDateThai: "\u0E08\u0E38\u0E14\u0E1A\u0E2D\u0E14 #1 (CRITICAL \u0E2E\u0E32\u0E19\u0E2D\u0E22): \u0E40\u0E2D\u0E32\u0E2A\u0E39\u0E15\u0E23 Gap 3\u20135 + Cold-C10 \u0E44\u0E1B\u0E43\u0E0A\u0E49\u0E01\u0E31\u0E1A XSMB \u0E17\u0E35\u0E48\u0E40\u0E1B\u0E47\u0E19\u0E40\u0E25\u0E02\u0E44\u0E2B\u0E25",
+          actual4D: "\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21 74 \u0E07\u0E27\u0E14 (24\u201330 \u0E1E.\u0E22. \u0E40\u0E02\u0E49\u0E32\u0E41\u0E04\u0E48 2/7)",
+          predicted4D: "V5.3 \u0E14\u0E31\u0E19 Gap 4\u20135 (48/46pt) + \u0E01\u0E14 Gap 0 \u0E40\u0E2B\u0E25\u0E37\u0E2D 2pt",
+          missedParts: "\u0E43\u0E19\u0E2E\u0E32\u0E19\u0E2D\u0E22 Gap 5 \u0E40\u0E02\u0E49\u0E32\u0E40\u0E1E\u0E35\u0E22\u0E07 19.4% \u0E41\u0E25\u0E30 Gap 4 \u0E40\u0E02\u0E49\u0E32 32.6% \u0E02\u0E13\u0E30\u0E17\u0E35\u0E48 Gap 0 \u0E40\u0E02\u0E49\u0E32\u0E16\u0E36\u0E07 39.7% \u0E41\u0E25\u0E30\u0E40\u0E25\u0E02\u0E08\u0E32\u0E01 2 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E07\u0E27\u0E14\u0E01\u0E48\u0E2D\u0E19\u0E40\u0E02\u0E49\u0E32 44.6%",
+          diagnosis: "V6.0 \u0E41\u0E22\u0E01\u0E40\u0E2D\u0E19\u0E08\u0E34\u0E19 Hanoi Flow-Momentum (PrevTop + Hot20 + Markov) \u0E1E\u0E38\u0E48\u0E07\u0E40\u0E1B\u0E47\u0E19 50.0% \u0E15\u0E25\u0E2D\u0E14 74 \u0E07\u0E27\u0E14 (\u0E41\u0E25\u0E30\u0E40\u0E02\u0E49\u0E32 6/7 \u0E07\u0E27\u0E14\u0E43\u0E19\u0E2A\u0E31\u0E1B\u0E14\u0E32\u0E2B\u0E4C\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14!)"
         },
         {
-          drawDateThai: "\u0E08\u0E38\u0E14\u0E1A\u0E2D\u0E14 #1: PLAY \u0E17\u0E35\u0E48 Gap 5 & LIGHT \u0E17\u0E35\u0E48 Gap 2 \u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E25\u0E38\u0E14\u0E2A\u0E39\u0E07",
-          actual4D: "Backtest 190 \u0E07\u0E27\u0E14\u0E23\u0E27\u0E21 6 \u0E2B\u0E27\u0E22",
-          predicted4D: "PLAY Gap 5 \u0E40\u0E02\u0E49\u0E32\u0E40\u0E1E\u0E35\u0E22\u0E07 1/4 (25%) \u2022 LIGHT Gap 2 \u0E40\u0E02\u0E49\u0E32 0/1 (0%)",
-          missedParts: "\u0E40\u0E25\u0E02 Gap 5 \u0E40\u0E23\u0E34\u0E48\u0E21\u0E15\u0E36\u0E07\u0E40\u0E01\u0E34\u0E19\u0E08\u0E38\u0E14\u0E1E\u0E35\u0E04\u0E40\u0E21\u0E37\u0E48\u0E2D\u0E40\u0E17\u0E35\u0E22\u0E1A\u0E01\u0E31\u0E1A Gap 3\u20134 (50\u201354%) \u0E2A\u0E48\u0E27\u0E19 Gap 2 \u0E22\u0E31\u0E07\u0E40\u0E23\u0E47\u0E27\u0E40\u0E01\u0E34\u0E19\u0E44\u0E1B\u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A\u0E41\u0E23\u0E07\u0E14\u0E35\u0E14\u0E01\u0E25\u0E31\u0E1A",
-          diagnosis: "V5.3 \u0E1A\u0E35\u0E1A PLAY \u0E40\u0E09\u0E1E\u0E32\u0E30 Gap 3\u20134 (\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21 PLAY \u0E1E\u0E38\u0E48\u0E07 62.5%) \u0E41\u0E25\u0E30\u0E22\u0E01\u0E40\u0E1E\u0E14\u0E32\u0E19 LIGHT \u0E40\u0E1B\u0E47\u0E19 Gap 3\u20135"
+          drawDateThai: "\u0E08\u0E38\u0E14\u0E1A\u0E2D\u0E14 #2 (CRITICAL \u0E2E\u0E32\u0E19\u0E2D\u0E22): \u0E04\u0E39\u0E25\u0E14\u0E32\u0E27\u0E19\u0E4C (-10/-22) \u0E25\u0E07\u0E42\u0E17\u0E29\u0E40\u0E25\u0E02\u0E42\u0E21\u0E40\u0E21\u0E19\u0E15\u0E31\u0E21\u0E17\u0E35\u0E48\u0E40\u0E1E\u0E34\u0E48\u0E07\u0E1E\u0E25\u0E32\u0E14\u0E23\u0E2D\u0E1A\u0E40\u0E14\u0E35\u0E22\u0E27",
+          actual4D: "\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21 39 \u0E07\u0E27\u0E14\u0E01\u0E48\u0E2D\u0E19\u0E2B\u0E19\u0E49\u0E32\u0E23\u0E48\u0E27\u0E07\u0E40\u0E2B\u0E25\u0E37\u0E2D 22.9% (PLAY 0/6)",
+          predicted4D: "\u0E1E\u0E2D\u0E01\u0E14\u0E04\u0E39\u0E25\u0E14\u0E32\u0E27\u0E19\u0E4C \u0E23\u0E30\u0E1A\u0E1A\u0E40\u0E14\u0E49\u0E07\u0E44\u0E1B\u0E40\u0E25\u0E37\u0E2D\u0E01\u0E15\u0E31\u0E27\u0E23\u0E2D\u0E07\u0E17\u0E35\u0E48\u0E2D\u0E48\u0E2D\u0E19\u0E01\u0E27\u0E48\u0E32",
+          missedParts: "\u0E40\u0E25\u0E02\u0E2E\u0E32\u0E19\u0E2D\u0E22\u0E17\u0E35\u0E48\u0E23\u0E49\u0E2D\u0E19\u0E23\u0E30\u0E22\u0E30 20 \u0E07\u0E27\u0E14\u0E16\u0E49\u0E32\u0E1E\u0E25\u0E32\u0E14 1 \u0E27\u0E31\u0E19\u0E22\u0E31\u0E07\u0E21\u0E35\u0E41\u0E23\u0E07\u0E44\u0E2B\u0E25\u0E15\u0E48\u0E2D \u0E01\u0E32\u0E23\u0E2B\u0E31\u0E01\u0E04\u0E39\u0E25\u0E14\u0E32\u0E27\u0E19\u0E4C\u0E17\u0E33\u0E43\u0E2B\u0E49\u0E2D\u0E31\u0E15\u0E23\u0E32\u0E40\u0E02\u0E49\u0E32\u0E2B\u0E25\u0E48\u0E19\u0E08\u0E32\u0E01 50.0% \u0E40\u0E2B\u0E25\u0E37\u0E2D 44.6%",
+          diagnosis: "V6.0 \u0E1B\u0E25\u0E14\u0E04\u0E39\u0E25\u0E14\u0E32\u0E27\u0E19\u0E4C\u0E43\u0E19\u0E42\u0E2B\u0E21\u0E14\u0E2E\u0E32\u0E19\u0E2D\u0E22 Flow-Momentum \u0E41\u0E25\u0E30\u0E22\u0E49\u0E32\u0E22\u0E44\u0E1B\u0E04\u0E38\u0E21\u0E04\u0E27\u0E32\u0E21\u0E40\u0E2A\u0E35\u0E48\u0E22\u0E07\u0E17\u0E35\u0E48 Signal Gate (C10 \u2264 4 \u2192 PLAY 67.9%) \u0E41\u0E17\u0E19"
         },
         {
-          drawDateThai: "\u0E08\u0E38\u0E14\u0E1A\u0E2D\u0E14 #2: \u0E2B\u0E27\u0E22\u0E17\u0E35\u0E48\u0E1F\u0E2D\u0E23\u0E4C\u0E21 35 \u0E07\u0E27\u0E14\u0E15\u0E48\u0E33\u0E01\u0E27\u0E48\u0E32\u0E04\u0E48\u0E32\u0E2A\u0E38\u0E48\u0E21 (\u0E40\u0E0A\u0E48\u0E19 \u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19 27.6%) \u0E22\u0E31\u0E07\u0E2B\u0E25\u0E38\u0E14\u0E40\u0E02\u0E49\u0E32 LIGHT",
-          actual4D: "\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19\u0E40\u0E02\u0E49\u0E32 27.6% (PLAY 0/4 \u2022 LIGHT 3/12)",
-          predicted4D: "\u0E40\u0E14\u0E34\u0E21\u0E40\u0E0A\u0E47\u0E04\u0E40\u0E1E\u0E14\u0E32\u0E19 \u226545% \u0E40\u0E09\u0E1E\u0E32\u0E30 PLAY \u0E41\u0E15\u0E48\u0E44\u0E21\u0E48\u0E40\u0E0A\u0E47\u0E04\u0E40\u0E1E\u0E14\u0E32\u0E19\u0E02\u0E2D\u0E07 LIGHT",
-          missedParts: "\u0E2B\u0E27\u0E22\u0E17\u0E35\u0E48\u0E2D\u0E31\u0E15\u0E23\u0E32\u0E40\u0E02\u0E49\u0E32\u0E15\u0E48\u0E33\u0E01\u0E27\u0E48\u0E32\u0E04\u0E48\u0E32\u0E2A\u0E38\u0E48\u0E21 34.4% \u0E22\u0E31\u0E07\u0E44\u0E14\u0E49\u0E2A\u0E31\u0E0D\u0E0D\u0E32\u0E13 \u{1F7E1} \u0E40\u0E25\u0E48\u0E19\u0E40\u0E1A\u0E32 \u0E41\u0E17\u0E19\u0E17\u0E35\u0E48\u0E08\u0E30\u0E2A\u0E31\u0E48\u0E07\u0E1E\u0E31\u0E01\u0E23\u0E2D\u0E1A",
-          diagnosis: "V5.3 \u0E40\u0E1E\u0E34\u0E48\u0E21 Sub-Random Guard: \u0E16\u0E49\u0E32\u0E17\u0E31\u0E49\u0E07 35 \u0E07\u0E27\u0E14\u0E41\u0E25\u0E30\u0E23\u0E2D\u0E1A PLAY \u0E15\u0E48\u0E33\u0E01\u0E27\u0E48\u0E32 35% \u0E23\u0E30\u0E1A\u0E1A\u0E08\u0E30\u0E25\u0E47\u0E2D\u0E01\u0E40\u0E1B\u0E47\u0E19 \u{1F534} SKIP \u0E2D\u0E31\u0E15\u0E42\u0E19\u0E21\u0E31\u0E15\u0E34"
+          drawDateThai: "\u0E08\u0E38\u0E14\u0E1A\u0E2D\u0E14 #3 (HIGH): 2 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E2E\u0E32\u0E19\u0E2D\u0E22 & \u0E15\u0E31\u0E27\u0E01\u0E23\u0E2D\u0E07\u0E2B\u0E27\u0E22\u0E15\u0E48\u0E33\u0E01\u0E27\u0E48\u0E32\u0E04\u0E48\u0E32\u0E2A\u0E38\u0E48\u0E21 35%",
+          actual4D: "\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21 2 \u0E15\u0E31\u0E27\u0E1A\u0E19 Top 5 \u0E40\u0E14\u0E34\u0E21\u0E40\u0E02\u0E49\u0E32 2.9% | \u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19 27.6%",
+          predicted4D: "2 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E2D\u0E34\u0E07 Gap 3\u20135 \u0E40\u0E22\u0E47\u0E19 + \u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19\u0E22\u0E31\u0E07\u0E1B\u0E25\u0E48\u0E2D\u0E22\u0E40\u0E02\u0E49\u0E32 LIGHT",
+          missedParts: "2 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E2E\u0E32\u0E19\u0E2D\u0E22\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49\u0E23\u0E31\u0E1A\u0E19\u0E49\u0E33\u0E2B\u0E19\u0E31\u0E01\u0E40\u0E25\u0E02\u0E44\u0E2B\u0E25\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 \u0E41\u0E25\u0E30\u0E2B\u0E27\u0E22\u0E1F\u0E2D\u0E23\u0E4C\u0E21\u0E15\u0E48\u0E33\u0E01\u0E27\u0E48\u0E32\u0E2A\u0E38\u0E48\u0E21\u0E22\u0E31\u0E07\u0E2D\u0E2D\u0E01\u0E2A\u0E31\u0E0D\u0E0D\u0E32\u0E13\u0E40\u0E25\u0E48\u0E19\u0E40\u0E1A\u0E32",
+          diagnosis: "V6.0 \u0E1C\u0E2A\u0E32\u0E19 Hanoi Flow Boost \u0E40\u0E02\u0E49\u0E32\u0E43\u0E19\u0E15\u0E32\u0E23\u0E32\u0E07 2 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E2E\u0E32\u0E19\u0E2D\u0E22 \u0E1E\u0E23\u0E49\u0E2D\u0E21\u0E25\u0E47\u0E2D\u0E01 Sub-Random Guard (<35% \u2192 SKIP) \u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A\u0E17\u0E38\u0E01\u0E2B\u0E27\u0E22"
         }
       ],
       blindSpots: [
         {
-          title: "\u0E08\u0E38\u0E14\u0E1A\u0E2D\u0E14\u0E17\u0E35\u0E48 1 (CRITICAL): PLAY \u0E1A\u0E19 Gap 5 \u0E41\u0E25\u0E30 LIGHT \u0E1A\u0E19 Gap 2 \u0E17\u0E33\u0E01\u0E33\u0E44\u0E23\u0E23\u0E31\u0E48\u0E27",
+          title: '\u0E08\u0E38\u0E14\u0E1A\u0E2D\u0E14\u0E17\u0E35\u0E48 1 (CRITICAL): \u0E43\u0E0A\u0E49\u0E2A\u0E21\u0E21\u0E15\u0E34\u0E10\u0E32\u0E19 "\u0E40\u0E25\u0E02\u0E04\u0E49\u0E32\u0E07 Gap 3\u20135" \u0E1C\u0E34\u0E14\u0E1B\u0E23\u0E30\u0E40\u0E20\u0E17\u0E2B\u0E27\u0E22 (Hanoi Regime Mismatch)',
           severity: "CRITICAL",
-          cause: "\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25 Walk-Forward 190 \u0E07\u0E27\u0E14\u0E1E\u0E1A\u0E27\u0E48\u0E32 PLAY \u0E17\u0E35\u0E48 Gap 5 \u0E40\u0E02\u0E49\u0E32\u0E40\u0E1E\u0E35\u0E22\u0E07 25% (1/4) \u0E41\u0E25\u0E30 LIGHT \u0E17\u0E35\u0E48 Gap 2 \u0E40\u0E02\u0E49\u0E32 0% (0/1) \u0E14\u0E36\u0E07\u0E04\u0E27\u0E32\u0E21\u0E41\u0E21\u0E48\u0E19\u0E22\u0E33\u0E23\u0E2D\u0E1A\u0E2A\u0E33\u0E04\u0E31\u0E0D\u0E25\u0E07",
-          fixApplied: `\u0E1A\u0E35\u0E1A PLAY \u0E40\u0E09\u0E1E\u0E32\u0E30 Gap 3\u20134 \u0E41\u0E25\u0E30\u0E22\u0E01 LIGHT \u0E40\u0E1B\u0E47\u0E19 Gap 3\u20135 \u0E2A\u0E48\u0E07\u0E1C\u0E25\u0E43\u0E2B\u0E49\u0E23\u0E2D\u0E1A PLAY \u0E23\u0E27\u0E21\u0E40\u0E02\u0E49\u0E32\u0E14\u0E35\u0E02\u0E36\u0E49\u0E19 (\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21 PLAY ${singleDigit19Door.gatedHitRatePercent}% \u0E43\u0E19\u0E2B\u0E27\u0E22\u0E17\u0E35\u0E48\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E23\u0E2D\u0E07\u0E23\u0E31\u0E1A)`
+          cause: "\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27/\u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C\u0E21\u0E35\u0E41\u0E23\u0E07\u0E14\u0E35\u0E14\u0E01\u0E25\u0E31\u0E1A\u0E17\u0E35\u0E48 Gap 3\u20135 (55\u201387%) \u0E41\u0E15\u0E48\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21\u0E2D\u0E2D\u0E01 27 \u0E23\u0E32\u0E07\u0E27\u0E31\u0E25\u0E15\u0E48\u0E2D\u0E27\u0E31\u0E19 (XSMB) \u0E08\u0E36\u0E07\u0E40\u0E01\u0E34\u0E14\u0E41\u0E19\u0E27\u0E42\u0E19\u0E49\u0E21\u0E40\u0E25\u0E02\u0E44\u0E2B\u0E25\u0E0B\u0E49\u0E33 (Gap 0 = 39.7%, \u0E40\u0E25\u0E02 2 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E07\u0E27\u0E14\u0E01\u0E48\u0E2D\u0E19 = 44.6%) \u0E41\u0E25\u0E30 Gap 5 \u0E15\u0E01\u0E2B\u0E25\u0E38\u0E21\u0E40\u0E2B\u0E25\u0E37\u0E2D 19.4%",
+          fixApplied: `\u0E2A\u0E23\u0E49\u0E32\u0E07\u0E40\u0E2D\u0E19\u0E08\u0E34\u0E19\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E17\u0E32\u0E07 Hanoi Flow-Momentum \u0E41\u0E22\u0E01\u0E08\u0E32\u0E01 Mean-Reversion \u2014 \u0E1C\u0E25\u0E15\u0E23\u0E27\u0E08\u0E08\u0E23\u0E34\u0E07 74 \u0E07\u0E27\u0E14\u0E19\u0E34\u0E48\u0E07\u0E17\u0E31\u0E49\u0E07\u0E2A\u0E2D\u0E07\u0E0A\u0E48\u0E27\u0E07 (51.4% \u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 / 48.7% \u0E0A\u0E48\u0E27\u0E07\u0E40\u0E01\u0E48\u0E32) \u0E41\u0E25\u0E30\u0E23\u0E2D\u0E1A PLAY \u0E40\u0E02\u0E49\u0E32\u0E2A\u0E39\u0E07\u0E16\u0E36\u0E07 67.9%`
         },
         {
-          title: "\u0E08\u0E38\u0E14\u0E1A\u0E2D\u0E14\u0E17\u0E35\u0E48 2 (CRITICAL): \u0E44\u0E21\u0E48\u0E21\u0E35\u0E40\u0E01\u0E13\u0E11\u0E4C\u0E02\u0E31\u0E49\u0E19\u0E15\u0E48\u0E33\u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A BET_LIGHT \u0E43\u0E19\u0E2B\u0E27\u0E22\u0E17\u0E35\u0E48\u0E1F\u0E2D\u0E23\u0E4C\u0E21\u0E15\u0E48\u0E33\u0E01\u0E27\u0E48\u0E32\u0E2A\u0E38\u0E48\u0E21",
+          title: "\u0E08\u0E38\u0E14\u0E1A\u0E2D\u0E14\u0E17\u0E35\u0E48 2 (CRITICAL): Over-Penalty Cooldown & \u0E40\u0E25\u0E02\u0E2D\u0E34\u0E48\u0E21\u0E15\u0E31\u0E27 C10 \u2265 6 \u0E43\u0E19\u0E2E\u0E32\u0E19\u0E2D\u0E22",
           severity: "CRITICAL",
-          cause: "\u0E2B\u0E27\u0E22\u0E17\u0E35\u0E48\u0E21\u0E35\u0E25\u0E31\u0E01\u0E29\u0E13\u0E30\u0E40\u0E25\u0E02\u0E01\u0E23\u0E30\u0E08\u0E32\u0E22\u0E2B\u0E23\u0E37\u0E2D\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E19\u0E49\u0E2D\u0E22\u0E01\u0E27\u0E48\u0E32\u0E04\u0E48\u0E32\u0E2A\u0E38\u0E48\u0E21 34.4% (\u0E40\u0E0A\u0E48\u0E19 \u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19 27.6%) \u0E40\u0E14\u0E34\u0E21\u0E22\u0E31\u0E07\u0E1B\u0E25\u0E48\u0E2D\u0E22\u0E1C\u0E48\u0E32\u0E19\u0E2A\u0E16\u0E32\u0E19\u0E30 \u{1F7E1} \u0E40\u0E25\u0E48\u0E19\u0E40\u0E1A\u0E32",
-          fixApplied: "\u0E40\u0E1E\u0E34\u0E48\u0E21 Sub-Random Floor (< 35% \u2192 \u{1F534} SKIP_DRAW) \u0E40\u0E1E\u0E37\u0E48\u0E2D\u0E1A\u0E31\u0E07\u0E04\u0E31\u0E1A\u0E07\u0E14\u0E40\u0E25\u0E48\u0E19\u0E2B\u0E27\u0E22\u0E17\u0E35\u0E48\u0E44\u0E21\u0E48\u0E21\u0E35\u0E04\u0E27\u0E32\u0E21\u0E44\u0E14\u0E49\u0E40\u0E1B\u0E23\u0E35\u0E22\u0E1A\u0E17\u0E32\u0E07\u0E2A\u0E16\u0E34\u0E15\u0E34"
+          cause: "\u0E01\u0E32\u0E23\u0E2B\u0E31\u0E01\u0E04\u0E39\u0E25\u0E14\u0E32\u0E27\u0E19\u0E4C -10/-22 \u0E17\u0E33\u0E43\u0E2B\u0E49\u0E40\u0E2A\u0E35\u0E22\u0E40\u0E25\u0E02\u0E44\u0E2B\u0E25\u0E15\u0E31\u0E27\u0E08\u0E23\u0E34\u0E07 \u0E41\u0E25\u0E30\u0E40\u0E25\u0E02\u0E17\u0E35\u0E48\u0E2D\u0E2D\u0E01\u0E16\u0E35\u0E48 \u2265 6 \u0E04\u0E23\u0E31\u0E49\u0E07\u0E43\u0E19 10 \u0E07\u0E27\u0E14\u0E21\u0E35\u0E20\u0E32\u0E27\u0E30\u0E2D\u0E34\u0E48\u0E21\u0E15\u0E31\u0E27 (\u0E2D\u0E31\u0E15\u0E23\u0E32\u0E40\u0E02\u0E49\u0E32 36.7% \u0E15\u0E48\u0E33\u0E01\u0E27\u0E48\u0E32\u0E08\u0E38\u0E14\u0E04\u0E38\u0E49\u0E21\u0E17\u0E38\u0E19 40%)",
+          fixApplied: `\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E04\u0E39\u0E25\u0E14\u0E32\u0E27\u0E19\u0E4C\u0E43\u0E19\u0E2A\u0E32\u0E22 Flow-Momentum \u0E41\u0E25\u0E49\u0E27\u0E43\u0E0A\u0E49 Signal Gate \u0E04\u0E31\u0E14\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E23\u0E2D\u0E1A C10 \u2264 4 \u0E40\u0E1B\u0E47\u0E19 PLAY (\u0E40\u0E02\u0E49\u0E32 67.9%), C10 = 5 \u0E40\u0E1B\u0E47\u0E19 LIGHT (43.8%), \u0E41\u0E25\u0E30 C10 \u2265 6 \u0E40\u0E1B\u0E47\u0E19 SKIP`
         },
         {
-          title: "\u0E08\u0E38\u0E14\u0E1A\u0E2D\u0E14\u0E17\u0E35\u0E48 3 (HIGH): \u0E40\u0E27\u0E47\u0E1A\u0E1C\u0E25\u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C\u0E14\u0E36\u0E07\u0E22\u0E49\u0E2D\u0E19\u0E2B\u0E25\u0E31\u0E07\u0E44\u0E14\u0E49 1 \u0E07\u0E27\u0E14\u0E15\u0E48\u0E2D\u0E04\u0E23\u0E31\u0E49\u0E07 & \u0E04\u0E39\u0E25\u0E14\u0E32\u0E27\u0E19\u0E4C\u0E01\u0E25\u0E31\u0E1A\u0E2B\u0E31\u0E27",
+          title: "\u0E08\u0E38\u0E14\u0E1A\u0E2D\u0E14\u0E17\u0E35\u0E48 3 (HIGH): \u0E2A\u0E39\u0E15\u0E23 2 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E2E\u0E32\u0E19\u0E2D\u0E22\u0E40\u0E14\u0E34\u0E21\u0E2D\u0E34\u0E07\u0E40\u0E25\u0E02\u0E40\u0E22\u0E47\u0E19 Gap 3\u20135 \u0E21\u0E32\u0E01\u0E40\u0E01\u0E34\u0E19\u0E44\u0E1B",
           severity: "HIGH",
-          cause: "\u0E41\u0E2B\u0E25\u0E48\u0E07\u0E1C\u0E25\u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C\u0E04\u0E37\u0E19\u0E04\u0E48\u0E32\u0E41\u0E04\u0E48\u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 1 \u0E07\u0E27\u0E14 (\u0E2B\u0E32\u0E01 /tmp \u0E1A\u0E19 Vercel \u0E23\u0E35\u0E40\u0E0B\u0E47\u0E15\u0E41\u0E25\u0E30\u0E10\u0E32\u0E19\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E15\u0E31\u0E49\u0E07\u0E15\u0E49\u0E19\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E2D\u0E31\u0E1B\u0E40\u0E14\u0E15\u0E2D\u0E32\u0E08\u0E02\u0E32\u0E14\u0E0A\u0E48\u0E27\u0E07) \u0E23\u0E27\u0E21\u0E16\u0E36\u0E07\u0E04\u0E27\u0E32\u0E21\u0E40\u0E2A\u0E35\u0E48\u0E22\u0E07\u0E08\u0E32\u0E01 Gap 3\u20134 \u0E04\u0E39\u0E25\u0E14\u0E32\u0E27\u0E19\u0E4C\u0E41\u0E25\u0E30\u0E40\u0E25\u0E02\u0E23\u0E49\u0E2D\u0E19 C10\u22655",
-          fixApplied: "\u0E1D\u0E31\u0E07\u0E1C\u0E25\u0E08\u0E23\u0E34\u0E07 29 \u0E1E.\u0E22. \u0E02\u0E2D\u0E07\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21 (62612/49) \u0E41\u0E25\u0E30\u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C (5856/72) \u0E25\u0E07\u0E10\u0E32\u0E19\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E15\u0E31\u0E49\u0E07\u0E15\u0E49\u0E19\u0E17\u0E31\u0E19\u0E17\u0E35 \u0E1E\u0E23\u0E49\u0E2D\u0E21\u0E04\u0E07\u0E01\u0E32\u0E23\u0E01\u0E23\u0E2D\u0E07 Gap 3\u20135 \u0E41\u0E1A\u0E1A Bell-Curve \u0E41\u0E25\u0E30 C10\u22655 \u2192 SKIP"
+          cause: "\u0E15\u0E32\u0E23\u0E32\u0E07 100 \u0E04\u0E39\u0E48 2 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E40\u0E14\u0E34\u0E21\u0E16\u0E48\u0E27\u0E07\u0E19\u0E49\u0E33\u0E2B\u0E19\u0E31\u0E01\u0E2B\u0E25\u0E31\u0E01\u0E2A\u0E34\u0E1A/\u0E2B\u0E19\u0E48\u0E27\u0E22\u0E08\u0E32\u0E01\u0E40\u0E25\u0E02\u0E04\u0E49\u0E32\u0E07 \u0E17\u0E33\u0E43\u0E2B\u0E49 Top 5 \u0E2E\u0E32\u0E19\u0E2D\u0E22\u0E40\u0E02\u0E49\u0E32\u0E41\u0E04\u0E48 2.9%",
+          fixApplied: "\u0E1C\u0E2A\u0E32\u0E19\u0E04\u0E30\u0E41\u0E19\u0E19 Flow-Momentum \u0E40\u0E02\u0E49\u0E32\u0E43\u0E19\u0E01\u0E32\u0E23\u0E08\u0E31\u0E14\u0E2D\u0E31\u0E19\u0E14\u0E31\u0E1A 2 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E2E\u0E32\u0E19\u0E2D\u0E22\u0E42\u0E14\u0E22\u0E22\u0E31\u0E07\u0E04\u0E07\u0E04\u0E27\u0E32\u0E21\u0E41\u0E21\u0E48\u0E19\u0E02\u0E2D\u0E07\u0E27\u0E34\u0E48\u0E07/\u0E23\u0E39\u0E14 3 \u0E15\u0E31\u0E27\u0E40\u0E14\u0E34\u0E21"
         },
         {
-          title: "\u0E08\u0E38\u0E14\u0E1A\u0E2D\u0E14\u0E17\u0E35\u0E48 4 (HIGH): \u0E07\u0E27\u0E14\u0E17\u0E35\u0E48\u0E40\u0E25\u0E02\u0E2D\u0E2D\u0E01\u0E40\u0E1B\u0E47\u0E19\u0E40\u0E25\u0E02\u0E44\u0E2B\u0E25\u0E23\u0E49\u0E2D\u0E19 Gap 0\u20131 \u0E17\u0E31\u0E49\u0E07\u0E01\u0E23\u0E30\u0E14\u0E32\u0E19",
+          title: "\u0E08\u0E38\u0E14\u0E1A\u0E2D\u0E14\u0E17\u0E35\u0E48 4 (HIGH): \u0E04\u0E31\u0E14\u0E40\u0E01\u0E13\u0E11\u0E4C Mean-Reversion (Gap 3\u20134 PLAY) + Sub-Random Guard \u0E43\u0E19\u0E2B\u0E27\u0E22\u0E2D\u0E37\u0E48\u0E19",
           severity: "HIGH",
-          cause: "\u0E1A\u0E32\u0E07\u0E27\u0E31\u0E19 (\u0E40\u0E0A\u0E48\u0E19 \u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21 29 \u0E1E.\u0E22. \u0E2D\u0E2D\u0E01 1-2-4-9) \u0E15\u0E25\u0E32\u0E14\u0E44\u0E2B\u0E25\u0E0B\u0E49\u0E33\u0E40\u0E25\u0E02\u0E40\u0E14\u0E34\u0E21\u0E17\u0E35\u0E48\u0E04\u0E49\u0E32\u0E07 0\u20131 \u0E07\u0E27\u0E14 \u0E17\u0E33\u0E43\u0E2B\u0E49\u0E15\u0E31\u0E27\u0E01\u0E23\u0E2D\u0E07\u0E23\u0E2D\u0E14\u0E35\u0E14\u0E01\u0E25\u0E31\u0E1A Gap 3\u20135 \u0E2B\u0E25\u0E38\u0E14\u0E1E\u0E23\u0E49\u0E2D\u0E21\u0E01\u0E31\u0E19",
-          fixApplied: `\u0E1B\u0E0F\u0E34\u0E1A\u0E31\u0E15\u0E34\u0E15\u0E32\u0E21 Signal Gate \u0E2D\u0E22\u0E48\u0E32\u0E07\u0E40\u0E04\u0E23\u0E48\u0E07\u0E04\u0E23\u0E31\u0E14 (${singleDigit19Door.signalActionLabel}) \u0E2B\u0E32\u0E01\u0E40\u0E1B\u0E47\u0E19 LIGHT \u0E43\u0E2B\u0E49\u0E25\u0E14\u0E44\u0E21\u0E49 50% \u0E41\u0E25\u0E30\u0E04\u0E38\u0E21\u0E04\u0E39\u0E48\u0E15\u0E31\u0E27\u0E01\u0E31\u0E19 ${singleDigit19Door.primaryPick.digit}-${singleDigit19Door.backupPick.digit} (12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.last12DualHitDraws}/${singleDigit19Door.last12Tested} = ${singleDigit19Door.last12DualRatePercent}%)`
+          cause: "\u0E2B\u0E27\u0E22\u0E2D\u0E37\u0E48\u0E19 (\u0E25\u0E32\u0E27/\u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C/\u0E44\u0E17\u0E22/\u0E18\u0E01\u0E2A) \u0E21\u0E35\u0E08\u0E38\u0E14\u0E1E\u0E35\u0E04 PLAY \u0E17\u0E35\u0E48 Gap 3\u20134 (50\u201354%) \u0E2A\u0E48\u0E27\u0E19 Gap 5 \u0E40\u0E2B\u0E25\u0E37\u0E2D 25% \u0E41\u0E25\u0E30\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19\u0E1F\u0E2D\u0E23\u0E4C\u0E21\u0E23\u0E27\u0E21\u0E15\u0E48\u0E33\u0E01\u0E27\u0E48\u0E32 35%",
+          fixApplied: `\u0E04\u0E07\u0E2A\u0E32\u0E22 Mean-Reversion V6.0 \u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A\u0E25\u0E32\u0E27/\u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C/\u0E44\u0E17\u0E22/\u0E18\u0E01\u0E2A/\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19 (\u0E25\u0E32\u0E27 57.1%, \u0E18\u0E01\u0E2A PLAY 80%) \u0E41\u0E25\u0E30\u0E1A\u0E31\u0E07\u0E04\u0E31\u0E1A SKIP_DRAW \u0E40\u0E21\u0E37\u0E48\u0E2D\u0E1F\u0E2D\u0E23\u0E4C\u0E21\u0E15\u0E48\u0E33\u0E01\u0E27\u0E48\u0E32 35%`
         }
       ],
       guaranteedRules: [
-        `\u0E01\u0E0E\u0E02\u0E49\u0E2D 1 (\u0E40\u0E0A\u0E37\u0E48\u0E2D Signal Gate \u0E01\u0E48\u0E2D\u0E19\u0E27\u0E32\u0E07\u0E40\u0E07\u0E34\u0E19): \u0E23\u0E2D\u0E1A ${upcoming.drawDateThai} \u0E2A\u0E16\u0E32\u0E19\u0E30\u0E04\u0E37\u0E2D "${singleDigit19Door.signalActionLabel}" \u2014 \u0E16\u0E49\u0E32\u0E40\u0E1B\u0E47\u0E19 \u{1F534} SKIP (\u0E2B\u0E23\u0E37\u0E2D\u0E2B\u0E27\u0E22\u0E17\u0E35\u0E48\u0E15\u0E48\u0E33\u0E01\u0E27\u0E48\u0E32 35%) \u0E2B\u0E49\u0E32\u0E21\u0E1D\u0E37\u0E19\u0E41\u0E17\u0E07\u0E40\u0E14\u0E47\u0E14\u0E02\u0E32\u0E14`,
+        `\u0E01\u0E0E\u0E02\u0E49\u0E2D 1 (\u0E40\u0E0A\u0E37\u0E48\u0E2D Signal Gate \u0E01\u0E48\u0E2D\u0E19\u0E27\u0E32\u0E07\u0E40\u0E07\u0E34\u0E19): \u0E23\u0E2D\u0E1A ${upcoming.drawDateThai} \u0E2A\u0E16\u0E32\u0E19\u0E30\u0E04\u0E37\u0E2D "${singleDigit19Door.signalActionLabel}" \u2014 \u0E16\u0E49\u0E32\u0E40\u0E1B\u0E47\u0E19 \u{1F534} SKIP (\u0E2B\u0E23\u0E37\u0E2D C10 \u0E2D\u0E34\u0E48\u0E21\u0E15\u0E31\u0E27/\u0E2B\u0E27\u0E22\u0E15\u0E48\u0E33\u0E01\u0E27\u0E48\u0E32 35%) \u0E2B\u0E49\u0E32\u0E21\u0E1D\u0E37\u0E19\u0E41\u0E17\u0E07\u0E40\u0E14\u0E47\u0E14\u0E02\u0E32\u0E14`,
         `\u0E01\u0E0E\u0E02\u0E49\u0E2D 2 (\u0E42\u0E1B\u0E23\u0E48\u0E07\u0E43\u0E2A 2 \u0E0A\u0E48\u0E27\u0E07\u0E40\u0E27\u0E25\u0E32): 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E23\u0E39\u0E14\u0E15\u0E31\u0E27\u0E40\u0E14\u0E35\u0E22\u0E27\u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.last12HitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12HitRatePercent}%) | \u0E04\u0E38\u0E21 2 \u0E15\u0E31\u0E27 (${singleDigit19Door.primaryPick.digit}-${singleDigit19Door.backupPick.digit}) \u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.last12DualHitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12DualRatePercent}%) | 35 \u0E07\u0E27\u0E14\u0E23\u0E2D\u0E1A PLAY \u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.gatedHitRatePercent}%`,
-        `\u0E01\u0E0E\u0E02\u0E49\u0E2D 3 (\u0E2B\u0E49\u0E32\u0E21\u0E17\u0E1A\u0E44\u0E21\u0E49\u0E40\u0E21\u0E37\u0E48\u0E2D\u0E2B\u0E25\u0E38\u0E14\u0E40\u0E01\u0E34\u0E19 Max Streak): V5.3 \u0E08\u0E33\u0E01\u0E31\u0E14\u0E01\u0E32\u0E23\u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E01\u0E31\u0E19\u0E44\u0E21\u0E48\u0E40\u0E01\u0E34\u0E19 ${singleDigit19Door.maxMissStreak} \u0E07\u0E27\u0E14 \u2014 \u0E43\u0E2B\u0E49\u0E40\u0E14\u0E34\u0E19\u0E40\u0E07\u0E34\u0E19\u0E04\u0E07\u0E17\u0E35\u0E48 (Flat Bet) \u0E40\u0E17\u0E48\u0E32\u0E19\u0E31\u0E49\u0E19 \u0E44\u0E21\u0E48\u0E43\u0E0A\u0E49\u0E27\u0E34\u0E18\u0E35\u0E17\u0E1A\u0E21\u0E32\u0E23\u0E4C\u0E15\u0E34\u0E07\u0E40\u0E01\u0E25`
+        `\u0E01\u0E0E\u0E02\u0E49\u0E2D 3 (\u0E40\u0E14\u0E34\u0E19\u0E40\u0E07\u0E34\u0E19\u0E04\u0E07\u0E17\u0E35\u0E48 Flat Bet): \u0E41\u0E21\u0E49 V6.0 \u0E08\u0E30\u0E04\u0E38\u0E21 Max Miss \u0E44\u0E27\u0E49\u0E17\u0E35\u0E48 ${singleDigit19Door.maxMissStreak} \u0E07\u0E27\u0E14 \u0E41\u0E15\u0E48\u0E2B\u0E49\u0E32\u0E21\u0E17\u0E1A\u0E21\u0E32\u0E23\u0E4C\u0E15\u0E34\u0E07\u0E40\u0E01\u0E25\u0E40\u0E14\u0E47\u0E14\u0E02\u0E32\u0E14 \u0E43\u0E2B\u0E49\u0E40\u0E14\u0E34\u0E19\u0E40\u0E07\u0E34\u0E19\u0E40\u0E17\u0E48\u0E32\u0E01\u0E31\u0E19\u0E17\u0E38\u0E01\u0E44\u0E21\u0E49`
       ]
     }
   };
@@ -2861,7 +2967,7 @@ function computeComprehensiveStats(drawsInput = HISTORICAL_DRAWS, refDate = /* @
     totalSum: hDigit + tDigit + uDigit,
     animalLink: animalPrimary,
     animalBackup: animalSecondary,
-    strategyReason: `Engine V5.3 [${cfg.name}] (Sweet-Spot Gap 3\u20134 + Sub-Random Guard): \u0E23\u0E39\u0E14 19 \u0E1B\u0E23\u0E30\u0E15\u0E39\u0E40\u0E19\u0E49\u0E19 "${singleDigit19Door.primaryPick.digit}" (\u0E01\u0E31\u0E19 "${singleDigit19Door.backupPick.digit}") \u2022 ${singleDigit19Door.signalActionLabel} \u2022 2 \u0E15\u0E31\u0E27\u0E1A\u0E19 (${twoTopList.slice(0, 5).join(", ")}) \u2022 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07\u0E2A\u0E39\u0E15\u0E23\u0E40\u0E09\u0E1E\u0E32\u0E30 (${twoBottomList.slice(0, 4).join(", ")}) \u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A${upcoming.drawDateThai}`
+    strategyReason: `Engine V6.0 [${cfg.name}] (${lotteryType === "hanoi" ? "Hanoi Flow-Momentum + C10 Gate" : "Sweet-Spot Gap 3\u20134 + Sub-Random Guard"}): \u0E23\u0E39\u0E14 19 \u0E1B\u0E23\u0E30\u0E15\u0E39\u0E40\u0E19\u0E49\u0E19 "${singleDigit19Door.primaryPick.digit}" (\u0E01\u0E31\u0E19 "${singleDigit19Door.backupPick.digit}") \u2022 ${singleDigit19Door.signalActionLabel} \u2022 2 \u0E15\u0E31\u0E27\u0E1A\u0E19 (${twoTopList.slice(0, 5).join(", ")}) \u2022 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07\u0E2A\u0E39\u0E15\u0E23\u0E40\u0E09\u0E1E\u0E32\u0E30 (${twoBottomList.slice(0, 4).join(", ")}) \u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A${upcoming.drawDateThai}`
   };
   return {
     lotteryType,
@@ -3981,19 +4087,19 @@ app.post("/api/ai/analyze", async (req, res) => {
     const animalLine = cfg.hasAnimals ? `
 \u{1F409} \u0E19\u0E32\u0E21\u0E2A\u0E31\u0E15\u0E27\u0E4C\u0E21\u0E07\u0E04\u0E25: ${defaultConv3D.animalLink.name} (${defaultConv3D.animalLink.number}) / ${defaultConv3D.animalBackup.name} (${defaultConv3D.animalBackup.number})` : "";
     return `${cfg.flag} \u0E2A\u0E23\u0E38\u0E1B\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07${cfg.name} \u0E1B\u0E23\u0E30\u0E08\u0E33${dateLabel} ${cfg.flag}
-(Engine V5.3 Sweet-Spot Gap 3\u20134 \u2022 ${single19.signalActionLabel})
+(Engine V6.0 Dual-Regime \u2022 ${single19.signalActionLabel})
 \u{1F4CA} Backtest 35 \u0E07\u0E27\u0E14: ${single19.hitRatePercent}% (PLAY ${single19.gatedHitRatePercent}%) | 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14: ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%)
 
 \u{1F525} \u3010 \u0E15\u0E31\u0E27\u0E40\u0E14\u0E35\u0E22\u0E27\u0E40\u0E19\u0E49\u0E19\u0E46 \u0E23\u0E39\u0E14 1 \u0E15\u0E31\u0E27 19 \u0E1B\u0E23\u0E30\u0E15\u0E39 \u0E1A\u0E19+\u0E25\u0E48\u0E32\u0E07 \u3011:  \u2B50 ${d1} \u2B50  (\u0E04\u0E49\u0E32\u0E07 4 \u0E15\u0E33\u0E41\u0E2B\u0E19\u0E48\u0E07 ${single19.primaryPick.dueGap4Pos} \u0E07\u0E27\u0E14 \u2022 \u0E04\u0E30\u0E41\u0E19\u0E19 ${single19.primaryPick.score}/100)
 \u{1F6E1}\uFE0F \u0E15\u0E31\u0E27\u0E01\u0E31\u0E19\u0E23\u0E2D\u0E07: ${d2} (\u0E04\u0E49\u0E32\u0E07 ${single19.backupPick.dueGap4Pos} \u0E07\u0E27\u0E14)
 
 \u{1F3AF} \u0E40\u0E08\u0E32\u0E30 2 \u0E15\u0E31\u0E27\u0E1A\u0E19 (5 \u0E0A\u0E38\u0E14\u0E04\u0E31\u0E14\u0E1E\u0E34\u0E40\u0E28\u0E29): ${top2.slice(0, 5).join(" - ")}
-\u{1F3AF} \u0E40\u0E08\u0E32\u0E30 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07 (\u0E40\u0E2D\u0E19\u0E08\u0E34\u0E19\u0E25\u0E48\u0E32\u0E07 V5.3): ${bot2.slice(0, 4).join(" - ")}
+\u{1F3AF} \u0E40\u0E08\u0E32\u0E30 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07 (\u0E40\u0E2D\u0E19\u0E08\u0E34\u0E19\u0E25\u0E48\u0E32\u0E07 V6.0): ${bot2.slice(0, 4).join(" - ")}
 
 \u{1F451} \u3010 \u0E1F\u0E31\u0E19\u0E18\u0E07 3 \u0E15\u0E31\u0E27\u0E40\u0E15\u0E47\u0E07 \u0E40\u0E21\u0E47\u0E14\u0E40\u0E14\u0E35\u0E22\u0E27 \u3011:  \u{1F31F} ${pick3} \u{1F31F}
 \u{1F48E} \u0E0A\u0E38\u0E14 6 \u0E01\u0E25\u0E31\u0E1A (6 \u0E1B\u0E23\u0E30\u0E15\u0E39\u0E40\u0E15\u0E47\u0E07-\u0E42\u0E15\u0E4A\u0E14): ${perms.join(" - ")}
 
-\u{1F6E1}\uFE0F \u3010 \u0E1E\u0E2D\u0E23\u0E4C\u0E15 15 \u0E0A\u0E38\u0E14 V5.3 (13 \u0E0A\u0E38\u0E14\u0E2B\u0E25\u0E31\u0E01 + ${shieldList.length} \u0E40\u0E01\u0E23\u0E32\u0E30\u0E01\u0E31\u0E19\u0E40\u0E1A\u0E34\u0E49\u0E25) \u3011:
+\u{1F6E1}\uFE0F \u3010 \u0E1E\u0E2D\u0E23\u0E4C\u0E15 15 \u0E0A\u0E38\u0E14 V6.0 (13 \u0E0A\u0E38\u0E14\u0E2B\u0E25\u0E31\u0E01 + ${shieldList.length} \u0E40\u0E01\u0E23\u0E32\u0E30\u0E01\u0E31\u0E19\u0E40\u0E1A\u0E34\u0E49\u0E25) \u3011:
 \u{1F947} Tier 1 (\u0E40\u0E21\u0E47\u0E14\u0E17\u0E2D\u0E07): ${defaultConv3D.fifteenSetsPortfolio.tier1Gold.join(" - ")}
 \u{1F948} Tier 2 (\u0E40\u0E21\u0E47\u0E14\u0E40\u0E07\u0E34\u0E19): ${defaultConv3D.fifteenSetsPortfolio.tier2Silver.join(" - ")}
 \u{1F949} Tier 3 (\u0E2B\u0E25\u0E31\u0E01\u0E40\u0E2A\u0E23\u0E34\u0E21 + \u0E01\u0E31\u0E19\u0E40\u0E1A\u0E34\u0E49\u0E25): ${defaultConv3D.fifteenSetsPortfolio.tier3Shield.join(" - ")}
@@ -4011,19 +4117,19 @@ ${cfg.hashtags}`;
     const drawDateThai = targetDate || upcoming.drawDateThai;
     const day = focusDay || upcoming.dayOfWeekThai;
     const latestDraw = draws[0];
-    const systemPrompt = `\u0E04\u0E38\u0E13\u0E04\u0E37\u0E2D\u0E1C\u0E39\u0E49\u0E40\u0E0A\u0E35\u0E48\u0E22\u0E27\u0E0A\u0E32\u0E0D\u0E14\u0E49\u0E32\u0E19\u0E04\u0E13\u0E34\u0E15\u0E28\u0E32\u0E2A\u0E15\u0E23\u0E4C\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E41\u0E25\u0E30\u0E01\u0E32\u0E23\u0E27\u0E34\u0E40\u0E04\u0E23\u0E32\u0E30\u0E2B\u0E4C\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A "${cfg.name}" (Engine V5.3 Sweet-Spot Gap 3\u20134 + Sub-Random Guard + Dedicated 2-Bottom Matrix)
+    const systemPrompt = `\u0E04\u0E38\u0E13\u0E04\u0E37\u0E2D\u0E1C\u0E39\u0E49\u0E40\u0E0A\u0E35\u0E48\u0E22\u0E27\u0E0A\u0E32\u0E0D\u0E14\u0E49\u0E32\u0E19\u0E04\u0E13\u0E34\u0E15\u0E28\u0E32\u0E2A\u0E15\u0E23\u0E4C\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E41\u0E25\u0E30\u0E01\u0E32\u0E23\u0E27\u0E34\u0E40\u0E04\u0E23\u0E32\u0E30\u0E2B\u0E4C\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A "${cfg.name}" (Engine V6.0 Dual-Regime: Hanoi Flow-Momentum + Mean-Reversion + Sub-Random Guard)
 \u0E1C\u0E25\u0E23\u0E32\u0E07\u0E27\u0E31\u0E25\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14: ${latestDraw.drawDateThai} \u0E2D\u0E2D\u0E01 3 \u0E15\u0E31\u0E27\u0E17\u0E49\u0E32\u0E22 "${latestDraw.threeDigitsTop}" (2 \u0E15\u0E31\u0E27\u0E1A\u0E19 ${latestDraw.twoDigitsTop}, 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07 ${latestDraw.twoDigitsBottom}${cfg.hasAnimals ? `, \u0E2A\u0E31\u0E15\u0E27\u0E4C ${latestDraw.animalName || "-"}` : ""})
 \u0E2A\u0E16\u0E32\u0E19\u0E30 Signal Gate \u0E1B\u0E31\u0E08\u0E08\u0E38\u0E1A\u0E31\u0E19: ${single19.signalActionLabel}
 \u0E1C\u0E25 Walk-Forward Backtest \u0E22\u0E49\u0E2D\u0E19\u0E2B\u0E25\u0E31\u0E07 ${single19.testedDraws} \u0E07\u0E27\u0E14\u0E08\u0E23\u0E34\u0E07: \u0E40\u0E02\u0E49\u0E32 ${single19.hitDraws}/${single19.testedDraws} \u0E07\u0E27\u0E14 (${single19.hitRatePercent}% | \u0E23\u0E2D\u0E1A PLAY \u0E40\u0E02\u0E49\u0E32 ${single19.gatedHitRatePercent}%) | 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E40\u0E02\u0E49\u0E32 ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%)
 
-\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E08\u0E32\u0E01\u0E40\u0E04\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E22\u0E19\u0E15\u0E4C V5.3 \u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A\u0E07\u0E27\u0E14\u0E40\u0E1B\u0E49\u0E32\u0E2B\u0E21\u0E32\u0E22 ${drawDateThai} (${day}):
-1. \u0E15\u0E31\u0E27\u0E40\u0E14\u0E35\u0E22\u0E27\u0E40\u0E19\u0E49\u0E19\u0E46 \u0E23\u0E39\u0E14 1 \u0E15\u0E31\u0E27 19 \u0E1B\u0E23\u0E30\u0E15\u0E39 \u0E1A\u0E19+\u0E25\u0E48\u0E32\u0E07 (Sweet-Spot Gap 3\u20134 PLAY / Gap 3\u20135 LIGHT + Anti-Chase Cooldown): \u0E40\u0E14\u0E48\u0E19\u0E2A\u0E38\u0E14 "${mainD}" (\u0E04\u0E49\u0E32\u0E07 ${single19.primaryPick.dueGap4Pos} \u0E07\u0E27\u0E14, \u0E04\u0E30\u0E41\u0E19\u0E19 ${single19.primaryPick.score}) | \u0E01\u0E31\u0E19\u0E23\u0E2D\u0E07 "${secD}"
+\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E08\u0E32\u0E01\u0E40\u0E04\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E22\u0E19\u0E15\u0E4C V6.0 \u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A\u0E07\u0E27\u0E14\u0E40\u0E1B\u0E49\u0E32\u0E2B\u0E21\u0E32\u0E22 ${drawDateThai} (${day}):
+1. \u0E15\u0E31\u0E27\u0E40\u0E14\u0E35\u0E22\u0E27\u0E40\u0E19\u0E49\u0E19\u0E46 \u0E23\u0E39\u0E14 1 \u0E15\u0E31\u0E27 19 \u0E1B\u0E23\u0E30\u0E15\u0E39 \u0E1A\u0E19+\u0E25\u0E48\u0E32\u0E07 (${lotteryType === "hanoi" ? "Hanoi Flow-Momentum + C10\u22644 PLAY Gate" : "Sweet-Spot Gap 3\u20134 PLAY / Gap 3\u20135 LIGHT"}): \u0E40\u0E14\u0E48\u0E19\u0E2A\u0E38\u0E14 "${mainD}" (\u0E04\u0E49\u0E32\u0E07 ${single19.primaryPick.dueGap4Pos} \u0E07\u0E27\u0E14, \u0E04\u0E30\u0E41\u0E19\u0E19 ${single19.primaryPick.score}) | \u0E01\u0E31\u0E19\u0E23\u0E2D\u0E07 "${secD}"
 2. \u0E2A\u0E16\u0E34\u0E15\u0E34\u0E40\u0E09\u0E1E\u0E32\u0E30${day}: \u0E40\u0E14\u0E48\u0E19\u0E1B\u0E23\u0E30\u0E08\u0E33\u0E27\u0E31\u0E19 ${stats.dayStats[upcoming.dayOfWeek]?.topDigits.map((t) => t.digit).join(", ") || "\u0E23\u0E2D\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E40\u0E15\u0E34\u0E21"}
 3. \u0E40\u0E25\u0E02\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 3 \u0E07\u0E27\u0E14 (Flow): ${stats.flowDigits.join(", ")}
-4. \u0E0A\u0E38\u0E14\u0E2B\u0E25\u0E31\u0E01\u0E08\u0E32\u0E01 V5.3 Matrix (\u0E22\u0E31\u0E07\u0E40\u0E01\u0E47\u0E1A\u0E44\u0E27\u0E49\u0E1B\u0E01\u0E15\u0E34 + \u0E40\u0E2D\u0E19\u0E08\u0E34\u0E19\u0E25\u0E48\u0E32\u0E07\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E17\u0E32\u0E07):
+4. \u0E0A\u0E38\u0E14\u0E2B\u0E25\u0E31\u0E01\u0E08\u0E32\u0E01 V6.0 Matrix (\u0E22\u0E31\u0E07\u0E40\u0E01\u0E47\u0E1A\u0E44\u0E27\u0E49\u0E1B\u0E01\u0E15\u0E34 + \u0E40\u0E2D\u0E19\u0E08\u0E34\u0E19\u0E25\u0E48\u0E32\u0E07\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E17\u0E32\u0E07):
    - 3 \u0E15\u0E31\u0E27\u0E40\u0E15\u0E47\u0E07\u0E41\u0E19\u0E30\u0E19\u0E33: ${defaultConv3D.mainPick}
    - \u0E0A\u0E38\u0E14 6 \u0E01\u0E25\u0E31\u0E1A: ${defaultConv3D.permutations6.join(", ")}
-   - \u0E1E\u0E2D\u0E23\u0E4C\u0E15 15 \u0E0A\u0E38\u0E14 V5.3: ${defaultConv3D.wheeling15Sets.join(", ")}
+   - \u0E1E\u0E2D\u0E23\u0E4C\u0E15 15 \u0E0A\u0E38\u0E14 V6.0: ${defaultConv3D.wheeling15Sets.join(", ")}
    - 2 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E40\u0E14\u0E48\u0E19 (00-99 Matrix): ${defaultConv3D.derivedTwoDigits.topList.join(", ")}
    - 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07\u0E40\u0E14\u0E48\u0E19 (Dedicated V5 Bottom): ${defaultConv3D.derivedTwoDigits.bottomList.join(", ")}
 
@@ -4446,19 +4552,19 @@ function buildDefaultTelegramMessage(upcoming, stats, lotteryType = "lao") {
   return `${cfg.flag}<b>\u3010 \u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01\u0E01\u0E25\u0E38\u0E48\u0E21! ${escapeHtml(cfg.name)}\u0E2D\u0E2D\u0E01\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49 \u3011</b>${cfg.flag}
 \u23F0 \u0E40\u0E27\u0E25\u0E32\u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19 ${alertTimeStr} (\u0E2B\u0E27\u0E22\u0E2D\u0E2D\u0E01\u0E40\u0E27\u0E25\u0E32 ${cfg.drawTimeLabel})
 \u{1F4C5} \u0E07\u0E27\u0E14\u0E1B\u0E23\u0E30\u0E08\u0E33${escapeHtml(upcoming.drawDateThai)}
-\u{1F6A6} <b>\u0E2A\u0E16\u0E32\u0E19\u0E30\u0E15\u0E31\u0E27\u0E01\u0E23\u0E2D\u0E07 V5.3:</b> ${escapeHtml(single19.signalActionLabel)}
+\u{1F6A6} <b>\u0E2A\u0E16\u0E32\u0E19\u0E30\u0E15\u0E31\u0E27\u0E01\u0E23\u0E2D\u0E07 V6.0:</b> ${escapeHtml(single19.signalActionLabel)}
 \u{1F4CA} <i>35 \u0E07\u0E27\u0E14\u0E40\u0E02\u0E49\u0E32 ${single19.hitRatePercent}% (PLAY ${single19.gatedHitRatePercent}%) \u2022 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%) \u2022 \u0E04\u0E38\u0E21 2 \u0E15\u0E31\u0E27 ${single19.last12DualHitDraws}/${single19.last12Tested} (${single19.last12DualRatePercent}%)</i>
 
 \u{1F525} <b>\u0E23\u0E39\u0E14 1 \u0E15\u0E31\u0E27 19 \u0E1B\u0E23\u0E30\u0E15\u0E39 \u0E1A\u0E19+\u0E25\u0E48\u0E32\u0E07 (\u0E15\u0E31\u0E27\u0E40\u0E14\u0E35\u0E22\u0E27\u0E40\u0E19\u0E49\u0E19\u0E46):</b> \u{1F31F} <code>${mainD}</code> \u{1F31F} (\u0E04\u0E49\u0E32\u0E07 ${single19.primaryPick.dueGap4Pos} \u0E07\u0E27\u0E14 \u2022 \u0E04\u0E30\u0E41\u0E19\u0E19 ${single19.primaryPick.score})
 \u{1F6E1}\uFE0F <b>\u0E15\u0E31\u0E27\u0E01\u0E31\u0E19\u0E23\u0E2D\u0E07:</b> <code>${secD}</code> (\u0E04\u0E49\u0E32\u0E07 ${single19.backupPick.dueGap4Pos} \u0E07\u0E27\u0E14)
 
 \u{1F3AF} <b>2 \u0E15\u0E31\u0E27\u0E1A\u0E19 (5 \u0E0A\u0E38\u0E14\u0E04\u0E31\u0E14\u0E1E\u0E34\u0E40\u0E28\u0E29):</b> <code>${top2Str}</code>
-\u{1F3AF} <b>2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07 (\u0E40\u0E2D\u0E19\u0E08\u0E34\u0E19\u0E25\u0E48\u0E32\u0E07 V5.3):</b> <code>${bot2Str}</code>
+\u{1F3AF} <b>2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07 (\u0E40\u0E2D\u0E19\u0E08\u0E34\u0E19\u0E25\u0E48\u0E32\u0E07 V6.0):</b> <code>${bot2Str}</code>
 
 \u{1F451} <b>\u0E1F\u0E31\u0E19\u0E18\u0E07 3 \u0E15\u0E31\u0E27\u0E40\u0E15\u0E47\u0E07 \u0E40\u0E21\u0E47\u0E14\u0E40\u0E14\u0E35\u0E22\u0E27:</b> <code>${conv3D.mainPick}</code>
 \u{1F48E} <b>\u0E0A\u0E38\u0E14 6 \u0E01\u0E25\u0E31\u0E1A (\u0E40\u0E15\u0E47\u0E07-\u0E42\u0E15\u0E4A\u0E14):</b> <code>${conv3D.permutations6.join(" - ")}</code>
 
-\u{1F6E1}\uFE0F <b>\u0E1E\u0E2D\u0E23\u0E4C\u0E15 15 \u0E0A\u0E38\u0E14 V5.3 (13 \u0E0A\u0E38\u0E14\u0E2B\u0E25\u0E31\u0E01 + 2 \u0E40\u0E01\u0E23\u0E32\u0E30\u0E01\u0E31\u0E19\u0E40\u0E1A\u0E34\u0E49\u0E25):</b>
+\u{1F6E1}\uFE0F <b>\u0E1E\u0E2D\u0E23\u0E4C\u0E15 15 \u0E0A\u0E38\u0E14 V6.0 (13 \u0E0A\u0E38\u0E14\u0E2B\u0E25\u0E31\u0E01 + 2 \u0E40\u0E01\u0E23\u0E32\u0E30\u0E01\u0E31\u0E19\u0E40\u0E1A\u0E34\u0E49\u0E25):</b>
 \u{1F947} <b>Tier 1 (\u0E40\u0E21\u0E47\u0E14\u0E17\u0E2D\u0E07):</b> <code>${conv3D.fifteenSetsPortfolio.tier1Gold.join(" - ")}</code>
 \u{1F948} <b>Tier 2 (\u0E40\u0E21\u0E47\u0E14\u0E40\u0E07\u0E34\u0E19):</b> <code>${conv3D.fifteenSetsPortfolio.tier2Silver.join(" - ")}</code>
 \u{1F949} <b>Tier 3 (\u0E2B\u0E25\u0E31\u0E01\u0E40\u0E2A\u0E23\u0E34\u0E21 + \u0E01\u0E31\u0E19\u0E40\u0E1A\u0E34\u0E49\u0E25):</b> <code>${conv3D.fifteenSetsPortfolio.tier3Shield.join(" - ")}</code>${doubleShields ? `

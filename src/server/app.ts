@@ -746,7 +746,7 @@ app.post('/api/ai/analyze', async (req: Request, res: Response) => {
     const animalLine = cfg.hasAnimals
       ? `\n🐉 นามสัตว์มงคล: ${defaultConv3D.animalLink.name} (${defaultConv3D.animalLink.number}) / ${defaultConv3D.animalBackup.name} (${defaultConv3D.animalBackup.number})`
       : '';
-    return `${cfg.flag} สรุปแนวทาง${cfg.name} ประจำ${dateLabel} ${cfg.flag}\n(Engine V5.3 Sweet-Spot Gap 3–4 • ${single19.signalActionLabel})\n📊 Backtest 35 งวด: ${single19.hitRatePercent}% (PLAY ${single19.gatedHitRatePercent}%) | 12 งวดล่าสุด: ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%)\n\n🔥 【 ตัวเดียวเน้นๆ รูด 1 ตัว 19 ประตู บน+ล่าง 】:  ⭐ ${d1} ⭐  (ค้าง 4 ตำแหน่ง ${single19.primaryPick.dueGap4Pos} งวด • คะแนน ${single19.primaryPick.score}/100)\n🛡️ ตัวกันรอง: ${d2} (ค้าง ${single19.backupPick.dueGap4Pos} งวด)\n\n🎯 เจาะ 2 ตัวบน (5 ชุดคัดพิเศษ): ${top2.slice(0, 5).join(' - ')}\n🎯 เจาะ 2 ตัวล่าง (เอนจินล่าง V5.3): ${bot2.slice(0, 4).join(' - ')}\n\n👑 【 ฟันธง 3 ตัวเต็ง เม็ดเดียว 】:  🌟 ${pick3} 🌟\n💎 ชุด 6 กลับ (6 ประตูเต็ง-โต๊ด): ${perms.join(' - ')}\n\n🛡️ 【 พอร์ต 15 ชุด V5.3 (13 ชุดหลัก + ${shieldList.length} เกราะกันเบิ้ล) 】:\n🥇 Tier 1 (เม็ดทอง): ${defaultConv3D.fifteenSetsPortfolio.tier1Gold.join(' - ')}\n🥈 Tier 2 (เม็ดเงิน): ${defaultConv3D.fifteenSetsPortfolio.tier2Silver.join(' - ')}\n🥉 Tier 3 (หลักเสริม + กันเบิ้ล): ${defaultConv3D.fifteenSetsPortfolio.tier3Shield.join(' - ')}\n\n⭐ ${cfg.fourDigitsLabel} แจ็กพอตเสริม: ${jackpot4}${animalLine}\n\n📌 สนับสนุนการเสี่ยงโชคอย่างมีสติ ข้อมูลนี้คำนวณตามหลักคณิตศาสตร์สถิติและความน่าจะเป็น\n${cfg.hashtags}`;
+    return `${cfg.flag} สรุปแนวทาง${cfg.name} ประจำ${dateLabel} ${cfg.flag}\n(Engine V6.0 Dual-Regime • ${single19.signalActionLabel})\n📊 Backtest 35 งวด: ${single19.hitRatePercent}% (PLAY ${single19.gatedHitRatePercent}%) | 12 งวดล่าสุด: ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%)\n\n🔥 【 ตัวเดียวเน้นๆ รูด 1 ตัว 19 ประตู บน+ล่าง 】:  ⭐ ${d1} ⭐  (ค้าง 4 ตำแหน่ง ${single19.primaryPick.dueGap4Pos} งวด • คะแนน ${single19.primaryPick.score}/100)\n🛡️ ตัวกันรอง: ${d2} (ค้าง ${single19.backupPick.dueGap4Pos} งวด)\n\n🎯 เจาะ 2 ตัวบน (5 ชุดคัดพิเศษ): ${top2.slice(0, 5).join(' - ')}\n🎯 เจาะ 2 ตัวล่าง (เอนจินล่าง V6.0): ${bot2.slice(0, 4).join(' - ')}\n\n👑 【 ฟันธง 3 ตัวเต็ง เม็ดเดียว 】:  🌟 ${pick3} 🌟\n💎 ชุด 6 กลับ (6 ประตูเต็ง-โต๊ด): ${perms.join(' - ')}\n\n🛡️ 【 พอร์ต 15 ชุด V6.0 (13 ชุดหลัก + ${shieldList.length} เกราะกันเบิ้ล) 】:\n🥇 Tier 1 (เม็ดทอง): ${defaultConv3D.fifteenSetsPortfolio.tier1Gold.join(' - ')}\n🥈 Tier 2 (เม็ดเงิน): ${defaultConv3D.fifteenSetsPortfolio.tier2Silver.join(' - ')}\n🥉 Tier 3 (หลักเสริม + กันเบิ้ล): ${defaultConv3D.fifteenSetsPortfolio.tier3Shield.join(' - ')}\n\n⭐ ${cfg.fourDigitsLabel} แจ็กพอตเสริม: ${jackpot4}${animalLine}\n\n📌 สนับสนุนการเสี่ยงโชคอย่างมีสติ ข้อมูลนี้คำนวณตามหลักคณิตศาสตร์สถิติและความน่าจะเป็น\n${cfg.hashtags}`;
   };
 
   try {
@@ -759,19 +759,19 @@ app.post('/api/ai/analyze', async (req: Request, res: Response) => {
     const day = focusDay || upcoming.dayOfWeekThai;
     const latestDraw = draws[0];
 
-    const systemPrompt = `คุณคือผู้เชี่ยวชาญด้านคณิตศาสตร์สถิติและการวิเคราะห์ตัวเลขสำหรับ "${cfg.name}" (Engine V5.3 Sweet-Spot Gap 3–4 + Sub-Random Guard + Dedicated 2-Bottom Matrix)
+    const systemPrompt = `คุณคือผู้เชี่ยวชาญด้านคณิตศาสตร์สถิติและการวิเคราะห์ตัวเลขสำหรับ "${cfg.name}" (Engine V6.0 Dual-Regime: Hanoi Flow-Momentum + Mean-Reversion + Sub-Random Guard)
 ผลรางวัลล่าสุด: ${latestDraw.drawDateThai} ออก 3 ตัวท้าย "${latestDraw.threeDigitsTop}" (2 ตัวบน ${latestDraw.twoDigitsTop}, 2 ตัวล่าง ${latestDraw.twoDigitsBottom}${cfg.hasAnimals ? `, สัตว์ ${latestDraw.animalName || '-'}` : ''})
 สถานะ Signal Gate ปัจจุบัน: ${single19.signalActionLabel}
 ผล Walk-Forward Backtest ย้อนหลัง ${single19.testedDraws} งวดจริง: เข้า ${single19.hitDraws}/${single19.testedDraws} งวด (${single19.hitRatePercent}% | รอบ PLAY เข้า ${single19.gatedHitRatePercent}%) | 12 งวดล่าสุดเข้า ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%)
 
-ข้อมูลจากเครื่องยนต์ V5.3 สำหรับงวดเป้าหมาย ${drawDateThai} (${day}):
-1. ตัวเดียวเน้นๆ รูด 1 ตัว 19 ประตู บน+ล่าง (Sweet-Spot Gap 3–4 PLAY / Gap 3–5 LIGHT + Anti-Chase Cooldown): เด่นสุด "${mainD}" (ค้าง ${single19.primaryPick.dueGap4Pos} งวด, คะแนน ${single19.primaryPick.score}) | กันรอง "${secD}"
+ข้อมูลจากเครื่องยนต์ V6.0 สำหรับงวดเป้าหมาย ${drawDateThai} (${day}):
+1. ตัวเดียวเน้นๆ รูด 1 ตัว 19 ประตู บน+ล่าง (${lotteryType === 'hanoi' ? 'Hanoi Flow-Momentum + C10≤4 PLAY Gate' : 'Sweet-Spot Gap 3–4 PLAY / Gap 3–5 LIGHT'}): เด่นสุด "${mainD}" (ค้าง ${single19.primaryPick.dueGap4Pos} งวด, คะแนน ${single19.primaryPick.score}) | กันรอง "${secD}"
 2. สถิติเฉพาะ${day}: เด่นประจำวัน ${stats.dayStats[upcoming.dayOfWeek]?.topDigits.map((t) => t.digit).join(', ') || 'รอสถิติเพิ่มเติม'}
 3. เลขล่าสุด 3 งวด (Flow): ${stats.flowDigits.join(', ')}
-4. ชุดหลักจาก V5.3 Matrix (ยังเก็บไว้ปกติ + เอนจินล่างเฉพาะทาง):
+4. ชุดหลักจาก V6.0 Matrix (ยังเก็บไว้ปกติ + เอนจินล่างเฉพาะทาง):
    - 3 ตัวเต็งแนะนำ: ${defaultConv3D.mainPick}
    - ชุด 6 กลับ: ${defaultConv3D.permutations6.join(', ')}
-   - พอร์ต 15 ชุด V5.3: ${defaultConv3D.wheeling15Sets.join(', ')}
+   - พอร์ต 15 ชุด V6.0: ${defaultConv3D.wheeling15Sets.join(', ')}
    - 2 ตัวบนเด่น (00-99 Matrix): ${defaultConv3D.derivedTwoDigits.topList.join(', ')}
    - 2 ตัวล่างเด่น (Dedicated V5 Bottom): ${defaultConv3D.derivedTwoDigits.bottomList.join(', ')}
 
@@ -1306,19 +1306,19 @@ function buildDefaultTelegramMessage(
   return `${cfg.flag}<b>【 แจ้งเตือนสมาชิกกลุ่ม! ${escapeHtml(cfg.name)}ออกวันนี้ 】</b>${cfg.flag}
 ⏰ เวลาแจ้งเตือน ${alertTimeStr} (หวยออกเวลา ${cfg.drawTimeLabel})
 📅 งวดประจำ${escapeHtml(upcoming.drawDateThai)}
-🚦 <b>สถานะตัวกรอง V5.3:</b> ${escapeHtml(single19.signalActionLabel)}
+🚦 <b>สถานะตัวกรอง V6.0:</b> ${escapeHtml(single19.signalActionLabel)}
 📊 <i>35 งวดเข้า ${single19.hitRatePercent}% (PLAY ${single19.gatedHitRatePercent}%) • 12 งวดล่าสุด ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%) • คุม 2 ตัว ${single19.last12DualHitDraws}/${single19.last12Tested} (${single19.last12DualRatePercent}%)</i>
 
 🔥 <b>รูด 1 ตัว 19 ประตู บน+ล่าง (ตัวเดียวเน้นๆ):</b> 🌟 <code>${mainD}</code> 🌟 (ค้าง ${single19.primaryPick.dueGap4Pos} งวด • คะแนน ${single19.primaryPick.score})
 🛡️ <b>ตัวกันรอง:</b> <code>${secD}</code> (ค้าง ${single19.backupPick.dueGap4Pos} งวด)
 
 🎯 <b>2 ตัวบน (5 ชุดคัดพิเศษ):</b> <code>${top2Str}</code>
-🎯 <b>2 ตัวล่าง (เอนจินล่าง V5.3):</b> <code>${bot2Str}</code>
+🎯 <b>2 ตัวล่าง (เอนจินล่าง V6.0):</b> <code>${bot2Str}</code>
 
 👑 <b>ฟันธง 3 ตัวเต็ง เม็ดเดียว:</b> <code>${conv3D.mainPick}</code>
 💎 <b>ชุด 6 กลับ (เต็ง-โต๊ด):</b> <code>${conv3D.permutations6.join(' - ')}</code>
 
-🛡️ <b>พอร์ต 15 ชุด V5.3 (13 ชุดหลัก + 2 เกราะกันเบิ้ล):</b>
+🛡️ <b>พอร์ต 15 ชุด V6.0 (13 ชุดหลัก + 2 เกราะกันเบิ้ล):</b>
 🥇 <b>Tier 1 (เม็ดทอง):</b> <code>${conv3D.fifteenSetsPortfolio.tier1Gold.join(' - ')}</code>
 🥈 <b>Tier 2 (เม็ดเงิน):</b> <code>${conv3D.fifteenSetsPortfolio.tier2Silver.join(' - ')}</code>
 🥉 <b>Tier 3 (หลักเสริม + กันเบิ้ล):</b> <code>${conv3D.fifteenSetsPortfolio.tier3Shield.join(' - ')}</code>${doubleShields ? `\n🛡️ <b>เกราะกันเบิ้ล:</b> <code>${doubleShields}</code>` : ''}
