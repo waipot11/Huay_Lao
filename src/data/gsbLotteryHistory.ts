@@ -15,10 +15,11 @@ const DAY_META: Record<number, { en: LaoLotteryDraw['dayOfWeek']; th: string; sh
   6: { en: 'Saturday', th: 'วันเสาร์', shortTh: 'เสาร์' },
 };
 
-// Baseline real draws for GSB Savings Lottery (สลากออมสิน) (39 real semi-monthly draws: 2025-03-16 .. 2026-11-16)
+// Baseline real draws for GSB Special Savings Lottery (ผลสลากออมสินพิเศษ 10:30 น. ประกาศผลครบ 11:10 น.) (40 real semi-monthly draws: 2025-03-16 .. 2026-12-01)
 // Format: [YYYY-MM-DD, 7-digit Rank 1 (อันดับที่ 1), 7-digit Rank 2 (อันดับที่ 2)]
 // Top 3 = Rank1.slice(-3), Top 2 = Rank1.slice(-2), Bottom 2 = Rank2.slice(-2)
 const GSB_TUPLES: Array<[string, string, string]> = [
+  ['2026-12-01', '6476250', '9988165'],
   ['2026-11-16', '8980716', '0126907'],
   ['2026-11-01', '2280071', '6771992'],
   ['2026-10-16', '2093952', '7625991'],

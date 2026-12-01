@@ -20,6 +20,22 @@
   ],
   "crons": [
     {
+      "path": "/api/cron?slot=gsb",
+      "schedule": "20 4 1,16 * *"
+    },
+    {
+      "path": "/api/cron?slot=thai",
+      "schedule": "15 9 1,16 * *"
+    },
+    {
+      "path": "/api/cron?slot=hanoi_malay",
+      "schedule": "45 11 * * *"
+    },
+    {
+      "path": "/api/cron?slot=lao",
+      "schedule": "45 13 * * 1-5"
+    },
+    {
       "path": "/api/telegram/cron-trigger?slot=early",
       "schedule": "30 9 * * *"
     },

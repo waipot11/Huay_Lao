@@ -165,7 +165,7 @@ const LIVE_SOURCE_LABELS: Record<LotteryType, string> = {
   malay: '4D88 Magnum 4D Live',
   thai: 'Sanook ตรวจสลากกินแบ่งรัฐบาล',
   baac: 'BAAC ธ.ก.ส. Official',
-  gsb: 'กรุงเทพธุรกิจ / ผลสลากออมสิน',
+  gsb: 'กรุงเทพธุรกิจ / ผลสลากออมสินพิเศษ',
 };
 
 function createInitialLiveSyncState(type: LotteryType): LiveSyncStatusInfo {
@@ -347,50 +347,97 @@ export async function syncAllLotteriesFromLive(options?: { force?: boolean }) {
 
 function getBangkokDateParts() {
   const bkk = new Date(Date.now() + 7 * 60 * 60 * 1000);
+  const hh = String(bkk.getUTCHours()).padStart(2, '0');
+  const mm = String(bkk.getUTCMinutes()).padStart(2, '0');
+  const ss = String(bkk.getUTCSeconds()).padStart(2, '0');
+  const todayIso = bkk.toISOString().slice(0, 10);
   return {
     bangkokDate: bkk,
-    todayIso: bkk.toISOString().slice(0, 10),
+    todayIso,
+    bangkokTimeLabel: `${hh}:${mm}:${ss} (Asia/Bangkok GMT+7)`,
+    bangkokHHMM: `${hh}:${mm}`,
     dayOfWeek: bkk.getUTCDay(),
+    dayOfMonth: bkk.getUTCDate(),
     totalMin: bkk.getUTCHours() * 60 + bkk.getUTCMinutes(),
   };
 }
 
-export async function runPostDrawLiveSyncCheck() {
-  const { bangkokDate, todayIso, totalMin } = getBangkokDateParts();
-  for (const lt of ALL_LOTTERY_TYPES) {
-    const cfg = LOTTERY_CONFIGS[lt];
-    if (!isLotteryDrawOnDate(cfg, bangkokDate)) continue;
+// Post-draw Auto-Fetch windows in Asia/Bangkok (GMT+7), 15-20 mins after actual draw
+const POST_DRAW_FETCH_WINDOWS: Record<
+  LotteryType,
+  { startMin: number; endMin: number; cronTimeBkk: string; scheduleNote: string }
+> = {
+  gsb: {
+    startMin: 11 * 60 + 15, // Draw 10:30, full result 11:10 -> auto-fetch 11:20 BKK (days 1 & 16)
+    endMin: 13 * 60 + 45, // Strictly end before afternoon 14:00 draws so afternoon results never mix
+    cronTimeBkk: '11:20 น. (วันที่ 1 และ 16)',
+    scheduleNote: 'ผลสลากออมสินพิเศษ (ออก 10:30 น. ประกาศผลครบ 11:10 น.)',
+  },
+  baac: {
+    startMin: 10 * 60 + 45, // Draw 10:30 -> auto-fetch ~10:50 / 11:20 BKK (day 16)
+    endMin: 13 * 60 + 45,
+    cronTimeBkk: '10:50 น. (วันที่ 16)',
+    scheduleNote: 'สลาก ธ.ก.ส. (ออก 10:30 น.)',
+  },
+  thai: {
+    startMin: 16 * 60 + 10, // Draw 15:30 -> auto-fetch 16:15 BKK (days 1 & 16)
+    endMin: 19 * 60 + 30,
+    cronTimeBkk: '16:15 น. (วันที่ 1 และ 16)',
+    scheduleNote: 'สลากกินแบ่งรัฐบาลไทย (ออก 15:30 น.)',
+  },
+  hanoi: {
+    startMin: 18 * 60 + 40, // Draw 18:30 -> auto-fetch 18:45 BKK (daily)
+    endMin: 22 * 60 + 30,
+    cronTimeBkk: '18:45 น. (ทุกวัน)',
+    scheduleNote: 'หวยเวียดนาม/ฮานอยปกติ (ออก 18:30 น.)',
+  },
+  malay: {
+    startMin: 18 * 60 + 40, // Draw 18:30 -> auto-fetch 18:45 BKK (Sun/Wed/Sat)
+    endMin: 22 * 60 + 30,
+    cronTimeBkk: '18:45 น. (พุธ เสาร์ อาทิตย์)',
+    scheduleNote: 'หวยมาเลย์ Magnum 4D (ออก 18:30 น.)',
+  },
+  lao: {
+    startMin: 20 * 60 + 40, // Draw 20:30 -> auto-fetch 20:45 BKK (Mon-Fri)
+    endMin: 23 * 60 + 30,
+    cronTimeBkk: '20:45 น. (จันทร์–ศุกร์)',
+    scheduleNote: 'หวยลาวพัฒนา (ออก 20:30 น.)',
+  },
+};
 
-    const startMin =
-      lt === 'baac'
-        ? 10 * 60 + 32
-        : lt === 'gsb'
-        ? 14 * 60 + 2
-        : lt === 'thai'
-        ? 15 * 60 + 32
-        : lt === 'lao'
-        ? 20 * 60 + 32
-        : lt === 'malay'
-        ? 19 * 60
-        : 18 * 60 + 32;
-    const endMin =
-      lt === 'baac'
-        ? 14 * 60 + 30
-        : lt === 'gsb'
-        ? 18 * 60
-        : lt === 'thai'
-        ? 19 * 60 + 30
-        : lt === 'lao'
-        ? 23 * 60 + 30
-        : 22 * 60 + 30;
-    if (totalMin < startMin || totalMin > endMin) continue;
+export async function runPostDrawLiveSyncCheck(options?: {
+  targetTypes?: LotteryType[];
+  force?: boolean;
+  ignoreWindow?: boolean;
+}) {
+  const { bangkokDate, todayIso, totalMin } = getBangkokDateParts();
+  const candidates = options?.targetTypes && options.targetTypes.length > 0 ? options.targetTypes : ALL_LOTTERY_TYPES;
+  const results: Array<{ lotteryType: LotteryType; skipped?: string; outcome?: Awaited<ReturnType<typeof syncLotteryFromLiveSource>> }> = [];
+
+  for (const lt of candidates) {
+    const cfg = LOTTERY_CONFIGS[lt];
+    if (!options?.force && !isLotteryDrawOnDate(cfg, bangkokDate)) {
+      results.push({ lotteryType: lt, skipped: 'ไม่อยู่วันออกรางวัล (Asia/Bangkok GMT+7)' });
+      continue;
+    }
+
+    const win = POST_DRAW_FETCH_WINDOWS[lt];
+    if (!options?.ignoreWindow && !options?.force && (totalMin < win.startMin || totalMin > win.endMin)) {
+      results.push({ lotteryType: lt, skipped: `นอกช่วงเวลา Auto-Fetch (${win.cronTimeBkk})` });
+      continue;
+    }
 
     const latest = getAllDraws(lt)[0];
-    const needsTodayUpdate = !latest || latest.drawDate < todayIso || Boolean(latest.isPartial);
+    const needsTodayUpdate = options?.force || !latest || latest.drawDate < todayIso || Boolean(latest.isPartial);
     if (needsTodayUpdate) {
-      await syncLotteryFromLiveSource(lt);
+      const outcome = await syncLotteryFromLiveSource(lt, { force: Boolean(options?.force) });
+      results.push({ lotteryType: lt, outcome });
+    } else {
+      results.push({ lotteryType: lt, skipped: `อัปเดตผลงวด ${todayIso} ครบถ้วนแล้ว` });
     }
   }
+
+  return results;
 }
 
 function loadConfig(): FacebookConfig {
@@ -1298,7 +1345,7 @@ function buildDefaultTelegramMessage(
       : lotteryType === 'baac'
       ? '10:15 น.'
       : lotteryType === 'gsb'
-      ? '13:30 น.'
+      ? '10:15 น.'
       : lotteryType === 'thai'
       ? '15:00 น.'
       : '18:00 น.';
@@ -1912,11 +1959,100 @@ app.all('/api/telegram/cron-trigger', async (req: Request, res: Response) => {
   });
 });
 
+// Post-Draw Auto-Fetch Cron Endpoint (Asia/Bangkok GMT+7)
+// Schedules:
+//   - ?slot=gsb          : 11:20 BKK (1st & 16th) -> ผลสลากออมสินพิเศษ (draw 10:30, full result 11:10) [+ baac on 16th]
+//   - ?slot=thai         : 16:15 BKK (1st & 16th) -> หวยรัฐบาลไทย (draw 15:30)
+//   - ?slot=hanoi_malay  : 18:45 BKK (Daily)      -> ฮานอยชุด & มาเลย์ชุด (draw 18:30)
+//   - ?slot=lao          : 20:45 BKK (Mon-Fri)    -> ลาวพัฒนาชุด (draw 20:30)
+app.all('/api/cron', async (req: Request, res: Response) => {
+  const configuredSecret = (process.env.CRON_SECRET || '').trim();
+  if (configuredSecret) {
+    const authHeader = String(req.headers.authorization || '').trim();
+    const cronHeader = String(req.headers['x-cron-secret'] || '').trim();
+    if (authHeader !== `Bearer ${configuredSecret}` && cronHeader !== configuredSecret) {
+      return res.status(401).json({ success: false, error: 'Unauthorized cron trigger' });
+    }
+  }
+
+  const bkk = getBangkokDateParts();
+  const force = req.query.force === 'true' || req.body?.force === true;
+  const rawSlot = String(req.query.slot || req.body?.slot || '').toLowerCase().trim();
+  const rawType = String(req.query.type || req.query.lottery || req.body?.lotteryType || '').toLowerCase().trim();
+
+  let targetTypes: LotteryType[] = [];
+  let resolvedSlot = rawSlot || 'auto-window';
+
+  if (rawType) {
+    const allowed = new Set<string>(ALL_LOTTERY_TYPES);
+    targetTypes = Array.from(
+      new Set(
+        rawType
+          .split(',')
+          .map((s) => s.trim())
+          .filter((s) => allowed.has(s))
+      )
+    ) as LotteryType[];
+  } else if (rawSlot === 'gsb' || rawSlot === 'morning') {
+    resolvedSlot = 'gsb';
+    targetTypes = bkk.dayOfMonth === 16 ? ['gsb', 'baac'] : ['gsb'];
+  } else if (rawSlot === 'baac') {
+    targetTypes = ['baac'];
+  } else if (rawSlot === 'thai') {
+    targetTypes = ['thai'];
+  } else if (rawSlot === 'hanoi_malay' || rawSlot === 'early') {
+    resolvedSlot = 'hanoi_malay';
+    targetTypes = ['hanoi', 'malay'];
+  } else if (rawSlot === 'lao') {
+    targetTypes = ['lao'];
+  } else {
+    targetTypes = [...ALL_LOTTERY_TYPES];
+  }
+
+  // When invoked via an explicit slot (Vercel Cron / external cron-job.org), run immediately within bounded timeout
+  const hasExplicitTarget = Boolean(rawType || (rawSlot && rawSlot !== 'all' && rawSlot !== 'auto'));
+  const syncPromise = runPostDrawLiveSyncCheck({
+    targetTypes,
+    force,
+    ignoreWindow: hasExplicitTarget,
+  });
+
+  const synced = await Promise.race([
+    syncPromise,
+    new Promise<Array<{ lotteryType: LotteryType; skipped: string }>>((resolve) =>
+      setTimeout(
+        () => resolve(targetTypes.map((lt) => ({ lotteryType: lt, skipped: 'timeout (8s)' }))),
+        8000
+      )
+    ),
+  ]);
+
+  return res.json({
+    success: true,
+    timezone: 'Asia/Bangkok (GMT+7)',
+    bangkokDate: bkk.todayIso,
+    bangkokTime: bkk.bangkokTimeLabel,
+    slot: resolvedSlot,
+    targetTypes,
+    scheduleBkk: {
+      gsb: POST_DRAW_FETCH_WINDOWS.gsb.cronTimeBkk,
+      thai: POST_DRAW_FETCH_WINDOWS.thai.cronTimeBkk,
+      hanoi_malay: '18:45 น. (ทุกวัน • มาเลย์ พ/ส/อา)',
+      lao: POST_DRAW_FETCH_WINDOWS.lao.cronTimeBkk,
+    },
+    synced,
+    liveSyncStatus: liveSyncState,
+  });
+});
+
 // Health Check Endpoint (Vercel / uptime pingers)
 app.get('/api/health', (_req: Request, res: Response) => {
+  const bkk = getBangkokDateParts();
   res.json({
     ok: true,
     status: 'healthy',
+    timezone: 'Asia/Bangkok (GMT+7)',
+    bangkokTime: bkk.bangkokTimeLabel,
     runtime: isVercelRuntime ? 'vercel-serverless' : 'node-server',
     timestamp: new Date().toISOString(),
   });

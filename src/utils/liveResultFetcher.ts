@@ -467,23 +467,29 @@ export async function fetchLiveBaacResults(): Promise<LiveFetchOutcome> {
 }
 
 export async function fetchLiveGsbResults(): Promise<LiveFetchOutcome> {
-  const sourceName = 'กรุงเทพธุรกิจ / ผลสลากออมสิน';
+  const sourceName = 'กรุงเทพธุรกิจ / ผลสลากออมสินพิเศษ';
   const todayIso = getBangkokTodayIso();
   try {
     const tagUrl = 'https://www.bangkokbiznews.com/tags/%E0%B8%AB%E0%B8%A7%E0%B8%A2%E0%B8%AD%E0%B8%AD%E0%B8%A1%E0%B8%AA%E0%B8%B4%E0%B8%99';
     const tagHtml = await fetchTextWithTimeout(tagUrl, 4500);
     const nextM = tagHtml.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
     if (!nextM) {
-      return { lotteryType: 'gsb', sourceName, fetchedDraws: [], ok: false, error: 'ไม่พบฟีดข่าวผลสลากออมสิน' };
+      return { lotteryType: 'gsb', sourceName, fetchedDraws: [], ok: false, error: 'ไม่พบฟีดข่าวผลสลากออมสินพิเศษ' };
     }
 
     const tagData = JSON.parse(nextM[1]);
     const articles: Array<{ title?: string; link?: string; published_at?: string }> =
       tagData?.props?.pageProps?.articles || [];
 
+    // Strict filter: only "สลากออมสินพิเศษ" / morning 10:30 GSB draw — strictly exclude afternoon / round-2 / Thai gov lottery articles
+    const afternoonOrOtherRegex = /(รอบสอง|รอบบ่าย|ภาคบ่าย|ช่วงบ่าย|14[.:]00|สลากกินแบ่งรัฐบาล|หวยรัฐบาล|ลอตเตอรี่รัฐบาล)/i;
     const candidateUrls = articles
-      .filter((a) => a.link && /ออมสิน/.test(a.title || ''))
-      .slice(0, 3)
+      .filter((a) => {
+        if (!a.link) return false;
+        const title = a.title || '';
+        return /(ออมสิน|สลากออมสินพิเศษ)/.test(title) && !afternoonOrOtherRegex.test(title);
+      })
+      .slice(0, 4)
       .map((a) => (a.link!.startsWith('http') ? a.link! : `https://www.bangkokbiznews.com${a.link}`));
 
     const pages = await Promise.all(
@@ -496,14 +502,32 @@ export async function fetchLiveGsbResults(): Promise<LiveFetchOutcome> {
       const artM = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
       const artJson = artM ? JSON.parse(artM[1])?.props?.pageProps?.article : null;
       const title = String(artJson?.title || '');
+      if (afternoonOrOtherRegex.test(title)) continue;
+
       const rawBody = String(artJson?.detail || html)
+        .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+        .replace(/<style[\s\S]*?<\/style>/gi, ' ')
         .replace(/<[^>]+>/g, ' ')
         .replace(/&nbsp;/gi, ' ')
         .replace(/\s+/g, ' ');
 
-      const r1 = rawBody.match(/อันดับที่\s*1[\s\S]{0,160}?\b(\d{7})\b/);
-      const r2 = rawBody.match(/อันดับที่\s*2[\s\S]{0,160}?\b(\d{7})\b/);
+      // Require explicit "สลากออมสินพิเศษ" marker in title or cleaned article body
+      if (!/สลากออมสินพิเศษ/.test(title) && !/สลากออมสินพิเศษ/.test(rawBody)) {
+        continue;
+      }
+
+      // Anchor inside "ผลสลากออมสินพิเศษ" / "สลากออมสินพิเศษ" section so afternoon draws never bleed in
+      const specialIdx = rawBody.search(/ผลสลากออมสินพิเศษ|สลากออมสินพิเศษ/);
+      const sectionBody = specialIdx >= 0 ? rawBody.slice(specialIdx) : rawBody;
+
+      // Support both contiguous 7-digit ("6476250") and space-grouped 7-digit ("6 476 250")
+      const r1 = sectionBody.match(/อันดับที่\s*1[\s\S]{0,180}?(?<!\d)(\d(?:\s?\d){6})(?!\d)/);
+      const r2 = sectionBody.match(/อันดับที่\s*2[\s\S]{0,180}?(?<!\d)(\d(?:\s?\d){6})(?!\d)/);
       if (!r1 || !r2) continue;
+
+      const rank1 = r1[1].replace(/\s+/g, '');
+      const rank2 = r2[1].replace(/\s+/g, '');
+      if (!/^\d{7}$/.test(rank1) || !/^\d{7}$/.test(rank2)) continue;
 
       let iso = '';
       const slashM = title.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
@@ -528,8 +552,6 @@ export async function fetchLiveGsbResults(): Promise<LiveFetchOutcome> {
 
       if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso > todayIso || parsedByDate.has(iso)) continue;
 
-      const rank1 = r1[1];
-      const rank2 = r2[1];
       const meta = resolveDateMeta(iso);
       parsedByDate.set(iso, {
         id: `gsb-${iso}`,
@@ -553,7 +575,7 @@ export async function fetchLiveGsbResults(): Promise<LiveFetchOutcome> {
       sourceName,
       fetchedDraws,
       ok: fetchedDraws.length > 0,
-      error: fetchedDraws.length === 0 ? 'ผลสลากออมสินงวดใหม่ยังไม่ออกหรือกำลังรออัปเดต' : undefined,
+      error: fetchedDraws.length === 0 ? 'ผลสลากออมสินพิเศษงวดใหม่ยังไม่ออกหรือกำลังรออัปเดต (ประกาศผลครบ 11:10 น.)' : undefined,
     };
   } catch (err: any) {
     return {
@@ -561,7 +583,7 @@ export async function fetchLiveGsbResults(): Promise<LiveFetchOutcome> {
       sourceName,
       fetchedDraws: [],
       ok: false,
-      error: err?.message || 'ไม่สามารถเชื่อมต่อแหล่งผลสลากออมสินได้',
+      error: err?.message || 'ไม่สามารถเชื่อมต่อแหล่งผลสลากออมสินพิเศษได้',
     };
   }
 }

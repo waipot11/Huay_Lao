@@ -233,7 +233,7 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
       : lotteryType === 'baac'
       ? '10:15 น.'
       : lotteryType === 'gsb'
-      ? '13:30 น.'
+      ? '10:15 น.'
       : lotteryType === 'thai'
       ? '15:00 น.'
       : '18:00 น.';
@@ -480,7 +480,7 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">
-                ส่งแนวทาง <strong>🇱🇦 ลาว (20:30) • 🇻🇳 ฮานอยปกติ (18:30) • 🇲🇾 มาเลย์ (18:30) • 🇹🇭 รัฐบาลไทย (15:30) • 🌾 ธ.ก.ส. (10:30) • 🏦 ออมสิน (14:00)</strong> ตรงเข้า{' '}
+                ส่งแนวทาง <strong>🇱🇦 ลาว (20:30) • 🇻🇳 ฮานอยปกติ (18:30) • 🇲🇾 มาเลย์ (18:30) • 🇹🇭 รัฐบาลไทย (15:30) • 🌾 ธ.ก.ส. (10:30) • 🏦 ออมสิน (10:30 / ผลครบ 11:10)</strong> ตรงเข้า{' '}
                 <strong>กลุ่ม Telegram</strong> ฟรี (กำลังดู: {cfg.flag} {cfg.name} เตือนเวลา <strong className="text-sky-400 font-mono">{targetNotificationTime}</strong>)
               </p>
             </div>
@@ -1120,10 +1120,10 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
                 </h4>
               </div>
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                บน <strong className="text-white">Vercel</strong> ระบบ <code className="text-sky-300">vercel.json</code> จะตั้ง Cron ปลุกให้อัตโนมัติ หรือใช้ <strong className="text-white">cron-job.org</strong> ยิงทุกวัน:
-                <br />• <strong className="text-emerald-300">09:00 / 11:30 / 13:30 น.</strong> (ธ.ก.ส. / ออมสิน / หวยไทย วันที่ 1 และ 16): <code className="text-emerald-200">?slot=thai</code> หรือไม่ใส่ slot
-                <br />• <strong className="text-rose-300">{earlyAlertTime} น.</strong> (เวียดนาม-ฮานอย/มาเลย์): <code className="text-rose-200">?slot=early</code>
-                <br />• <strong className="text-sky-300">{customAlertTime} น.</strong> (หวยลาว จ–ศ): <code className="text-sky-200">?slot=lao</code>
+                บน <strong className="text-white">Vercel</strong> ระบบ <code className="text-sky-300">vercel.json</code> ตั้งเวลาโซน <strong className="text-amber-300">Asia/Bangkok (GMT+7)</strong> ไว้ให้แล้ว (ทั้งส่ง Telegram และ Auto-Fetch <code>/api/cron</code>):
+                <br />• <strong className="text-emerald-300">09:00 / 13:30 น.</strong> เตือนเข้ากลุ่ม (ธ.ก.ส. / ออมสิน / หวยไทย วันที่ 1 และ 16): <code className="text-emerald-200">?slot=thai</code>
+                <br />• <strong className="text-rose-300">{earlyAlertTime} น.</strong> เตือนเวียดนาม-ฮานอย/มาเลย์: <code className="text-rose-200">?slot=early</code> • <strong className="text-sky-300">{customAlertTime} น.</strong> เตือนลาว: <code className="text-sky-200">?slot=lao</code>
+                <br />• <strong className="text-pink-300">Auto-Fetch ผลจริง (/api/cron):</strong> ออมสินพิเศษ <strong>11:20 น.</strong> (1,16) • ไทย <strong>16:15 น.</strong> (1,16) • ฮานอย/มาเลย์ <strong>18:45 น.</strong> • ลาว <strong>20:45 น.</strong>
               </p>
               <div className="flex items-center gap-1.5">
                 <input
@@ -1324,9 +1324,9 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
               </div>
               <h4 className="text-sm font-bold text-white">ตั้งเวลาส่งเข้ากลุ่มแม้ปิดหน้าเว็บ</h4>
               <p className="text-xs text-slate-300 leading-relaxed">
-                ตั้ง Environment Variables <code>TELEGRAM_BOT_TOKEN</code> และ <code>TELEGRAM_CHAT_ID</code> ใน <strong>Vercel → Settings → Environment Variables</strong> (ระบบมี <code>vercel.json</code> Cron ในตัว) หรือตั้งที่{' '}
-                <strong className="text-sky-400">cron-job.org</strong> ให้ยิง <code>?slot=early</code> เวลา{' '}
-                <strong>{earlyAlertTime} น.</strong> (ทุกวัน), <code>?slot=lao</code> เวลา <strong>{customAlertTime} น.</strong> (จ–ศ) และ <code>?slot=thai</code> (วันที่ 1/16 สำหรับไทย/ธ.ก.ส./ออมสิน)
+                ตั้ง Environment Variables <code>TELEGRAM_BOT_TOKEN</code> และ <code>TELEGRAM_CHAT_ID</code> ใน <strong>Vercel → Settings → Environment Variables</strong> (ระบบมี <code>vercel.json</code> Cron ในตัว โซนเวลา GMT+7) หรือตั้งที่{' '}
+                <strong className="text-sky-400">cron-job.org</strong> ให้ยิงแจ้งเตือน <code>?slot=early</code> เวลา{' '}
+                <strong>{earlyAlertTime} น.</strong>, <code>?slot=lao</code> เวลา <strong>{customAlertTime} น.</strong>, <code>?slot=thai</code> (วันที่ 1/16) และ Auto-Fetch ผลจริงที่ <code>/api/cron</code> (ออมสิน 11:20 / ไทย 16:15 / ฮานอย-มาเลย์ 18:45 / ลาว 20:45)
               </p>
               <div className="flex items-center gap-2 pt-1">
                 <code className="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-sky-300 overflow-x-auto">
