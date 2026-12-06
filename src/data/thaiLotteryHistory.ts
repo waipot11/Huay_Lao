@@ -15,9 +15,10 @@ const DAY_META: Record<number, { en: LaoLotteryDraw['dayOfWeek']; th: string; sh
   6: { en: 'Saturday', th: 'วันเสาร์', shortTh: 'เสาร์' },
 };
 
-// Baseline real draws for Thai Government Lottery (สลากกินแบ่งรัฐบาล) 15:30 น. (41 real draws: 2025-03-16 .. 2026-11-16)
+// Baseline real draws for Thai Government Lottery (สลากกินแบ่งรัฐบาล) 15:30 น. (42 real draws: 2025-03-16 .. 2026-12-01)
 // Format: [YYYY-MM-DD, 6-digit Prize 1 (รางวัลที่ 1), 2-digit Bottom (เลขท้าย 2 ตัว)]
 const THAI_TUPLES: Array<[string, string, string]> = [
+  ['2026-12-01', '272375', '83'],
   ['2026-11-16', '645654', '06'],
   ['2026-11-01', '423224', '85'],
   ['2026-10-16', '011781', '48'],

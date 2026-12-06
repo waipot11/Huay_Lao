@@ -7,19 +7,23 @@ import {
   runTelegramAutoScheduler,
   runPostDrawLiveSyncCheck,
   syncAllLotteriesFromLive,
+  markStartupLiveSyncCompleted,
 } from './src/server/app.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
+let initialLiveSyncReady = false;
+
 // Facebook Automatic schedule checker (runs in background every 60s)
 setInterval(() => {
   void runFacebookAutoPostCheck();
 }, 60000);
 
-// Telegram Automatic Notification Checker (completely independent from Facebook toggle, checks every 30s)
+// Telegram Automatic Notification Checker (waits until initial live draw sync finishes so predictions never use stale seeds)
 setInterval(() => {
+  if (!initialLiveSyncReady) return;
   void runTelegramAutoScheduler({ source: 'interval-30s' });
 }, 30000);
 
@@ -28,10 +32,15 @@ setInterval(() => {
   void runPostDrawLiveSyncCheck();
 }, 60000);
 
-// Run initial Telegram & Live Result sync 3 seconds after startup
-setTimeout(() => {
-  void syncAllLotteriesFromLive({ force: true });
-  void runTelegramAutoScheduler({ source: 'startup' });
+// Run initial Live Result sync BEFORE initial Telegram check 3 seconds after startup
+setTimeout(async () => {
+  await Promise.race([
+    syncAllLotteriesFromLive({ force: true }),
+    new Promise((resolve) => setTimeout(resolve, 8000)),
+  ]);
+  markStartupLiveSyncCompleted();
+  initialLiveSyncReady = true;
+  await runTelegramAutoScheduler({ source: 'startup' });
 }, 3000);
 
 // Setup Vite middleware in dev or static files in production (non-Vercel Node server)

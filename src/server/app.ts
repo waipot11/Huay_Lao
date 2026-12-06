@@ -195,10 +195,7 @@ const liveSyncState: Record<LotteryType, LiveSyncStatusInfo> = {
 
 const LIVE_CHECK_COOLDOWN_MS = 180 * 1000;
 
-export async function syncLotteryFromLiveSource(
-  type: LotteryType,
-  options?: { force?: boolean }
-): Promise<{
+type LiveSyncResult = {
   ok: boolean;
   addedCount: number;
   updatedCount: number;
@@ -206,20 +203,26 @@ export async function syncLotteryFromLiveSource(
   latestDraw?: LaoLotteryDraw;
   message: string;
   skippedByCooldown?: boolean;
-}> {
+};
+
+const inFlightSyncPromises: Partial<Record<LotteryType, Promise<LiveSyncResult>>> = {};
+let startupLiveSyncCompleted = false;
+
+export function markStartupLiveSyncCompleted() {
+  startupLiveSyncCompleted = true;
+}
+
+export async function syncLotteryFromLiveSource(
+  type: LotteryType,
+  options?: { force?: boolean }
+): Promise<LiveSyncResult> {
+  const existingFlight = inFlightSyncPromises[type];
+  if (existingFlight) {
+    return existingFlight;
+  }
+
   const state = liveSyncState[type];
   const cfg = LOTTERY_CONFIGS[type];
-
-  if (state.isSyncing) {
-    return {
-      ok: true,
-      addedCount: 0,
-      updatedCount: 0,
-      changedDraws: [],
-      message: `กำลังดึงผล${cfg.shortName}อยู่ กรุณารอสักครู่...`,
-      skippedByCooldown: true,
-    };
-  }
 
   if (!options?.force && state.lastCheckedAt) {
     const elapsed = Date.now() - new Date(state.lastCheckedAt).getTime();
@@ -235,11 +238,12 @@ export async function syncLotteryFromLiveSource(
     }
   }
 
-  state.isSyncing = true;
-  state.lastCheckedAt = new Date().toISOString();
+  const runPromise = (async (): Promise<LiveSyncResult> => {
+    state.isSyncing = true;
+    state.lastCheckedAt = new Date().toISOString();
 
-  try {
-    const outcome = await fetchLiveResultsByType(type);
+    try {
+      const outcome = await fetchLiveResultsByType(type);
     state.sourceName = outcome.sourceName;
 
     if (!outcome.ok || outcome.fetchedDraws.length === 0) {
@@ -336,13 +340,23 @@ export async function syncLotteryFromLiveSource(
       changedDraws: [],
       message: errMsg,
     };
-  } finally {
-    state.isSyncing = false;
-  }
+    } finally {
+      state.isSyncing = false;
+      delete inFlightSyncPromises[type];
+    }
+  })();
+
+  inFlightSyncPromises[type] = runPromise;
+  return runPromise;
 }
 
-export async function syncAllLotteriesFromLive(options?: { force?: boolean }) {
-  return Promise.all(ALL_LOTTERY_TYPES.map((lt) => syncLotteryFromLiveSource(lt, options)));
+export async function syncAllLotteriesFromLive(options?: { force?: boolean; types?: LotteryType[] }) {
+  const types = options?.types && options.types.length > 0 ? options.types : ALL_LOTTERY_TYPES;
+  const results = await Promise.all(types.map((lt) => syncLotteryFromLiveSource(lt, options)));
+  if (!options?.types || options.types.length === ALL_LOTTERY_TYPES.length) {
+    startupLiveSyncCompleted = true;
+  }
+  return results;
 }
 
 function getBangkokDateParts() {
@@ -1649,11 +1663,31 @@ export async function runTelegramAutoScheduler(options?: {
       };
     }
 
+    // Guarantee live historical results for due lotteries are synced BEFORE computing predictions & sending Telegram
+    await Promise.race([
+      Promise.all(
+        dueTypes.map((lt) => {
+          const st = liveSyncState[lt];
+          const needsFreshSync =
+            !st.lastSyncedAt ||
+            Boolean(inFlightSyncPromises[lt]) ||
+            Date.now() - new Date(st.lastSyncedAt).getTime() > LIVE_CHECK_COOLDOWN_MS;
+          return needsFreshSync ? syncLotteryFromLiveSource(lt, { force: !st.lastSyncedAt }) : Promise.resolve();
+        })
+      ),
+      new Promise((resolve) => setTimeout(resolve, 7500)),
+    ]);
+
     const dispatchedResults: any[] = [];
     telegramConfig.lastNotifiedByType = telegramConfig.lastNotifiedByType || {};
     telegramConfig.lastAttemptByType = telegramConfig.lastAttemptByType || {};
 
     for (const lt of dueTypes) {
+      // Re-check persisted flag after async live-sync wait to eliminate overlapping duplicate sends
+      if (!options?.force && telegramConfig.lastNotifiedByType?.[lt] === todayStr) {
+        continue;
+      }
+
       const cfg = LOTTERY_CONFIGS[lt];
       const draws = getAllDraws(lt);
       const stats = computeComprehensiveStats(draws, new Date(), lt);
@@ -1694,7 +1728,7 @@ export async function runTelegramAutoScheduler(options?: {
     saveTelegramLogs(telegramLogs);
 
     return {
-      triggered: true,
+      triggered: dispatchedResults.length > 0,
       dispatched: dispatchedResults,
       result: dispatchedResults[0]?.result,
       log: dispatchedResults[0]?.log,
@@ -1713,7 +1747,12 @@ app.get('/api/telegram/config', (_req: Request, res: Response) => {
 });
 
 app.get('/api/telegram/status', async (_req: Request, res: Response) => {
-  const check = await runTelegramAutoScheduler({ source: 'heartbeat' });
+  // On Vercel serverless (/tmp is ephemeral per container) or before startup live sync finishes,
+  // keep status polling strictly read-only so browser refreshes never fire stale/duplicate Telegram alerts.
+  const check =
+    isVercelRuntime || !startupLiveSyncCompleted
+      ? { triggered: false, reason: isVercelRuntime ? 'vercel-readonly-status' : 'waiting-initial-live-sync' }
+      : await runTelegramAutoScheduler({ source: 'heartbeat' });
   res.json({
     success: true,
     schedulerStatus: getTelegramSchedulerStatus(),
@@ -1935,10 +1974,22 @@ app.all('/api/telegram/cron-trigger', async (req: Request, res: Response) => {
   const ua = String(req.headers['user-agent'] || '').toLowerCase();
   const isVercelCron = ua.includes('vercel-cron') || Boolean(req.headers['x-vercel-cron']) || req.query.cron === 'vercel';
 
-  // Wait for parallel live results sync (with bounded timeout) before evaluating draws on serverless runtimes
+  // Sync only the relevant lottery types for this slot first (with 8s timeout) so slow unrelated feeds never cause stale numbers
+  const syncTargetTypes: LotteryType[] = lotteryType
+    ? [lotteryType]
+    : slot === 'morning'
+    ? ['baac', 'gsb']
+    : slot === 'thai'
+    ? ['thai', 'gsb', 'baac']
+    : slot === 'early'
+    ? ['hanoi', 'malay']
+    : slot === 'lao'
+    ? ['lao']
+    : [...ALL_LOTTERY_TYPES];
+
   await Promise.race([
-    syncAllLotteriesFromLive({ force: false }),
-    new Promise((resolve) => setTimeout(resolve, 5000)),
+    syncAllLotteriesFromLive({ force: false, types: syncTargetTypes }),
+    new Promise((resolve) => setTimeout(resolve, 8000)),
   ]);
 
   const outcome = await runTelegramAutoScheduler({
