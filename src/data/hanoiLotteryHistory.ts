@@ -15,9 +15,17 @@ const DAY_META: Record<number, { en: LaoLotteryDraw['dayOfWeek']; th: string; sh
   6: { en: 'Saturday', th: 'วันเสาร์', shortTh: 'เสาร์' },
 };
 
-// Baseline daily draws for Vietnam / Hanoi Normal (XSMB Miền Bắc) 18:30 น. (99 real draws: 2026-08-29 .. 2026-12-05)
+// Baseline daily draws for Vietnam / Hanoi Normal (XSMB Miền Bắc) 18:30 น. (107 real draws: 2026-08-29 .. 2026-12-13)
 // Format: [YYYY-MM-DD, 5-digit Special Prize (ĐB), 2-digit Bottom (Giải Nhất tail)]
 const HANOI_TUPLES: Array<[string, string, string]> = [
+  ['2026-12-13', '56008', '86'],
+  ['2026-12-12', '86211', '95'],
+  ['2026-12-11', '15871', '68'],
+  ['2026-12-10', '79951', '05'],
+  ['2026-12-09', '42177', '76'],
+  ['2026-12-08', '72985', '08'],
+  ['2026-12-07', '43923', '31'],
+  ['2026-12-06', '28649', '53'],
   ['2026-12-05', '90016', '98'],
   ['2026-12-04', '33320', '88'],
   ['2026-12-03', '10768', '07'],

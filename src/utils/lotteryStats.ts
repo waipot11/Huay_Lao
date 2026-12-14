@@ -414,6 +414,40 @@ function positionalGapCurve(g: number): number {
   return 16; // Cap extreme dead-position lock-in
 }
 
+function positionalGapCurveSmooth(g: number): number {
+  if (g === 0) return 6;
+  if (g <= 2) return 14;
+  if (g <= 5) return 26;
+  if (g <= 8) return 36;
+  if (g <= 11) return 42;
+  return 32;
+}
+
+function diversifyTwoDigitPairs(
+  pairs: { pair: string; s: number }[],
+  maxCap: number = 8,
+  maxSameDigit: number = 2
+): string[] {
+  const out: string[] = [];
+  const tCnt = new Array(10).fill(0);
+  const uCnt = new Array(10).fill(0);
+  for (const p of pairs) {
+    if (out.length >= maxCap) break;
+    const t = parseInt(p.pair[0], 10);
+    const u = parseInt(p.pair[1], 10);
+    if (tCnt[t] < maxSameDigit && uCnt[u] < maxSameDigit) {
+      out.push(p.pair);
+      tCnt[t]++;
+      uCnt[u]++;
+    }
+  }
+  for (const p of pairs) {
+    if (out.length >= maxCap) break;
+    if (!out.includes(p.pair)) out.push(p.pair);
+  }
+  return out;
+}
+
 function threeDigitGapCurve(g: number): number {
   if (g === 0) return 6;
   if (g === 1) return 18;
@@ -426,11 +460,78 @@ function threeDigitGapCurve(g: number): number {
   return 12; // Taper cold 3D digits so rare digits don't trap Tier 1 forever
 }
 
-function computeDedicatedBottomPairs(drawsDescending: LaoLotteryDraw[]): string[] {
+function computeDedicatedBottomPairs(drawsDescending: LaoLotteryDraw[], lotteryType: LotteryType = 'lao'): string[] {
   const valid = drawsDescending.filter((d) => /^\d{2}$/.test(d.twoDigitsBottom));
   const n = valid.length;
   if (n === 0) {
     return ['18', '39', '57', '94', '01', '26', '47', '82'];
+  }
+
+  // Dedicated Hanoi Flow 2-Bottom Matrix (Root-4 20-draw heat + Pos35 + 2-Bottom Markov + Diversified Top-2/digit)
+  if (lotteryType === 'hanoi') {
+    const all4Cnt20 = new Array(10).fill(0);
+    const tCnt35 = new Array(10).fill(0);
+    const uCnt35 = new Array(10).fill(0);
+    const tTrans = Array.from({ length: 10 }, () => new Array(10).fill(0.5));
+    const uTrans = Array.from({ length: 10 }, () => new Array(10).fill(0.5));
+
+    valid.forEach((d, age) => {
+      const t = parseInt(d.twoDigitsBottom[0], 10);
+      const u = parseInt(d.twoDigitsBottom[1], 10);
+      if (age < 20) {
+        const top2 = /^\d{2}$/.test(d.twoDigitsTop) ? d.twoDigitsTop : (d.threeDigitsTop || '').slice(-2);
+        for (const ch of `${top2}${d.twoDigitsBottom}`) {
+          const dg = parseInt(ch, 10);
+          if (!Number.isNaN(dg)) all4Cnt20[dg]++;
+        }
+      }
+      if (age < 35) {
+        tCnt35[t]++;
+        uCnt35[u]++;
+      }
+      if (age < 50 && age + 1 < n) {
+        const pt = parseInt(valid[age + 1].twoDigitsBottom[0], 10);
+        const pu = parseInt(valid[age + 1].twoDigitsBottom[1], 10);
+        tTrans[pt][t] += 1;
+        uTrans[pu][u] += 1;
+      }
+    });
+
+    const latestT = parseInt(valid[0].twoDigitsBottom[0], 10);
+    const latestU = parseInt(valid[0].twoDigitsBottom[1], 10);
+    const tDenom = Math.max(1, tTrans[latestT].reduce((a, b) => a + b, 0));
+    const uDenom = Math.max(1, uTrans[latestU].reduce((a, b) => a + b, 0));
+    const prevTopSet = new Set(
+      (valid[0].twoDigitsTop || '').split('').map((ch) => parseInt(ch, 10)).filter((x) => !Number.isNaN(x))
+    );
+    const recent10Bottom = new Set(valid.slice(0, 10).map((d) => d.twoDigitsBottom));
+
+    const tScore = new Array(10).fill(0);
+    const uScore = new Array(10).fill(0);
+    for (let d = 0; d <= 9; d++) {
+      tScore[d] =
+        all4Cnt20[d] * 1.8 +
+        (tTrans[latestT][d] / tDenom) * 90 +
+        tCnt35[d] * 1.5 +
+        (prevTopSet.has(d) ? 4 : 0);
+      uScore[d] =
+        all4Cnt20[d] * 1.8 +
+        (uTrans[latestU][d] / uDenom) * 90 +
+        uCnt35[d] * 1.5 +
+        (prevTopSet.has(d) ? 4 : 0);
+    }
+
+    const pairs: { pair: string; s: number }[] = [];
+    for (let x = 0; x <= 9; x++) {
+      for (let y = 0; y <= 9; y++) {
+        let s = tScore[x] + uScore[y];
+        if (x === y) s *= 0.72;
+        if (recent10Bottom.has(`${x}${y}`)) s *= 0.9;
+        pairs.push({ pair: `${x}${y}`, s });
+      }
+    }
+    pairs.sort((a, b) => b.s - a.s);
+    return diversifyTwoDigitPairs(pairs, 8, 2);
   }
 
   const tensLast = new Array(10).fill(n);
@@ -525,7 +626,8 @@ interface V3CoreOutput {
 function runV3CoreEngine(
   drawsDescending: LaoLotteryDraw[],
   targetDay: LaoDrawDay,
-  lotteryType: LotteryType = 'lao'
+  lotteryType: LotteryType = 'lao',
+  avoidMain3D?: string | null
 ): V3CoreOutput {
   const total = drawsDescending.length;
   const counts3D = new Array(10).fill(0);
@@ -639,6 +741,7 @@ function runV3CoreEngine(
         let sc = hundredScores[a] + tenScores[b] + unitScores[c];
         const oddCount = (a % 2) + (b % 2) + (c % 2);
         if (oddCount === 0 || oddCount === 3) sc *= 0.92;
+        if (avoidMain3D && `${a}${b}${c}` === avoidMain3D) sc *= 0.88; // Anti-stale lock: avoid repeating identical 3D pick consecutively
         cands.push({ code: `${a}${b}${c}`, score: sc, sig: [a, b, c].sort().join(''), h: a, t: b, u: c });
       }
     }
@@ -711,24 +814,21 @@ function runV3CoreEngine(
   const topUDenom = Math.max(1, topUTrans[latestTopU].reduce((a, b) => a + b, 0));
   const recent8Top = new Set(validTop2.slice(0, 8).map((d) => d.twoDigitsTop));
 
-  const hanoiFlowScores =
-    lotteryType === 'hanoi'
-      ? new Map(scoreSingleDigit19DoorHanoiFlow(drawsDescending, targetDay).map((r) => [r.digit, r.score]))
-      : null;
-
   const pairTopScores: { pair: string; s: number }[] = [];
   for (let x = 0; x <= 9; x++) {
     for (let y = 0; y <= 9; y++) {
       const mTopT = (topTTrans[latestTopT][x] / topTDenom) * 60;
       const mTopU = (topUTrans[latestTopU][y] / topUDenom) * 60;
       const crossBonus = topCross[x][y] * 2;
-      let sTop = hanoiFlowScores
-        ? (hanoiFlowScores.get(x) || 0) +
-          (hanoiFlowScores.get(y) || 0) +
-          0.3 * (positionalGapCurve(tLastSeen[x]) + positionalGapCurve(uLastSeen[y])) +
-          1.2 * (mTopT + mTopU) +
-          crossBonus
-        : tenScores[x] + unitScores[y] + mTopT + mTopU + crossBonus;
+      let sTop =
+        lotteryType === 'lao'
+          ? positionalGapCurveSmooth(tLastSeen[x]) * 1.1 +
+            positionalGapCurveSmooth(uLastSeen[y]) * 1.1 +
+            0.35 * (tenScores[x] + unitScores[y]) +
+            mTopT +
+            mTopU +
+            crossBonus
+          : tenScores[x] + unitScores[y] + mTopT + mTopU + crossBonus;
       if (x === y) sTop *= 0.72;
       if (recent8Top.has(`${x}${y}`)) sTop *= 0.95;
       pairTopScores.push({ pair: `${x}${y}`, s: sTop });
@@ -736,8 +836,11 @@ function runV3CoreEngine(
   }
   pairTopScores.sort((a, b) => b.s - a.s);
 
-  const top2PairsRanked = pairTopScores.slice(0, 8).map((p) => p.pair);
-  const bottom2PairsRanked = computeDedicatedBottomPairs(drawsDescending);
+  const top2PairsRanked =
+    lotteryType === 'hanoi' || lotteryType === 'lao'
+      ? diversifyTwoDigitPairs(pairTopScores, 8, 2)
+      : pairTopScores.slice(0, 8).map((p) => p.pair);
+  const bottom2PairsRanked = computeDedicatedBottomPairs(drawsDescending, lotteryType);
 
   const supporting4D = Array.from(
     new Set([
@@ -793,7 +896,7 @@ function runV3CoreEngine(
 function runWalkForwardBacktest(
   drawsDescending: LaoLotteryDraw[],
   lotteryType: LotteryType = 'lao'
-): BacktestReport {
+): BacktestReport & { latestPredictedMain3D: string | null } {
   const maxTest = Math.max(0, Math.min(35, drawsDescending.length - 12));
   let run2Hits = 0;
   let run3Hits = 0;
@@ -808,11 +911,14 @@ function runWalkForwardBacktest(
   let last12Toad15Hits = 0;
   let direct15Hits = 0;
   const recentAudits: BacktestDrawAudit[] = [];
+  let prevPredictedMain3D: string | null = null;
 
-  for (let i = 0; i < maxTest; i++) {
+  // Walk chronologically (oldest -> newest) so anti-stale 3D tracking matches live sequential predictions
+  for (let i = maxTest - 1; i >= 0; i--) {
     const target = drawsDescending[i];
     const past = drawsDescending.slice(i + 1);
-    const v5 = runV3CoreEngine(past, target.dayOfWeek, lotteryType);
+    const v5 = runV3CoreEngine(past, target.dayOfWeek, lotteryType, prevPredictedMain3D);
+    prevPredictedMain3D = v5.main3D;
 
     const act3 = target.threeDigitsTop.padStart(3, '0');
     const actDigits = act3.split('').map(Number);
@@ -851,7 +957,7 @@ function runWalkForwardBacktest(
     }
 
     if (i < 6) {
-      recentAudits.push({
+      recentAudits.unshift({
         drawDate: target.drawDate,
         drawDateThai: target.drawDateThai,
         actual3D: act3,
@@ -872,7 +978,8 @@ function runWalkForwardBacktest(
   const last12N = Math.min(12, maxTest);
 
   return {
-    engineVersion: 'V6.0 Dual-Regime (Hanoi Flow-Momentum + Mean-Reversion Matrix)',
+    latestPredictedMain3D: prevPredictedMain3D,
+    engineVersion: 'V6.1 Dual-Regime (Anti-Stale 3D Lock + Flow/Rebound 2D Diversified Matrix)',
     testedDraws: maxTest,
     run2Hits,
     run2Rate: pct(run2Hits, maxTest),
@@ -1558,9 +1665,9 @@ export function computeComprehensiveStats(
   const rawHotDigits = sortedOverall.slice(0, 3).map((s) => s.digit);
   const coldDigits = sortedOverall.slice(-3).reverse().map((s) => s.digit);
 
-  // Run V6.0 Dual-Regime Core Engine, Walk-Forward Backtest & Single-Digit 19-Door Report
-  const v3 = runV3CoreEngine(draws, targetDay, lotteryType);
-  const backtestReport = runWalkForwardBacktest(draws, lotteryType);
+  // Run V6.1 Dual-Regime Core Engine, Walk-Forward Backtest & Single-Digit 19-Door Report
+  const { latestPredictedMain3D, ...backtestReport } = runWalkForwardBacktest(draws, lotteryType);
+  const v3 = runV3CoreEngine(draws, targetDay, lotteryType, latestPredictedMain3D);
   const singleDigit19Door = computeSingleDigit19DoorReport(draws, targetDay, upcoming.dayOfWeekThai, lotteryType);
 
   // Prioritize V4 Single-Digit 19-Door winner + runner-up as recommendedRunDigits[0..1], preserving remaining V3 ranks

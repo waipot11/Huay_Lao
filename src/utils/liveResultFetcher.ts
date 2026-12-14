@@ -68,15 +68,22 @@ function lookupAnimalName(twoDigitsTop: string): string | undefined {
   return undefined;
 }
 
-async function fetchTextWithTimeout(url: string, timeoutMs: number = 7000): Promise<string> {
+async function fetchTextWithTimeout(
+  url: string,
+  timeoutMs: number = 7000,
+  extraHeaders: Record<string, string> = {}
+): Promise<string> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
       signal: controller.signal,
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; MultiLottoFetcher/1.0)',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
         Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'th-TH,th;q=0.9,en;q=0.8',
+        ...extraHeaders,
       },
     });
     if (!res.ok) {
@@ -86,6 +93,15 @@ async function fetchTextWithTimeout(url: string, timeoutMs: number = 7000): Prom
   } finally {
     clearTimeout(timer);
   }
+}
+
+function getRecentBangkokIsoDates(daysBack: number): string[] {
+  const out: string[] = [];
+  const baseMs = Date.now() + 7 * 60 * 60 * 1000;
+  for (let i = 0; i < daysBack; i++) {
+    out.push(new Date(baseMs - i * 86400000).toISOString().slice(0, 10));
+  }
+  return out;
 }
 
 export async function fetchLiveLaoResults(): Promise<LiveFetchOutcome> {
@@ -98,7 +114,7 @@ export async function fetchLiveLaoResults(): Promise<LiveFetchOutcome> {
       new Set(
         Array.from(tagHtml.matchAll(/href="(https:\/\/www\.sanook\.com\/news\/\d+\/?)"/g)).map((m) => m[1])
       )
-    ).slice(0, 3);
+    ).slice(0, 8);
 
     const parsedByDate = new Map<string, LaoLotteryDraw>();
 
@@ -213,7 +229,7 @@ export async function fetchLiveHanoiResults(): Promise<LiveFetchOutcome> {
       // Fall back to official XSMB HTML page if RSS feed fails
     }
 
-    if (parsedByDate.size < 5) {
+    if (parsedByDate.size < 8) {
       const html = await fetchTextWithTimeout('https://xskt.com.vn/xsmb', 4500).catch(() => '');
       if (html) {
         const blocks = html.split(/<table class="result"/i).slice(1);
@@ -243,6 +259,41 @@ export async function fetchLiveHanoiResults(): Promise<LiveFetchOutcome> {
       }
     }
 
+    // Backfill up to 3 missing dates within the last 8 days via XSKT date-specific archive pages
+    const recent8 = getRecentBangkokIsoDates(8);
+    const missingDates = recent8.filter((iso) => !parsedByDate.has(iso)).slice(0, 3);
+    if (missingDates.length > 0) {
+      const dayPages = await Promise.all(
+        missingDates.map((iso) => {
+          const [y, m, d] = iso.split('-');
+          return fetchTextWithTimeout(`https://xskt.com.vn/xsmb/ngay-${d}-${m}-${y}`, 4000)
+            .then((html) => ({ iso, html }))
+            .catch(() => null);
+        })
+      );
+      for (const item of dayPages) {
+        if (!item?.html || parsedByDate.has(item.iso)) continue;
+        const dbm = item.html.match(/Giải ĐB[\s\S]{0,80}?<em>(\d{5})<\/em>/i);
+        const g1m = item.html.match(/Giải nhất[\s\S]{0,80}?<p>(\d{5})<\/p>/i);
+        if (!dbm || !g1m) continue;
+        const fiveDigits = dbm[1];
+        const prize1 = g1m[1];
+        const meta = resolveDateMeta(item.iso);
+        parsedByDate.set(item.iso, {
+          id: `hanoi-${item.iso}`,
+          drawDate: item.iso,
+          drawDateThai: meta.drawDateThai,
+          dayOfWeek: meta.dayOfWeek,
+          dayOfWeekThai: meta.dayOfWeekThai,
+          sixDigits: fiveDigits,
+          fourDigits: fiveDigits.slice(-4),
+          threeDigitsTop: fiveDigits.slice(-3),
+          twoDigitsTop: fiveDigits.slice(-2),
+          twoDigitsBottom: prize1.slice(-2),
+        });
+      }
+    }
+
     const fetchedDraws = Array.from(parsedByDate.values()).sort((a, b) =>
       b.drawDate.localeCompare(a.drawDate)
     );
@@ -258,31 +309,19 @@ export async function fetchLiveHanoiResults(): Promise<LiveFetchOutcome> {
   }
 }
 
-export async function fetchLiveMalayResults(): Promise<LiveFetchOutcome> {
-  const sourceName = '4D88 Magnum 4D Live';
-  const todayIso = getBangkokTodayIso();
-  try {
-    const html = await fetchTextWithTimeout('https://www.4d88.com/', 4500);
-    const txt = html
-      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-      .replace(/&nbsp;/gi, ' ')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/\s+/g, ' ');
-
-    const parsedByDate = new Map<string, LaoLotteryDraw>();
-    const magnumRe =
-      /Magnum 4D\s+(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+(\d{2})-(\d{2})-(\d{4})[\s\S]{0,180}?1st Prize\s+(\d{4})\s+2nd Prize\s+(\d{4})/gi;
+function parseMagnumDrawsFromText(txt: string, todayIso: string, parsedByDate: Map<string, LaoLotteryDraw>) {
+  const magnumPatterns = [
+    /Magnum 4D\s+(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+(\d{2})-(\d{2})-(\d{4})[\s\S]{0,180}?1st Prize\s+(\d{4})\s+2nd Prize\s+(\d{4})/gi,
+    /Magnum 4D\s+(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+(\d{2})-(\d{2})-(\d{4})\s+\d+\/\d+\s+(\d{4})\s+(\d{4})\s+\d{4}/gi,
+  ];
+  for (const re of magnumPatterns) {
     let m: RegExpExecArray | null;
-
-    while ((m = magnumRe.exec(txt)) !== null) {
+    while ((m = re.exec(txt)) !== null) {
       const iso = `${m[3]}-${m[2]}-${m[1]}`;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso > todayIso || parsedByDate.has(iso)) continue;
-
       const prize1 = m[4];
       const prize2 = m[5];
       const meta = resolveDateMeta(iso);
-
       parsedByDate.set(iso, {
         id: `malay-${iso}`,
         drawDate: iso,
@@ -295,6 +334,44 @@ export async function fetchLiveMalayResults(): Promise<LiveFetchOutcome> {
         twoDigitsTop: prize1.slice(-2),
         twoDigitsBottom: prize2.slice(-2),
       });
+    }
+  }
+}
+
+export async function fetchLiveMalayResults(): Promise<LiveFetchOutcome> {
+  const sourceName = '4D88 Magnum 4D Live';
+  const todayIso = getBangkokTodayIso();
+  try {
+    const html = await fetchTextWithTimeout('https://www.4d88.com/', 4500);
+    const cleanHtml = (raw: string) =>
+      raw
+        .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+        .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ');
+
+    const parsedByDate = new Map<string, LaoLotteryDraw>();
+    parseMagnumDrawsFromText(cleanHtml(html), todayIso, parsedByDate);
+
+    // Recover up to 3 recent Wed/Sat/Sun draws via app.4d88.asia history endpoint so missed draws never create gaps
+    const recentMalayDates = getRecentBangkokIsoDates(10)
+      .filter((iso) => {
+        const dow = new Date(`${iso}T00:00:00Z`).getUTCDay();
+        return (dow === 0 || dow === 3 || dow === 6) && !parsedByDate.has(iso);
+      })
+      .slice(0, 3);
+
+    if (recentMalayDates.length > 0) {
+      const histPages = await Promise.all(
+        recentMalayDates.map((iso) =>
+          fetchTextWithTimeout(`https://app.4d88.asia/history/date?d=${iso}&mode=web`, 4000).catch(() => '')
+        )
+      );
+      for (const hPage of histPages) {
+        if (!hPage) continue;
+        parseMagnumDrawsFromText(cleanHtml(hPage), todayIso, parsedByDate);
+      }
     }
 
     const fetchedDraws = Array.from(parsedByDate.values()).sort((a, b) =>
@@ -471,10 +548,16 @@ export async function fetchLiveGsbResults(): Promise<LiveFetchOutcome> {
   const todayIso = getBangkokTodayIso();
   try {
     const tagUrl = 'https://www.bangkokbiznews.com/tags/%E0%B8%AB%E0%B8%A7%E0%B8%A2%E0%B8%AD%E0%B8%AD%E0%B8%A1%E0%B8%AA%E0%B8%B4%E0%B8%99';
-    const tagHtml = await fetchTextWithTimeout(tagUrl, 4500);
+    const tagHtml = await fetchTextWithTimeout(tagUrl, 4500, { Referer: 'https://www.google.com/' }).catch(() => '');
     const nextM = tagHtml.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
     if (!nextM) {
-      return { lotteryType: 'gsb', sourceName, fetchedDraws: [], ok: false, error: 'ไม่พบฟีดข่าวผลสลากออมสินพิเศษ' };
+      return {
+        lotteryType: 'gsb',
+        sourceName,
+        fetchedDraws: [],
+        ok: false,
+        error: 'แหล่งข้อมูลผลสลากออมสินพิเศษติดการป้องกันชั่วคราว (จะอัปเดตอัตโนมัติในรอบถัดไป)',
+      };
     }
 
     const tagData = JSON.parse(nextM[1]);

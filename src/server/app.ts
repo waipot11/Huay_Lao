@@ -29,6 +29,12 @@ const RUNTIME_DIR = isVercelRuntime ? os.tmpdir() : SEED_DIR;
 
 export const app = express();
 app.use(express.json({ limit: '10mb' }));
+app.use('/api', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  next();
+});
 
 function readJsonFile<T>(filename: string): T | null {
   const runtimePath = path.join(RUNTIME_DIR, filename);
