@@ -123,6 +123,7 @@ export default function App() {
     hoursAhead: 2,
     customAlertTime: '18:30',
     earlyAlertTime: '16:30',
+    preDrawAlertTime: '18:00',
     enabledLotteries: [...ALL_LOTTERY_TYPES],
     targetTime: '18:30 น.',
     status: 'disconnected',

@@ -40,6 +40,7 @@ export interface TelegramConfig {
   hoursAhead: number;
   customAlertTime: string;
   earlyAlertTime?: string;
+  preDrawAlertTime?: string;
   enabledLotteries?: LotteryType[];
   targetTime: string;
   status: 'connected' | 'disconnected' | 'testing';
@@ -60,6 +61,8 @@ export interface TelegramSchedulerStatus {
   targetAlertHHMM: string;
   earlyAlertTime?: string;
   earlyAlertHHMM?: string;
+  preDrawAlertTime?: string;
+  preDrawAlertHHMM?: string;
   isPastAlertTimeToday: boolean;
   isBeforeDrawToday: boolean;
   enabled: boolean;
@@ -69,6 +72,8 @@ export interface TelegramSchedulerStatus {
     {
       enabled: boolean;
       isDrawDayToday: boolean;
+      isAlertDayToday?: boolean;
+      alertDaysBefore?: number;
       alertTimeLabel: string;
       drawTimeLabel: string;
       notifiedToday: boolean;
@@ -159,6 +164,7 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
   const [hoursAhead, setHoursAhead] = useState(config.hoursAhead || 2);
   const [customAlertTime, setCustomAlertTime] = useState(config.customAlertTime || '18:30');
   const [earlyAlertTime, setEarlyAlertTime] = useState(config.earlyAlertTime || '16:30');
+  const [preDrawAlertTime, setPreDrawAlertTime] = useState(config.preDrawAlertTime || '18:00');
   const [enabledLotteries, setEnabledLotteries] = useState<LotteryType[]>(
     config.enabledLotteries && config.enabledLotteries.length > 0
       ? config.enabledLotteries
@@ -188,6 +194,7 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
     if (config.hoursAhead) setHoursAhead(config.hoursAhead);
     if (config.customAlertTime) setCustomAlertTime(config.customAlertTime);
     if (config.earlyAlertTime) setEarlyAlertTime(config.earlyAlertTime);
+    if (config.preDrawAlertTime) setPreDrawAlertTime(config.preDrawAlertTime);
     if (config.enabledLotteries && config.enabledLotteries.length > 0) setEnabledLotteries(config.enabledLotteries);
     if (config.botUsername) setDetectedBotName(config.botUsername);
   }, [
@@ -200,6 +207,7 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
     config.hoursAhead,
     config.customAlertTime,
     config.earlyAlertTime,
+    config.preDrawAlertTime,
     config.enabledLotteries,
     config.botUsername,
   ]);
@@ -221,12 +229,21 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
   const animalBackup = `${conv3D.animalBackup?.name || conv3D.animalLink.name} (${conv3D.animalBackup?.number || conv3D.animalLink.number})`;
   const doubleShieldList = portfolio15.doubleShieldSets || conv3D.doubleShieldSets || [];
 
+  const isPreDrawLottery = (cfg.alertDaysBefore || 0) >= 1;
   const targetNotificationTime =
     lotteryType === 'lao'
       ? `${customAlertTime || '18:30'} น.`
       : lotteryType === 'hanoi' || lotteryType === 'malay'
       ? `${earlyAlertTime || '16:30'} น.`
-      : `${cfg.defaultAlertTime} น.`;
+      : `${preDrawAlertTime || cfg.defaultAlertTime} น. (ก่อนหวยออก 1 วัน)`;
+  const drawWhenPreviewLabel =
+    upcoming.daysUntilDraw === 0
+      ? 'ออกวันนี้'
+      : upcoming.daysUntilDraw === 1
+      ? 'ออกพรุ่งนี้'
+      : isPreDrawLottery
+      ? 'เตือนล่วงหน้า 1 วัน'
+      : 'งวดถัดไป';
   const closeHint =
     lotteryType === 'lao'
       ? '20:00 น.'
@@ -243,7 +260,7 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
   const cronTriggerUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/api/telegram/cron-trigger` : '/api/telegram/cron-trigger';
 
-  const telegramHtmlPreviewMessage = `${cfg.flag}<b>【 แจ้งเตือนสมาชิกกลุ่ม! ${cfg.name}ออกวันนี้ 】</b>${cfg.flag}
+  const telegramHtmlPreviewMessage = `${cfg.flag}<b>【 แจ้งเตือนสมาชิกกลุ่ม! ${cfg.name}${drawWhenPreviewLabel} 】</b>${cfg.flag}
 ⏰ เวลาแจ้งเตือน ${targetNotificationTime} (หวยออกเวลา ${cfg.drawTimeLabel})
 📅 งวดประจำ${upcoming.drawDateThai}
 🚦 <b>Signal Gate (Engine V6.0):</b> ${signalGateLine}
@@ -307,12 +324,13 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
         hoursAhead,
         customAlertTime,
         earlyAlertTime,
+        preDrawAlertTime,
         enabledLotteries,
         targetTime: `${customAlertTime || '18:30'} น.`,
       });
       setTestResult({
         type: 'success',
-        text: `บันทึกการตั้งค่า Telegram กลุ่มสมาชิกเรียบร้อยแล้ว (เวียดนาม-ฮานอย/มาเลย์ ${earlyAlertTime} น. • หวยลาว ${customAlertTime} น.)`,
+        text: `บันทึกการตั้งค่า Telegram กลุ่มสมาชิกเรียบร้อยแล้ว (ไทย/ธ.ก.ส./ออมสิน ก่อนออก 1 วัน ${preDrawAlertTime} น. • ฮานอย/มาเลย์ ${earlyAlertTime} น. • ลาว ${customAlertTime} น.)`,
       });
       if (onRefreshStatus) await onRefreshStatus();
     } catch (e: any) {
@@ -400,6 +418,7 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
         hoursAhead,
         customAlertTime,
         earlyAlertTime,
+        preDrawAlertTime,
         enabledLotteries,
         targetTime: `${customAlertTime || '18:30'} น.`,
       });
@@ -581,7 +600,7 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
                 </span>
                 {schedulerStatus.isDrawDay ? (
                   <span className="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 font-bold">
-                    วันนี้มีหวยออกรางวัล
+                    วันนี้มีรอบแจ้งเตือน
                   </span>
                 ) : (
                   <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">วันนี้ไม่มีรอบที่เปิดไว้</span>
@@ -604,27 +623,33 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
                     const st = schedulerStatus.byTypeStatus?.[lt];
                     const item = LOTTERY_CONFIGS[lt];
                     if (!st) return null;
+                    const isAlertToday = st.isAlertDayToday ?? st.isDrawDayToday;
+                    const daysBefore = st.alertDaysBefore ?? item.alertDaysBefore ?? 0;
                     return (
                       <span
                         key={lt}
                         className={`px-2 py-0.5 rounded-lg border text-[11px] font-medium ${
                           !st.enabled
                             ? 'bg-slate-900 border-slate-800 text-slate-500'
-                            : !st.isDrawDayToday
-                            ? 'bg-slate-900 border-slate-800 text-slate-400'
                             : st.notifiedToday
                             ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
-                            : 'bg-sky-950/60 border-sky-500/40 text-sky-300'
+                            : isAlertToday
+                            ? 'bg-sky-950/60 border-sky-500/40 text-sky-300'
+                            : 'bg-slate-900 border-slate-800 text-slate-400'
                         }`}
                       >
                         {item.flag} {item.shortName}:{' '}
                         {!st.enabled
                           ? 'ปิดอยู่'
-                          : !st.isDrawDayToday
-                          ? 'วันนี้ไม่ออก'
                           : st.notifiedToday
                           ? 'ส่งแล้ววันนี้ ✅'
-                          : `รอส่ง ${st.alertTimeLabel}`}
+                          : isAlertToday
+                          ? `รอส่ง ${st.alertTimeLabel}${daysBefore > 0 ? ` (ก่อนออก ${daysBefore} วัน)` : ''}`
+                          : st.isDrawDayToday && daysBefore > 0
+                          ? 'ออกวันนี้ (เตือนก่อน 1 วัน)'
+                          : daysBefore > 0
+                          ? `เตือน ${st.alertTimeLabel} ก่อนออก 1 วัน`
+                          : 'วันนี้ไม่ออก'}
                       </span>
                     );
                   })}
@@ -929,7 +954,8 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
                           {item.flag} {item.shortName}
                         </div>
                         <div className="text-[10px] text-slate-400 mt-0.5">
-                          ออก {item.drawTimeLabel} • {item.drawScheduleLabel}
+                          ออก {item.drawTimeLabel}
+                          {(item.alertDaysBefore || 0) >= 1 ? ' • แจ้งเตือนก่อน 1 วัน' : ''} • {item.drawScheduleLabel}
                         </div>
                       </div>
                     </label>
@@ -1021,6 +1047,44 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
                       </button>
                     );
                   })}
+                </div>
+              </div>
+
+              {/* Time 3: Pre-Draw 1-Day-Before Alert for Thai, BAAC & GSB */}
+              <div className="bg-slate-900/60 p-4 rounded-2xl border border-emerald-500/30 space-y-2.5">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <label className="text-xs font-bold text-emerald-300">
+                    🇹🇭🌾🏦 เวลาเตือนหวยรัฐบาลไทย, ธ.ก.ส. และออมสิน (แจ้งเตือนก่อนหวยออก 1 วัน — วันที่ 15 และวันสิ้นเดือน):
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] text-slate-400">กำหนดเวลาเอง:</span>
+                    <input
+                      type="time"
+                      value={preDrawAlertTime}
+                      onChange={(e) => setPreDrawAlertTime(e.target.value)}
+                      className="bg-slate-950 border border-emerald-500/40 rounded-lg px-2.5 py-1 text-xs font-mono font-bold text-emerald-300 focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {[
+                    { time: '09:00', label: '09:00 น. (เช้าก่อน 1 วัน)' },
+                    { time: '15:00', label: '15:00 น. (บ่ายก่อน 1 วัน)' },
+                    { time: '18:00', label: '18:00 น. ★ แนะนำ (เย็นก่อน 1 วัน)' },
+                  ].map((preset) => (
+                    <button
+                      key={preset.time}
+                      type="button"
+                      onClick={() => setPreDrawAlertTime(preset.time)}
+                      className={`px-3 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                        preDrawAlertTime === preset.time
+                          ? 'bg-emerald-500/20 border-emerald-400 text-white'
+                          : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
@@ -1121,7 +1185,7 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
               </div>
               <p className="text-[11px] text-slate-400 leading-relaxed">
                 บน <strong className="text-white">Vercel</strong> ระบบ <code className="text-sky-300">vercel.json</code> ตั้งเวลาโซน <strong className="text-amber-300">Asia/Bangkok (GMT+7)</strong> ไว้ให้แล้ว (ทั้งส่ง Telegram และ Auto-Fetch <code>/api/cron</code>):
-                <br />• <strong className="text-emerald-300">09:00 / 13:30 น.</strong> เตือนเข้ากลุ่ม (ธ.ก.ส. / ออมสิน / หวยไทย วันที่ 1 และ 16): <code className="text-emerald-200">?slot=thai</code>
+                <br />• <strong className="text-emerald-300">{preDrawAlertTime} น. (ก่อนหวยออก 1 วัน)</strong> เตือนเข้ากลุ่มไทย / ธ.ก.ส. / ออมสิน (วันที่ 15 และวันสิ้นเดือน): <code className="text-emerald-200">?slot=thai</code>
                 <br />• <strong className="text-rose-300">{earlyAlertTime} น.</strong> เตือนเวียดนาม-ฮานอย/มาเลย์: <code className="text-rose-200">?slot=early</code> • <strong className="text-sky-300">{customAlertTime} น.</strong> เตือนลาว: <code className="text-sky-200">?slot=lao</code>
                 <br />• <strong className="text-pink-300">Auto-Fetch ผลจริง (/api/cron):</strong> ออมสินพิเศษ <strong>11:20 น.</strong> (1,16) • ไทย <strong>16:15 น.</strong> (1,16) • ฮานอย/มาเลย์ <strong>18:45 น.</strong> • ลาว <strong>20:45 น.</strong>
               </p>
@@ -1169,7 +1233,7 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
               <div className="p-4 space-y-2">
                 <div className="bg-[#182533] border border-slate-700/60 text-slate-100 rounded-2xl rounded-bl-sm p-3.5 shadow-md text-xs leading-relaxed whitespace-pre-wrap">
                   <div className="font-bold text-sky-300 border-b border-slate-700 pb-1.5 mb-2">
-                    {cfg.flag}【 แจ้งเตือนสมาชิกกลุ่ม! {cfg.name}ออกวันนี้ 】{cfg.flag}
+                    {cfg.flag}【 แจ้งเตือนสมาชิกกลุ่ม! {cfg.name}{drawWhenPreviewLabel} 】{cfg.flag}
                   </div>
                   <div className="text-[11px] text-slate-300 mb-2">
                     ⏰ เวลาแจ้งเตือน {targetNotificationTime} | งวดประจำ{upcoming.drawDateThai}
@@ -1326,7 +1390,7 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
               <p className="text-xs text-slate-300 leading-relaxed">
                 ตั้ง Environment Variables <code>TELEGRAM_BOT_TOKEN</code> และ <code>TELEGRAM_CHAT_ID</code> ใน <strong>Vercel → Settings → Environment Variables</strong> (ระบบมี <code>vercel.json</code> Cron ในตัว โซนเวลา GMT+7) หรือตั้งที่{' '}
                 <strong className="text-sky-400">cron-job.org</strong> ให้ยิงแจ้งเตือน <code>?slot=early</code> เวลา{' '}
-                <strong>{earlyAlertTime} น.</strong>, <code>?slot=lao</code> เวลา <strong>{customAlertTime} น.</strong>, <code>?slot=thai</code> (วันที่ 1/16) และ Auto-Fetch ผลจริงที่ <code>/api/cron</code> (ออมสิน 11:20 / ไทย 16:15 / ฮานอย-มาเลย์ 18:45 / ลาว 20:45)
+                <strong>{earlyAlertTime} น.</strong>, <code>?slot=lao</code> เวลา <strong>{customAlertTime} น.</strong>, <code>?slot=thai</code> เวลา <strong>{preDrawAlertTime} น.</strong> (ก่อนหวยออก 1 วัน: วันที่ 15 และวันสิ้นเดือน) และ Auto-Fetch ผลจริงที่ <code>/api/cron</code> (ออมสิน 11:20 / ไทย 16:15 / ฮานอย-มาเลย์ 18:45 / ลาว 20:45)
               </p>
               <div className="flex items-center gap-2 pt-1">
                 <code className="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-sky-300 overflow-x-auto">

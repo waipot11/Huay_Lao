@@ -17,6 +17,7 @@ import {
   DayOfWeekEnglish,
   LiveSyncStatusInfo,
   isLotteryDrawOnDate,
+  isLotteryAlertOnDate,
 } from '../utils/lotteryTypes.ts';
 import { computeComprehensiveStats, getUpcomingLaoDraw } from '../utils/lotteryStats.ts';
 import { fetchLiveResultsByType } from '../utils/liveResultFetcher.ts';
@@ -1203,6 +1204,7 @@ export interface TelegramNotificationConfig {
   hoursAhead: number;
   customAlertTime: string;
   earlyAlertTime?: string;
+  preDrawAlertTime?: string;
   enabledLotteries?: LotteryType[];
   targetTime: string;
   status: 'connected' | 'disconnected' | 'testing';
@@ -1256,8 +1258,10 @@ function normalizeEnabledLotteries(input?: any): LotteryType[] {
 function loadTelegramConfig(): TelegramNotificationConfig {
   const envAlertTime = (process.env.TELEGRAM_ALERT_TIME || '').trim();
   const envEarlyAlertTime = (process.env.TELEGRAM_EARLY_ALERT_TIME || '').trim();
+  const envPreDrawAlertTime = (process.env.TELEGRAM_PREDRAW_ALERT_TIME || '').trim();
   const defaultAlert = /^\d{1,2}:\d{2}$/.test(envAlertTime) ? envAlertTime : '17:30';
   const defaultEarly = /^\d{1,2}:\d{2}$/.test(envEarlyAlertTime) ? envEarlyAlertTime : '16:30';
+  const defaultPreDraw = /^\d{1,2}:\d{2}$/.test(envPreDrawAlertTime) ? envPreDrawAlertTime : '18:00';
   const defaultTimeInfo = computeTargetAlertTime(2, defaultAlert);
 
   const data = readJsonFile<any>(TELEGRAM_CONFIG_FILENAME);
@@ -1272,6 +1276,11 @@ function loadTelegramConfig(): TelegramNotificationConfig {
       : /^\d{1,2}:\d{2}$/.test(data.earlyAlertTime || '')
       ? data.earlyAlertTime
       : defaultEarly;
+    const preDrawAlert = /^\d{1,2}:\d{2}$/.test(envPreDrawAlertTime)
+      ? envPreDrawAlertTime
+      : /^\d{1,2}:\d{2}$/.test(data.preDrawAlertTime || '')
+      ? data.preDrawAlertTime
+      : defaultPreDraw;
     return {
       enabled: data.enabled ?? true,
       botToken: data.botToken || '',
@@ -1282,6 +1291,7 @@ function loadTelegramConfig(): TelegramNotificationConfig {
       hoursAhead,
       customAlertTime: `${String(timeInfo.hour).padStart(2, '0')}:${String(timeInfo.minute).padStart(2, '0')}`,
       earlyAlertTime: earlyAlert,
+      preDrawAlertTime: preDrawAlert,
       enabledLotteries: normalizeEnabledLotteries(data.enabledLotteries),
       targetTime: data.targetTime || timeInfo.label,
       status: data.status || 'connected',
@@ -1304,6 +1314,7 @@ function loadTelegramConfig(): TelegramNotificationConfig {
     hoursAhead: 2,
     customAlertTime: `${String(defaultTimeInfo.hour).padStart(2, '0')}:${String(defaultTimeInfo.minute).padStart(2, '0')}`,
     earlyAlertTime: defaultEarly,
+    preDrawAlertTime: defaultPreDraw,
     enabledLotteries: [...ALL_LOTTERY_TYPES],
     targetTime: defaultTimeInfo.label,
     status: 'connected',
@@ -1339,7 +1350,7 @@ function getAlertTimeInfoForLottery(lt: LotteryType) {
   if (lt === 'hanoi' || lt === 'malay') {
     return computeTargetAlertTime(2, telegramConfig.earlyAlertTime || '16:30');
   }
-  return computeTargetAlertTime(2, LOTTERY_CONFIGS[lt].defaultAlertTime);
+  return computeTargetAlertTime(2, telegramConfig.preDrawAlertTime || LOTTERY_CONFIGS[lt].defaultAlertTime);
 }
 
 function buildDefaultTelegramMessage(
@@ -1351,6 +1362,16 @@ function buildDefaultTelegramMessage(
   const conv3D = stats.threeDigitConviction;
   const single19 = stats.singleDigit19Door;
   const alertTimeStr = getAlertTimeInfoForLottery(lotteryType).label;
+  const isPreDrawLottery = (cfg.alertDaysBefore || 0) >= 1;
+  const drawWhenLabel =
+    upcoming.daysUntilDraw === 0
+      ? 'ออกวันนี้'
+      : upcoming.daysUntilDraw === 1
+      ? 'ออกพรุ่งนี้'
+      : isPreDrawLottery
+      ? 'เตือนล่วงหน้า 1 วัน'
+      : 'งวดถัดไป';
+  const alertTimingSuffix = isPreDrawLottery ? ' (ก่อนหวยออก 1 วัน)' : '';
   const mainD = single19.primaryPick.digit;
   const secD = single19.backupPick.digit;
   const top2Str = (conv3D.derivedTwoDigits.topList || [conv3D.derivedTwoDigits.top]).slice(0, 5).join(' - ');
@@ -1370,8 +1391,8 @@ function buildDefaultTelegramMessage(
       ? '15:00 น.'
       : '18:00 น.';
 
-  return `${cfg.flag}<b>【 แจ้งเตือนสมาชิกกลุ่ม! ${escapeHtml(cfg.name)}ออกวันนี้ 】</b>${cfg.flag}
-⏰ เวลาแจ้งเตือน ${alertTimeStr} (หวยออกเวลา ${cfg.drawTimeLabel})
+  return `${cfg.flag}<b>【 แจ้งเตือนสมาชิกกลุ่ม! ${escapeHtml(cfg.name)}${drawWhenLabel} 】</b>${cfg.flag}
+⏰ เวลาแจ้งเตือน ${alertTimeStr}${alertTimingSuffix} (หวยออกเวลา ${cfg.drawTimeLabel})
 📅 งวดประจำ${escapeHtml(upcoming.drawDateThai)}
 🚦 <b>สถานะตัวกรอง V6.0:</b> ${escapeHtml(single19.signalActionLabel)}
 📊 <i>35 งวดเข้า ${single19.hitRatePercent}% (PLAY ${single19.gatedHitRatePercent}%) • 12 งวดล่าสุด ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%) • คุม 2 ตัว ${single19.last12DualHitDraws}/${single19.last12Tested} (${single19.last12DualRatePercent}%)</i>
@@ -1405,10 +1426,11 @@ function getTelegramSchedulerStatus() {
   const thaiDays = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
 
   const enabledLotteries = normalizeEnabledLotteries(telegramConfig.enabledLotteries);
-  const isDrawDay = enabledLotteries.some((lt) => isLotteryDrawOnDate(LOTTERY_CONFIGS[lt], bangkokTime));
+  const isDrawDay = enabledLotteries.some((lt) => isLotteryAlertOnDate(LOTTERY_CONFIGS[lt], bangkokTime));
 
   const timeInfo = computeTargetAlertTime(telegramConfig.hoursAhead, telegramConfig.customAlertTime);
   const earlyTimeInfo = computeTargetAlertTime(2, telegramConfig.earlyAlertTime || '16:30');
+  const preDrawTimeInfo = computeTargetAlertTime(2, telegramConfig.preDrawAlertTime || '18:00');
   const currentTotalMin = currentHour * 60 + currentMin;
   const targetTotalMin = timeInfo.hour * 60 + timeInfo.minute;
 
@@ -1424,6 +1446,8 @@ function getTelegramSchedulerStatus() {
     acc[lt] = {
       enabled: enabledLotteries.includes(lt),
       isDrawDayToday: isLotteryDrawOnDate(cfg, bangkokTime),
+      isAlertDayToday: isLotteryAlertOnDate(cfg, bangkokTime),
+      alertDaysBefore: cfg.alertDaysBefore || 0,
       alertTimeLabel: getAlertTimeInfoForLottery(lt).label,
       drawTimeLabel: cfg.drawTimeLabel,
       notifiedToday: telegramConfig.lastNotifiedByType?.[lt] === todayStr,
@@ -1433,9 +1457,9 @@ function getTelegramSchedulerStatus() {
 
   const alreadyNotifiedToday =
     enabledLotteries
-      .filter((lt) => isLotteryDrawOnDate(LOTTERY_CONFIGS[lt], bangkokTime))
+      .filter((lt) => isLotteryAlertOnDate(LOTTERY_CONFIGS[lt], bangkokTime))
       .every((lt) => telegramConfig.lastNotifiedByType?.[lt] === todayStr) &&
-    enabledLotteries.some((lt) => isLotteryDrawOnDate(LOTTERY_CONFIGS[lt], bangkokTime));
+    enabledLotteries.some((lt) => isLotteryAlertOnDate(LOTTERY_CONFIGS[lt], bangkokTime));
 
   return {
     serverBangkokTime: `${String(currentHour).padStart(2, '0')}:${String(currentMin).padStart(2, '0')} น.`,
@@ -1446,6 +1470,8 @@ function getTelegramSchedulerStatus() {
     targetAlertHHMM: `${String(timeInfo.hour).padStart(2, '0')}:${String(timeInfo.minute).padStart(2, '0')}`,
     earlyAlertTime: earlyTimeInfo.label,
     earlyAlertHHMM: `${String(earlyTimeInfo.hour).padStart(2, '0')}:${String(earlyTimeInfo.minute).padStart(2, '0')}`,
+    preDrawAlertTime: preDrawTimeInfo.label,
+    preDrawAlertHHMM: `${String(preDrawTimeInfo.hour).padStart(2, '0')}:${String(preDrawTimeInfo.minute).padStart(2, '0')}`,
     isPastAlertTimeToday: currentTotalMin >= targetTotalMin,
     isBeforeDrawToday: currentTotalMin <= 20 * 60 + 30,
     enabled: telegramConfig.enabled,
@@ -1585,7 +1611,7 @@ export async function runTelegramAutoScheduler(options?: {
   force?: boolean;
   source?: string;
   lotteryType?: LotteryType;
-  slot?: 'morning' | 'thai' | 'early' | 'lao';
+  slot?: 'morning' | 'thai' | 'predraw' | 'early' | 'lao';
   allowCronHourGrace?: boolean;
 }) {
   if (isTelegramSchedulerRunning) {
@@ -1609,7 +1635,7 @@ export async function runTelegramAutoScheduler(options?: {
     let scopedEnabled = enabledLotteries;
     if (options?.slot === 'morning') {
       scopedEnabled = enabledLotteries.filter((lt) => lt === 'baac' || lt === 'gsb');
-    } else if (options?.slot === 'thai') {
+    } else if (options?.slot === 'thai' || options?.slot === 'predraw') {
       scopedEnabled = enabledLotteries.filter((lt) => lt === 'thai' || lt === 'gsb' || lt === 'baac');
     } else if (options?.slot === 'early') {
       scopedEnabled = enabledLotteries.filter((lt) => lt === 'hanoi' || lt === 'malay');
@@ -1620,8 +1646,8 @@ export async function runTelegramAutoScheduler(options?: {
     const targetTypes: LotteryType[] = options?.force
       ? options.lotteryType
         ? [options.lotteryType]
-        : scopedEnabled.filter((lt) => isLotteryDrawOnDate(LOTTERY_CONFIGS[lt], bangkokTime)).length > 0
-        ? scopedEnabled.filter((lt) => isLotteryDrawOnDate(LOTTERY_CONFIGS[lt], bangkokTime))
+        : scopedEnabled.filter((lt) => isLotteryAlertOnDate(LOTTERY_CONFIGS[lt], bangkokTime)).length > 0
+        ? scopedEnabled.filter((lt) => isLotteryAlertOnDate(LOTTERY_CONFIGS[lt], bangkokTime))
         : [options.lotteryType || 'lao']
       : options?.lotteryType
       ? scopedEnabled.filter((lt) => lt === options.lotteryType)
@@ -1636,8 +1662,12 @@ export async function runTelegramAutoScheduler(options?: {
     for (const lt of targetTypes) {
       const cfg = LOTTERY_CONFIGS[lt];
       if (!options?.force) {
-        if (!isLotteryDrawOnDate(cfg, bangkokTime)) {
-          skipReasons.push(`${cfg.shortName}: วันนี้ไม่ออก`);
+        if (!isLotteryAlertOnDate(cfg, bangkokTime)) {
+          skipReasons.push(
+            (cfg.alertDaysBefore || 0) >= 1
+              ? `${cfg.shortName}: วันนี้ไม่ใช่รอบเตือนล่วงหน้า 1 วัน`
+              : `${cfg.shortName}: วันนี้ไม่ออก`
+          );
           continue;
         }
         const alertInfo = getAlertTimeInfoForLottery(lt);
@@ -1646,8 +1676,9 @@ export async function runTelegramAutoScheduler(options?: {
           skipReasons.push(`${cfg.shortName}: รอ ${alertInfo.label}`);
           continue;
         }
-        if (currentTotalMin > cfg.cutoffTotalMin) {
-          skipReasons.push(`${cfg.shortName}: เลย ${cfg.drawTimeLabel} แล้ว`);
+        const effectiveCutoffMin = (cfg.alertDaysBefore || 0) >= 1 ? 23 * 60 + 55 : cfg.cutoffTotalMin;
+        if (currentTotalMin > effectiveCutoffMin) {
+          skipReasons.push(`${cfg.shortName}: เลยเวลาส่งแล้ว`);
           continue;
         }
         if (telegramConfig.lastNotifiedByType?.[lt] === todayStr) {
@@ -1779,6 +1810,7 @@ app.post('/api/telegram/config', (req: Request, res: Response) => {
     hoursAhead,
     customAlertTime,
     earlyAlertTime,
+    preDrawAlertTime,
     enabledLotteries,
   } = req.body;
   const nextHours = hoursAhead !== undefined ? hoursAhead : telegramConfig.hoursAhead;
@@ -1788,6 +1820,10 @@ app.post('/api/telegram/config', (req: Request, res: Response) => {
     earlyAlertTime !== undefined && /^\d{1,2}:\d{2}$/.test(String(earlyAlertTime).trim())
       ? String(earlyAlertTime).trim()
       : telegramConfig.earlyAlertTime || '16:30';
+  const nextPreDrawTime =
+    preDrawAlertTime !== undefined && /^\d{1,2}:\d{2}$/.test(String(preDrawAlertTime).trim())
+      ? String(preDrawAlertTime).trim()
+      : telegramConfig.preDrawAlertTime || '18:00';
 
   telegramConfig = {
     ...telegramConfig,
@@ -1801,6 +1837,7 @@ app.post('/api/telegram/config', (req: Request, res: Response) => {
     hoursAhead: nextHours,
     customAlertTime: `${String(timeInfo.hour).padStart(2, '0')}:${String(timeInfo.minute).padStart(2, '0')}`,
     earlyAlertTime: nextEarlyTime,
+    preDrawAlertTime: nextPreDrawTime,
     enabledLotteries:
       enabledLotteries !== undefined
         ? normalizeEnabledLotteries(enabledLotteries)
@@ -1967,11 +2004,13 @@ app.all('/api/telegram/cron-trigger', async (req: Request, res: Response) => {
   const rawType = req.query.type || req.body?.lotteryType;
   const lotteryType = rawType ? resolveLotteryType(rawType) : undefined;
   const rawSlot = String(req.query.slot || req.body?.slot || '').toLowerCase().trim();
-  const slot: 'morning' | 'thai' | 'early' | 'lao' | undefined =
+  const slot: 'morning' | 'thai' | 'predraw' | 'early' | 'lao' | undefined =
     rawSlot === 'morning'
       ? 'morning'
       : rawSlot === 'thai'
       ? 'thai'
+      : rawSlot === 'predraw'
+      ? 'predraw'
       : rawSlot === 'early'
       ? 'early'
       : rawSlot === 'lao'
@@ -1985,7 +2024,7 @@ app.all('/api/telegram/cron-trigger', async (req: Request, res: Response) => {
     ? [lotteryType]
     : slot === 'morning'
     ? ['baac', 'gsb']
-    : slot === 'thai'
+    : slot === 'thai' || slot === 'predraw'
     ? ['thai', 'gsb', 'baac']
     : slot === 'early'
     ? ['hanoi', 'malay']

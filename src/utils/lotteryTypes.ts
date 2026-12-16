@@ -22,6 +22,7 @@ export interface LotteryTypeConfig {
   drawTimeLabel: string;
   cutoffTotalMin: number; // e.g. 18*60 + 35
   defaultAlertTime: string; // HH:MM
+  alertDaysBefore?: number; // 0 = same day (default), 1 = 1 day before draw
   defaultDaysAheadPost: number;
   fullDigitsLabel: string;
   fullDigitsLength: number; // 7 for BAAC/GSB, 6 for Lao/Thai, 5 for Hanoi, 4 for Malay
@@ -108,7 +109,8 @@ export const LOTTERY_CONFIGS: Record<LotteryType, LotteryTypeConfig> = {
     drawMinute: 30,
     drawTimeLabel: '15:30 น.',
     cutoffTotalMin: 15 * 60 + 35,
-    defaultAlertTime: '13:30',
+    defaultAlertTime: '18:00',
+    alertDaysBefore: 1,
     defaultDaysAheadPost: 5,
     fullDigitsLabel: 'รางวัลที่ 1 (6 ตัว)',
     fullDigitsLength: 6,
@@ -130,7 +132,8 @@ export const LOTTERY_CONFIGS: Record<LotteryType, LotteryTypeConfig> = {
     drawMinute: 30,
     drawTimeLabel: '10:30 น.',
     cutoffTotalMin: 10 * 60 + 35,
-    defaultAlertTime: '09:00',
+    defaultAlertTime: '18:00',
+    alertDaysBefore: 1,
     defaultDaysAheadPost: 3,
     fullDigitsLabel: 'รางวัลที่ 1 (ท้าย 6 ตัว)',
     fullDigitsLength: 6,
@@ -152,7 +155,8 @@ export const LOTTERY_CONFIGS: Record<LotteryType, LotteryTypeConfig> = {
     drawMinute: 30,
     drawTimeLabel: '10:30 น.',
     cutoffTotalMin: 10 * 60 + 35,
-    defaultAlertTime: '09:00',
+    defaultAlertTime: '18:00',
+    alertDaysBefore: 1,
     defaultDaysAheadPost: 3,
     fullDigitsLabel: 'อันดับ 1 (ท้าย 6 ตัว)',
     fullDigitsLength: 6,
@@ -171,6 +175,15 @@ export function isLotteryDrawOnDate(cfg: LotteryTypeConfig, bangkokUtcDate: Date
     return cfg.drawDatesOfMonth.includes(bangkokUtcDate.getUTCDate());
   }
   return cfg.drawDays.includes(bangkokUtcDate.getUTCDay());
+}
+
+export function isLotteryAlertOnDate(cfg: LotteryTypeConfig, bangkokUtcDate: Date): boolean {
+  const offsetDays = cfg.alertDaysBefore || 0;
+  if (offsetDays <= 0) {
+    return isLotteryDrawOnDate(cfg, bangkokUtcDate);
+  }
+  const targetDrawDate = new Date(bangkokUtcDate.getTime() + offsetDays * 24 * 60 * 60 * 1000);
+  return isLotteryDrawOnDate(cfg, targetDrawDate);
 }
 
 export interface LiveSyncStatusInfo {
