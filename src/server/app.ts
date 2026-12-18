@@ -506,7 +506,7 @@ function loadPosts(): ScheduledPost[] {
       status: 'scheduled',
       content: isCoolDown
         ? `🇱🇦 ประกาศสถานะหวยลาวพัฒนา ประจำ${upcoming.drawDateThai} 🇱🇦\n(Engine V6.0 • ${single19.signalActionLabel})\n⏸️ ระบบ Circuit Breaker ซ่อนตัวเลขแนะนำชั่วคราว เนื่องจากสถานะ PLAY ล่าสุดหลุดติดต่อกันครบ ${single19.circuitBreaker?.consecutivePlayMisses ?? 2} รอบ และกำลังจำลองผลเบื้องหลังจนกว่าจะกลับมาเข้าเป้าอย่างน้อย 1 รอบ\n#หวยลาว #หวยพัฒนา #สถิติหวยลาว`
-        : `🇱🇦 สรุปแนวทางหวยลาวพัฒนา ประจำ${upcoming.drawDateThai} 🇱🇦\n(Engine V5 รูด 1 ตัว 19 ประตู บน+ล่าง • ${single19.signalActionLabel})\n📊 Backtest 35 งวด: ${single19.hitRatePercent}% (PLAY ${single19.gatedHitRatePercent}%) | 12 งวดล่าสุด: ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%)\n\n🔥 【 ตัวเดียวเน้นๆ รูด 1 ตัว 19 ประตู บน+ล่าง 】:  ⭐ ${mainD} ⭐  (ค้าง 4 ตำแหน่ง ${single19.primaryPick.dueGap4Pos} งวด • คะแนน ${single19.primaryPick.score}/100)\n🛡️ ตัวกันรอง: ${secD} (ค้าง ${single19.backupPick.dueGap4Pos} งวด)\n\n🎯 เจาะ 2 ตัวบน (5 ชุดคัดพิเศษ): ${top2List.slice(0, 5).join(' - ')}\n🎯 เจาะ 2 ตัวล่าง (เอนจินล่าง V5): ${bot2List.slice(0, 4).join(' - ')}\n\n👑 【 ฟันธง 3 ตัวเต็ง เม็ดเดียว 】:  🌟 ${conv3D.mainPick} 🌟\n💎 ชุด 6 กลับ (6 ประตูเต็ง-โต๊ด): ${conv3D.permutations6.join(' - ')}\n\n🛡️ 【 พอร์ต 15 ชุด V5 (13 ชุดหลัก + 2 เกราะกันเบิ้ล) 】:\n🥇 Tier 1 (เม็ดทอง): ${conv3D.fifteenSetsPortfolio.tier1Gold.join(' - ')}\n🥈 Tier 2 (เม็ดเงิน): ${conv3D.fifteenSetsPortfolio.tier2Silver.join(' - ')}\n🥉 Tier 3 (หลักเสริม + กันเบิ้ล): ${conv3D.fifteenSetsPortfolio.tier3Shield.join(' - ')}\n\n⭐ 4 ตัวแจ็กพอตเสริม: ${conv3D.fourDigitJackpot}\n🐉 นามสัตว์มงคล: ${conv3D.animalLink.name} (${conv3D.animalLink.number}) / ${conv3D.animalBackup.name} (${conv3D.animalBackup.number})\n\n📌 ข้อมูลคำนวณตามหลักสถิติย้อนหลัง โปรดเสี่ยงโชคอย่างมีสติ\n#หวยลาว #รูด19ประตู #แนวทางหวยลาว #2ตัวบน #15ชุดกันหลุด #หวยพัฒนา #สถิติหวยลาว`,
+        : `🇱🇦 สรุปแนวทางหวยลาวพัฒนา ประจำ${upcoming.drawDateThai} 🇱🇦\n(Engine V6.0 รูด 1 ตัว 19 ประตู บน+ล่าง • ${single19.signalActionLabel})\n📊 Backtest 35 งวด: ${single19.hitRatePercent}% (PLAY ${single19.gatedHitRatePercent}%) | 12 งวดล่าสุด: ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%)\n\n🔥 【 ตัวเดียวเน้นๆ รูด 1 ตัว 19 ประตู บน+ล่าง 】:  ⭐ ${mainD} ⭐  (ค้าง 4 ตำแหน่ง ${single19.primaryPick.dueGap4Pos} งวด • คะแนน ${single19.primaryPick.score}/100)\n🛡️ ตัวกันรอง: ${secD} (ค้าง ${single19.backupPick.dueGap4Pos} งวด)\n\n🎯 เจาะ 2 ตัวบน (5 ชุดคัดพิเศษ): ${top2List.slice(0, 5).join(' - ')}\n🎯 เจาะ 2 ตัวล่าง (เอนจินล่าง V6.0): ${bot2List.slice(0, 4).join(' - ')}\n\n👑 【 ฟันธง 3 ตัวเต็ง เม็ดเดียว 】:  🌟 ${conv3D.mainPick} 🌟\n💎 ชุด 6 กลับ (6 ประตูเต็ง-โต๊ด): ${conv3D.permutations6.join(' - ')}\n\n🛡️ 【 พอร์ต 15 ชุด V6.0 (คัดเฉพาะเลขไม่ซ้ำหลัก) 】:\n🥇 Tier 1 (เม็ดทอง): ${conv3D.fifteenSetsPortfolio.tier1Gold.join(' - ')}\n🥈 Tier 2 (เม็ดเงิน): ${conv3D.fifteenSetsPortfolio.tier2Silver.join(' - ')}\n🥉 Tier 3 (หลักเสริม): ${conv3D.fifteenSetsPortfolio.tier3Shield.join(' - ')}\n\n⭐ 4 ตัวแจ็กพอตเสริม: ${conv3D.fourDigitJackpot}\n🐉 นามสัตว์มงคล: ${conv3D.animalLink.name} (${conv3D.animalLink.number}) / ${conv3D.animalBackup.name} (${conv3D.animalBackup.number})\n\n📌 ข้อมูลคำนวณตามหลักสถิติย้อนหลัง โปรดเสี่ยงโชคอย่างมีสติ\n#หวยลาว #รูด19ประตู #แนวทางหวยลาว #2ตัวบน #15ชุดกันหลุด #หวยพัฒนา #สถิติหวยลาว`,
       highlightNumbers: isCoolDown
         ? {
             main: '⏸️',
@@ -824,11 +824,10 @@ app.post('/api/ai/analyze', async (req: Request, res: Response) => {
     if (single19.signalAction === 'COOL_DOWN') {
       return `${cfg.flag} ประกาศสถานะ${cfg.name} ประจำ${dateLabel} ${cfg.flag}\n(Engine V6.0 Dual-Regime + Circuit Breaker)\n🚦 สถานะ: ${single19.signalActionLabel}\n\n⏸️ ระบบ Circuit Breaker ทำงานอัตโนมัติ: สถานะ PLAY ล่าสุดหลุดติดต่อกันครบ ${single19.circuitBreaker?.consecutivePlayMisses ?? 2} รอบ จึงเปลี่ยนสถานะรอบปัจจุบันเป็น COOL-DOWN และซ่อนตัวเลขแนะนำชั่วคราว จนกว่าระบบจะจำลองผลแล้วกลับมาเข้าเป้าอย่างน้อย 1 รอบจึงจะปลดล็อกตามปกติ\n${cfg.hashtags}`;
     }
-    const shieldList = defaultConv3D.doubleShieldSets || [];
     const animalLine = cfg.hasAnimals
       ? `\n🐉 นามสัตว์มงคล: ${defaultConv3D.animalLink.name} (${defaultConv3D.animalLink.number}) / ${defaultConv3D.animalBackup.name} (${defaultConv3D.animalBackup.number})`
       : '';
-    return `${cfg.flag} สรุปแนวทาง${cfg.name} ประจำ${dateLabel} ${cfg.flag}\n(Engine V6.0 Dual-Regime • ${single19.signalActionLabel})\n📊 Backtest 35 งวด: ${single19.hitRatePercent}% (PLAY ${single19.gatedHitRatePercent}%) | 12 งวดล่าสุด: ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%)\n\n🔥 【 ตัวเดียวเน้นๆ รูด 1 ตัว 19 ประตู บน+ล่าง 】:  ⭐ ${d1} ⭐  (ค้าง 4 ตำแหน่ง ${single19.primaryPick.dueGap4Pos} งวด • คะแนน ${single19.primaryPick.score}/100)\n🛡️ ตัวกันรอง: ${d2} (ค้าง ${single19.backupPick.dueGap4Pos} งวด)\n\n🎯 เจาะ 2 ตัวบน (5 ชุดคัดพิเศษ): ${top2.slice(0, 5).join(' - ')}\n🎯 เจาะ 2 ตัวล่าง (เอนจินล่าง V6.0): ${bot2.slice(0, 4).join(' - ')}\n\n👑 【 ฟันธง 3 ตัวเต็ง เม็ดเดียว 】:  🌟 ${pick3} 🌟\n💎 ชุด 6 กลับ (6 ประตูเต็ง-โต๊ด): ${perms.join(' - ')}\n\n🛡️ 【 พอร์ต 15 ชุด V6.0 (13 ชุดหลัก + ${shieldList.length} เกราะกันเบิ้ล) 】:\n🥇 Tier 1 (เม็ดทอง): ${defaultConv3D.fifteenSetsPortfolio.tier1Gold.join(' - ')}\n🥈 Tier 2 (เม็ดเงิน): ${defaultConv3D.fifteenSetsPortfolio.tier2Silver.join(' - ')}\n🥉 Tier 3 (หลักเสริม + กันเบิ้ล): ${defaultConv3D.fifteenSetsPortfolio.tier3Shield.join(' - ')}\n\n⭐ ${cfg.fourDigitsLabel} แจ็กพอตเสริม: ${jackpot4}${animalLine}\n\n📌 สนับสนุนการเสี่ยงโชคอย่างมีสติ ข้อมูลนี้คำนวณตามหลักคณิตศาสตร์สถิติและความน่าจะเป็น\n${cfg.hashtags}`;
+    return `${cfg.flag} สรุปแนวทาง${cfg.name} ประจำ${dateLabel} ${cfg.flag}\n(Engine V6.0 Dual-Regime • ${single19.signalActionLabel})\n📊 Backtest 35 งวด: ${single19.hitRatePercent}% (PLAY ${single19.gatedHitRatePercent}%) | 12 งวดล่าสุด: ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%)\n\n🔥 【 ตัวเดียวเน้นๆ รูด 1 ตัว 19 ประตู บน+ล่าง 】:  ⭐ ${d1} ⭐  (ค้าง 4 ตำแหน่ง ${single19.primaryPick.dueGap4Pos} งวด • คะแนน ${single19.primaryPick.score}/100)\n🛡️ ตัวกันรอง: ${d2} (ค้าง ${single19.backupPick.dueGap4Pos} งวด)\n\n🎯 เจาะ 2 ตัวบน (5 ชุดคัดพิเศษ): ${top2.slice(0, 5).join(' - ')}\n🎯 เจาะ 2 ตัวล่าง (เอนจินล่าง V6.0): ${bot2.slice(0, 4).join(' - ')}\n\n👑 【 ฟันธง 3 ตัวเต็ง เม็ดเดียว 】:  🌟 ${pick3} 🌟\n💎 ชุด 6 กลับ (6 ประตูเต็ง-โต๊ด): ${perms.join(' - ')}\n\n🛡️ 【 พอร์ต 15 ชุด V6.0 (คัดเฉพาะเลขไม่ซ้ำหลัก) 】:\n🥇 Tier 1 (เม็ดทอง): ${defaultConv3D.fifteenSetsPortfolio.tier1Gold.join(' - ')}\n🥈 Tier 2 (เม็ดเงิน): ${defaultConv3D.fifteenSetsPortfolio.tier2Silver.join(' - ')}\n🥉 Tier 3 (หลักเสริม): ${defaultConv3D.fifteenSetsPortfolio.tier3Shield.join(' - ')}\n\n⭐ ${cfg.fourDigitsLabel} แจ็กพอตเสริม: ${jackpot4}${animalLine}\n\n📌 สนับสนุนการเสี่ยงโชคอย่างมีสติ ข้อมูลนี้คำนวณตามหลักคณิตศาสตร์สถิติและความน่าจะเป็น\n${cfg.hashtags}`;
   };
 
   if (single19.signalAction === 'COOL_DOWN') {
@@ -963,10 +962,27 @@ app.post('/api/ai/analyze', async (req: Request, res: Response) => {
       parsedData = JSON.parse(clean);
     }
 
+    const isNonDouble2D = (s: unknown): s is string =>
+      typeof s === 'string' && /^\d{2}$/.test(s) && s[0] !== s[1];
+    const isNonDouble3D = (s: unknown): s is string =>
+      typeof s === 'string' && /^\d{3}$/.test(s) && s[0] !== s[1] && s[1] !== s[2] && s[0] !== s[2];
+    const filter2D = (arr: unknown, fallback: string[]) => {
+      const cleaned = Array.isArray(arr) ? arr.filter(isNonDouble2D) : [];
+      return cleaned.length > 0 ? cleaned : fallback;
+    };
+    const filter3D = (arr: unknown, fallback: string[]) => {
+      const cleaned = Array.isArray(arr) ? arr.filter(isNonDouble3D) : [];
+      return cleaned.length > 0 ? cleaned : fallback;
+    };
+
     const conv3D = parsedData.threeDigitConviction || defaultConv3D;
-    const main3D = conv3D.mainPick || defaultConv3D.mainPick;
-    const top2List = parsedData.twoDigitsTop || defaultConv3D.derivedTwoDigits.topList;
-    const bot2List = parsedData.twoDigitsBottom || defaultConv3D.derivedTwoDigits.bottomList;
+    const main3D = isNonDouble3D(conv3D.mainPick) ? conv3D.mainPick : defaultConv3D.mainPick;
+    const top2List = filter2D(parsedData.twoDigitsTop, defaultConv3D.derivedTwoDigits.topList);
+    const bot2List = filter2D(parsedData.twoDigitsBottom, defaultConv3D.derivedTwoDigits.bottomList);
+    const cleanSupporting3D = filter3D(conv3D.supportingPicks, defaultConv3D.supportingPicks);
+    const cleanPerms6 = filter3D(conv3D.permutations6, defaultConv3D.permutations6);
+    const cleanDirect3D = filter3D(parsedData.threeDigitsDirect, [main3D, ...cleanSupporting3D]);
+    const cleanSwap3D = filter3D(parsedData.threeDigitsSwap, cleanPerms6.filter((x) => x !== main3D));
 
     const result = {
       lotteryType,
@@ -981,13 +997,18 @@ app.post('/api/ai/analyze', async (req: Request, res: Response) => {
         mainPick: main3D,
         confidenceScore: conv3D.confidenceScore || defaultConv3D.confidenceScore,
         positionBreakdown: conv3D.positionBreakdown || defaultConv3D.positionBreakdown,
-        supportingPicks: conv3D.supportingPicks || defaultConv3D.supportingPicks,
-        permutations6: conv3D.permutations6 || defaultConv3D.permutations6,
+        supportingPicks: cleanSupporting3D,
+        permutations6: cleanPerms6,
         wheeling4Digits: conv3D.wheeling4Digits || defaultConv3D.wheeling4Digits,
-        wheeling4Sets: conv3D.wheeling4Sets || defaultConv3D.wheeling4Sets,
+        wheeling4Sets: filter3D(conv3D.wheeling4Sets, defaultConv3D.wheeling4Sets),
         wheeling5Digits: conv3D.wheeling5Digits || defaultConv3D.wheeling5Digits,
-        wheeling5Sets: conv3D.wheeling5Sets || defaultConv3D.wheeling5Sets,
-        derivedTwoDigits: conv3D.derivedTwoDigits || defaultConv3D.derivedTwoDigits,
+        wheeling5Sets: filter3D(conv3D.wheeling5Sets, defaultConv3D.wheeling5Sets),
+        derivedTwoDigits: {
+          top: top2List[0] || defaultConv3D.derivedTwoDigits.top,
+          bottom: bot2List[0] || defaultConv3D.derivedTwoDigits.bottom,
+          topList: top2List,
+          bottomList: bot2List,
+        },
         fourDigitJackpot: conv3D.fourDigitJackpot || defaultConv3D.fourDigitJackpot,
         totalSum: conv3D.totalSum || defaultConv3D.totalSum,
         animalLink: conv3D.animalLink || defaultConv3D.animalLink,
@@ -995,8 +1016,8 @@ app.post('/api/ai/analyze', async (req: Request, res: Response) => {
       },
       fourDigitConviction: defaultConv4D,
       fourDigitsSet: parsedData.fourDigitsSet || [defaultConv3D.fourDigitJackpot, ...defaultConv4D.supportingPicks],
-      threeDigitsDirect: parsedData.threeDigitsDirect || [main3D, ...defaultConv3D.supportingPicks],
-      threeDigitsSwap: parsedData.threeDigitsSwap || defaultConv3D.permutations6.filter((x: string) => x !== main3D),
+      threeDigitsDirect: cleanDirect3D,
+      threeDigitsSwap: cleanSwap3D,
       twoDigitsTop: top2List,
       twoDigitsBottom: bot2List,
       animalPicks: cfg.hasAnimals
@@ -1408,7 +1429,7 @@ function getAlertTimeInfoForLottery(lt: LotteryType) {
   return computeTargetAlertTime(2, telegramConfig.preDrawAlertTime || LOTTERY_CONFIGS[lt].defaultAlertTime);
 }
 
-function buildDefaultTelegramMessage(
+export function buildDefaultTelegramMessage(
   upcoming: ReturnType<typeof getUpcomingLaoDraw>,
   stats: ReturnType<typeof computeComprehensiveStats>,
   lotteryType: LotteryType = 'lao'
@@ -1416,74 +1437,33 @@ function buildDefaultTelegramMessage(
   const cfg = LOTTERY_CONFIGS[lotteryType];
   const conv3D = stats.threeDigitConviction;
   const single19 = stats.singleDigit19Door;
-  const alertTimeStr = getAlertTimeInfoForLottery(lotteryType).label;
-  const isPreDrawLottery = (cfg.alertDaysBefore || 0) >= 1;
-  const drawWhenLabel =
-    upcoming.daysUntilDraw === 0
-      ? 'ออกวันนี้'
-      : upcoming.daysUntilDraw === 1
-      ? 'ออกพรุ่งนี้'
-      : isPreDrawLottery
-      ? 'เตือนล่วงหน้า 1 วัน'
-      : 'งวดถัดไป';
-  const alertTimingSuffix = isPreDrawLottery ? ' (ก่อนหวยออก 1 วัน)' : '';
   const mainD = single19.primaryPick.digit;
   const secD = single19.backupPick.digit;
   const top2Str = (conv3D.derivedTwoDigits.topList || [conv3D.derivedTwoDigits.top]).slice(0, 5).join(' - ');
   const bot2Str = (conv3D.derivedTwoDigits.bottomList || [conv3D.derivedTwoDigits.bottom]).slice(0, 4).join(' - ');
-  const doubleShields = (conv3D.doubleShieldSets || conv3D.fifteenSetsPortfolio.doubleShieldSets || []).join(' - ');
-  const animalLine = cfg.hasAnimals
-    ? `\n🐉 <b>นามสัตว์มงคล:</b> ${escapeHtml(conv3D.animalLink.name)} (${conv3D.animalLink.number}) / ${escapeHtml(conv3D.animalBackup.name)} (${conv3D.animalBackup.number})`
-    : '';
-  const closeHint =
-    lotteryType === 'lao'
-      ? '20:00 น.'
-      : lotteryType === 'baac'
-      ? '10:15 น.'
-      : lotteryType === 'gsb'
-      ? '10:15 น.'
-      : lotteryType === 'thai'
-      ? '15:00 น.'
-      : '18:00 น.';
+  const direct3D5Str = Array.from(new Set([conv3D.mainPick, ...(conv3D.supportingPicks || [])]))
+    .slice(0, 5)
+    .join(' - ');
 
   if (single19.signalAction === 'COOL_DOWN') {
     const missCount = single19.circuitBreaker?.consecutivePlayMisses ?? 2;
-    return `${cfg.flag}<b>【 แจ้งเตือนสมาชิกกลุ่ม! ${escapeHtml(cfg.name)}${drawWhenLabel} 】</b>${cfg.flag}
-⏰ เวลาแจ้งเตือน ${alertTimeStr}${alertTimingSuffix} (หวยออกเวลา ${cfg.drawTimeLabel})
-📅 งวดประจำ${escapeHtml(upcoming.drawDateThai)}
-🚦 <b>สถานะตัวกรอง V6.0 (Circuit Breaker):</b> ${escapeHtml(single19.signalActionLabel)}
-📊 <i>35 งวดเข้า ${single19.hitRatePercent}% (PLAY ${single19.gatedHitRatePercent}%) • 12 งวดล่าสุด ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%)</i>
+    return `${cfg.flag} <b>${escapeHtml(cfg.name)}</b>
+📅 ${escapeHtml(upcoming.drawDateThai)} • เวลาออกผล ${cfg.drawTimeLabel}
+🚦 <b>สถานะรอบนี้:</b> ${escapeHtml(single19.signalActionLabel)}
 
-⏸️ <b>ซ่อนตัวเลขแนะนำชั่วคราว (พักดูเชิง):</b>
-ตรวจสอบประวัติย้อนหลังเฉพาะรอบที่สั่ง <b>PLAY</b> พบว่าหลุดติดต่อกันครบ <b>${missCount} รอบ</b> ระบบ Circuit Breaker จึงพักการแสดงตัวเลขแนะนำชั่วคราวเพื่อถนอมเงินต้น
-
-🔄 <b>เงื่อนไขการปลดล็อก:</b>
-ระบบกำลังจำลองผลเบื้องหลังต่อเนื่อง จนกว่ารอบ <b>PLAY</b> จะกลับมาเข้าเป้าอย่างน้อย <b>1 รอบ</b> จึงจะปลดล็อกกลับมาแสดงสถานะ PLAY และตัวเลขตามปกติครับ 🙏✨`;
+⏸️ <b>ซ่อนตัวเลขแนะนำชั่วคราว</b>
+สถานะ PLAY หลุดติดต่อกันครบ ${missCount} รอบ ระบบจะจำลองผลจนกว่ารอบ PLAY กลับมาเข้าเป้าอย่างน้อย 1 รอบ จึงจะปลดล็อกตามปกติ`;
   }
 
-  return `${cfg.flag}<b>【 แจ้งเตือนสมาชิกกลุ่ม! ${escapeHtml(cfg.name)}${drawWhenLabel} 】</b>${cfg.flag}
-⏰ เวลาแจ้งเตือน ${alertTimeStr}${alertTimingSuffix} (หวยออกเวลา ${cfg.drawTimeLabel})
-📅 งวดประจำ${escapeHtml(upcoming.drawDateThai)}
-🚦 <b>สถานะตัวกรอง V6.0:</b> ${escapeHtml(single19.signalActionLabel)}
-📊 <i>35 งวดเข้า ${single19.hitRatePercent}% (PLAY ${single19.gatedHitRatePercent}%) • 12 งวดล่าสุด ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%) • คุม 2 ตัว ${single19.last12DualHitDraws}/${single19.last12Tested} (${single19.last12DualRatePercent}%)</i>
+  return `${cfg.flag} <b>${escapeHtml(cfg.name)}</b>
+📅 ${escapeHtml(upcoming.drawDateThai)} • เวลาออกผล ${cfg.drawTimeLabel}
+🚦 <b>สถานะรอบนี้:</b> ${escapeHtml(single19.signalActionLabel)}
 
-🔥 <b>รูด 1 ตัว 19 ประตู บน+ล่าง (ตัวเดียวเน้นๆ):</b> 🌟 <code>${mainD}</code> 🌟 (ค้าง ${single19.primaryPick.dueGap4Pos} งวด • คะแนน ${single19.primaryPick.score})
-🛡️ <b>ตัวกันรอง:</b> <code>${secD}</code> (ค้าง ${single19.backupPick.dueGap4Pos} งวด)
-
-🎯 <b>2 ตัวบน (5 ชุดคัดพิเศษ):</b> <code>${top2Str}</code>
-🎯 <b>2 ตัวล่าง (เอนจินล่าง V6.0):</b> <code>${bot2Str}</code>
-
-👑 <b>ฟันธง 3 ตัวเต็ง เม็ดเดียว:</b> <code>${conv3D.mainPick}</code>
-💎 <b>ชุด 6 กลับ (เต็ง-โต๊ด):</b> <code>${conv3D.permutations6.join(' - ')}</code>
-
-🛡️ <b>พอร์ต 15 ชุด V6.0 (13 ชุดหลัก + 2 เกราะกันเบิ้ล):</b>
-🥇 <b>Tier 1 (เม็ดทอง):</b> <code>${conv3D.fifteenSetsPortfolio.tier1Gold.join(' - ')}</code>
-🥈 <b>Tier 2 (เม็ดเงิน):</b> <code>${conv3D.fifteenSetsPortfolio.tier2Silver.join(' - ')}</code>
-🥉 <b>Tier 3 (หลักเสริม + กันเบิ้ล):</b> <code>${conv3D.fifteenSetsPortfolio.tier3Shield.join(' - ')}</code>${doubleShields ? `\n🛡️ <b>เกราะกันเบิ้ล:</b> <code>${doubleShields}</code>` : ''}
-
-⭐ <b>${escapeHtml(cfg.fourDigitsLabel)} แจ็กพอตเสริม:</b> <code>${conv3D.fourDigitJackpot}</code>${animalLine}
-
-⚠️ <i>ระบบปิดรับแทงประมาณ ${closeHint} แนะนำเดินเงินสม่ำเสมอตามสถานะ Signal Gate ด้านบนครับ</i> 💰✨`;
+🔥 <b>เลขรูดหลัก:</b> <code>${mainD}</code>
+🛡️ <b>เลขรูดรอง:</b> <code>${secD}</code>
+🎯 <b>เจาะ 2 ตัวบน:</b> <code>${top2Str}</code>
+🎯 <b>เจาะ 2 ตัวล่าง:</b> <code>${bot2Str}</code>
+👑 <b>เจาะ 3 ตัวตรง 5 ชุด:</b> <code>${direct3D5Str}</code>`;
 }
 
 function getTelegramSchedulerStatus() {

@@ -335,6 +335,14 @@ function generateUniquePermutations3D(code: string): string[] {
   return Array.from(set);
 }
 
+function isDistinctDigits2D(pair: string): boolean {
+  return /^\d{2}$/.test(pair) && pair[0] !== pair[1];
+}
+
+function isDistinctDigits3D(code: string): boolean {
+  return /^\d{3}$/.test(code) && code[0] !== code[1] && code[1] !== code[2] && code[0] !== code[2];
+}
+
 export function getUpcomingLaoDraw(
   refDate: Date = new Date(),
   daysAheadPosting?: number,
@@ -450,10 +458,11 @@ function diversifyTwoDigitPairs(
   maxCap: number = 8,
   maxSameDigit: number = 2
 ): string[] {
+  const nonDoublePairs = pairs.filter((p) => isDistinctDigits2D(p.pair));
   const out: string[] = [];
   const tCnt = new Array(10).fill(0);
   const uCnt = new Array(10).fill(0);
-  for (const p of pairs) {
+  for (const p of nonDoublePairs) {
     if (out.length >= maxCap) break;
     const t = parseInt(p.pair[0], 10);
     const u = parseInt(p.pair[1], 10);
@@ -463,7 +472,7 @@ function diversifyTwoDigitPairs(
       uCnt[u]++;
     }
   }
-  for (const p of pairs) {
+  for (const p of nonDoublePairs) {
     if (out.length >= maxCap) break;
     if (!out.includes(p.pair)) out.push(p.pair);
   }
@@ -546,8 +555,8 @@ function computeDedicatedBottomPairs(drawsDescending: LaoLotteryDraw[], lotteryT
     const pairs: { pair: string; s: number }[] = [];
     for (let x = 0; x <= 9; x++) {
       for (let y = 0; y <= 9; y++) {
+        if (x === y) continue; // Exclude doubles (00, 11, ..., 99)
         let s = tScore[x] + uScore[y];
-        if (x === y) s *= 0.72;
         if (recent10Bottom.has(`${x}${y}`)) s *= 0.9;
         pairs.push({ pair: `${x}${y}`, s });
       }
@@ -608,8 +617,8 @@ function computeDedicatedBottomPairs(drawsDescending: LaoLotteryDraw[], lotteryT
   const pairs: { pair: string; s: number }[] = [];
   for (let x = 0; x <= 9; x++) {
     for (let y = 0; y <= 9; y++) {
+      if (x === y) continue; // Exclude doubles (00, 11, ..., 99)
       let s = tScore[x] + uScore[y];
-      if (x === y) s *= 0.72;
       if (recent10Bottom.has(`${x}${y}`)) s *= 0.9;
       pairs.push({ pair: `${x}${y}`, s });
     }
@@ -773,10 +782,28 @@ function runV3CoreEngine(
   const seenSig = new Set<string>();
   const coreSets13: string[] = [];
   for (const cd of cands) {
-    if (coreSets13.length >= 13) break;
-    if (!seenSig.has(cd.sig)) {
+    if (coreSets13.length >= 15) break;
+    if (!seenSig.has(cd.sig) && isDistinctDigits3D(cd.code)) {
       seenSig.add(cd.sig);
       coreSets13.push(cd.code);
+    }
+  }
+  // Fallback using all 10 ranked digits (all distinct) if sum-band yielded fewer than 15 distinct sets
+  if (coreSets13.length < 15) {
+    for (let i = 0; i < rankedDigits.length && coreSets13.length < 15; i++) {
+      for (let j = i + 1; j < rankedDigits.length && coreSets13.length < 15; j++) {
+        for (let k = j + 1; k < rankedDigits.length && coreSets13.length < 15; k++) {
+          const a = rankedDigits[i];
+          const b = rankedDigits[j];
+          const c = rankedDigits[k];
+          const sig = [a, b, c].sort().join('');
+          const code = `${a}${b}${c}`;
+          if (!seenSig.has(sig) && isDistinctDigits3D(code)) {
+            seenSig.add(sig);
+            coreSets13.push(code);
+          }
+        }
+      }
     }
   }
 
@@ -797,26 +824,12 @@ function runV3CoreEngine(
   const kDigit = bestThousandsOrder.find((d) => d !== hDigit) ?? bestThousandsOrder[0];
   const main4D = `${kDigit}${main3D}`;
 
-  const d0 = rankedDigits[0];
   const d1 = rankedDigits[1];
   const d2 = rankedDigits[2];
-  const doubleCandidates = [
-    `${d0}${d1}${d1}`,
-    `${d1}${d0}${d0}`,
-    `${d0}${d0}${d1}`,
-    `${d0}${d2}${d2}`,
-  ];
   const doubleShieldSets: string[] = [];
-  for (const dc of doubleCandidates) {
-    if (doubleShieldSets.length >= 2) break;
-    if (!coreSets13.includes(dc) && !doubleShieldSets.includes(dc)) {
-      doubleShieldSets.push(dc);
-    }
-  }
+  const all15Sets = coreSets13.filter(isDistinctDigits3D).slice(0, 15);
 
-  const all15Sets = [...coreSets13, ...doubleShieldSets].slice(0, 15);
-
-  // Full 100-Pair Matrix for 2 ตัวบน (Positional Score + 2-Top Markov + Cross-Pair + Anti-Repeat) + Dedicated V5.1 Engine for 2 ตัวล่าง
+  // Full Non-Double Pair Matrix for 2 ตัวบน (Positional Score + 2-Top Markov + Cross-Pair + Anti-Repeat) + Dedicated Engine for 2 ตัวล่าง
   const validTop2 = drawsDescending.filter((d) => /^\d{2}$/.test(d.twoDigitsTop));
   const topTTrans = Array.from({ length: 10 }, () => new Array(10).fill(0.4));
   const topUTrans = Array.from({ length: 10 }, () => new Array(10).fill(0.4));
@@ -839,6 +852,7 @@ function runV3CoreEngine(
   const pairTopScores: { pair: string; s: number }[] = [];
   for (let x = 0; x <= 9; x++) {
     for (let y = 0; y <= 9; y++) {
+      if (x === y) continue; // Exclude doubles (00, 11, ..., 99)
       const mTopT = (topTTrans[latestTopT][x] / topTDenom) * 60;
       const mTopU = (topUTrans[latestTopU][y] / topUDenom) * 60;
       const crossBonus = topCross[x][y] * 2;
@@ -851,7 +865,6 @@ function runV3CoreEngine(
             mTopU +
             crossBonus
           : tenScores[x] + unitScores[y] + mTopT + mTopU + crossBonus;
-      if (x === y) sTop *= 0.72;
       if (recent8Top.has(`${x}${y}`)) sTop *= 0.95;
       pairTopScores.push({ pair: `${x}${y}`, s: sTop });
     }
@@ -1921,15 +1934,19 @@ export function computeComprehensiveStats(
   const tier2Silver = all15Sets.slice(3, 7);
   const tier3Shield = all15Sets.slice(7, 15);
 
-  const permutations6 = generateUniquePermutations3D(main3D);
+  const permutations6 = generateUniquePermutations3D(main3D).filter(isDistinctDigits3D);
   while (permutations6.length < 6 && coreSets13[permutations6.length]) {
-    permutations6.push(coreSets13[permutations6.length]);
+    if (isDistinctDigits3D(coreSets13[permutations6.length])) {
+      permutations6.push(coreSets13[permutations6.length]);
+    } else {
+      break;
+    }
   }
 
   const w4Sets: string[] = [main3D];
   for (let i = 0; i < core4.length && w4Sets.length < 4; i++) {
     const sub = core4.filter((_, idx) => idx !== i).join('');
-    if (!w4Sets.includes(sub)) w4Sets.push(sub);
+    if (!w4Sets.includes(sub) && isDistinctDigits3D(sub)) w4Sets.push(sub);
   }
 
   const w5Sets: string[] = [main3D];
@@ -1937,15 +1954,15 @@ export function computeComprehensiveStats(
     for (let j = i + 1; j < core5.length && w5Sets.length < 10; j++) {
       for (let k = j + 1; k < core5.length && w5Sets.length < 10; k++) {
         const s = `${core5[i]}${core5[j]}${core5[k]}`;
-        if (!w5Sets.includes(s)) w5Sets.push(s);
+        if (!w5Sets.includes(s) && isDistinctDigits3D(s)) w5Sets.push(s);
       }
     }
   }
 
-  const derivedTop2 = top2PairsRanked[0] || main3D.slice(-2);
-  const derivedBottom2 = bottom2PairsRanked[0] || `${kDigit}${hDigit}`;
-  const twoTopList = top2PairsRanked.slice(0, 6);
-  const twoBottomList = bottom2PairsRanked.slice(0, 6);
+  const twoTopList = top2PairsRanked.filter(isDistinctDigits2D).slice(0, 6);
+  const twoBottomList = bottom2PairsRanked.filter(isDistinctDigits2D).slice(0, 6);
+  const derivedTop2 = twoTopList[0] || main3D.slice(-2);
+  const derivedBottom2 = twoBottomList[0] || `${kDigit}${hDigit}`;
 
   const animalPrimary = findAnimalForNumber(derivedTop2);
   const animalSecondary = findAnimalForNumber(derivedBottom2);
@@ -2182,7 +2199,7 @@ export function computeComprehensiveStats(
       payoutBaht: 8500,
       netProfitBaht: 8350,
       roiPercentage: 5566,
-      coverageAdvantage: `พอร์ต 15 ชุด V5 (13 ชุดหลักจากแกน ${core7String(rankedDigits)} + 2 เกราะกันเบิ้ล ${doubleShieldSets.join(', ')}) Backtest 35 งวด โต๊ดเข้า ${backtestReport.toad15Rate}% / ตรง ${backtestReport.direct15Rate}%`,
+      coverageAdvantage: `พอร์ต 15 ชุด V6.0 (คัดเฉพาะเลขไม่ซ้ำหลักจากแกน ${core7String(rankedDigits)}) Backtest 35 งวด โต๊ดเข้า ${backtestReport.toad15Rate}% / ตรง ${backtestReport.direct15Rate}%`,
     },
     derivedTwoDigits: {
       top: derivedTop2,

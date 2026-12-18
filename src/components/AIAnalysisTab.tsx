@@ -135,10 +135,8 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
   const main3D = threeConviction.mainPick;
   const digits3D = main3D.split('');
 
-  // 15-Set Master Portfolio (10 Core + 5 Double Shield)
+  // 15-Set Master Portfolio (No Doubles / Distinct Digits Only)
   const portfolio15 = threeConviction.fifteenSetsPortfolio || stats.threeDigitConviction.fifteenSetsPortfolio;
-  const doubleShieldSet = new Set(portfolio15.doubleShieldSets || threeConviction.doubleShieldSets || []);
-  const doubleShieldCount = (portfolio15.doubleShieldSets || threeConviction.doubleShieldSets || []).length;
 
   // Secondary 4-Digit Jackpot (ตัวเสริม)
   const conviction4D = analysis?.fourDigitConviction || stats.fourDigitConviction;
@@ -158,7 +156,7 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
 
   const defaultFbPostText = isCoolDown
     ? coolDownFbPostText
-    : `${cfg.flag} สรุปแนวทาง${cfg.name} ประจำ${upcoming.drawDateThai} ${cfg.flag}\n(Engine V6.0 Dual-Regime + Dedicated Top/Bot + Signal Gate)\n📌 สัญญาณรอบนี้: ${single19.signalActionLabel}\n📊 ฟอร์ม 12 งวดล่าสุด: ${single19.last12HitRatePercent}% | 35 งวด: ${single19.hitRatePercent}% | PLAY Gate: ${single19.gatedHitRatePercent}%\n\n🔥 【 ตัวเดียวเน้นๆ รูด 19 ประตู บน+ล่าง 】:  ⭐ ${highlightMain} ⭐  (ค้าง 4 ตำแหน่ง ${single19.primaryPick.dueGap4Pos} งวด • คะแนน ${single19.primaryPick.score}/100)\n🛡️ ตัวกันรอง: ${highlightSecondary} (ค้าง ${single19.backupPick.dueGap4Pos} งวด)\n\n🎯 เจาะ 2 ตัวบน (V6.0): ${topPairsList.slice(0, 5).join(' - ')}\n🎯 เจาะ 2 ตัวล่าง (V6.0): ${bottomPairsList.slice(0, 4).join(' - ')}\n\n👑 【 ฟันธง 3 ตัวเต็ง เม็ดเดียว 】:  🌟 ${main3D} 🌟\n💎 ชุด 6 กลับ (6 ประตูเต็ง-โต๊ด): ${threeConviction.permutations6.join(' - ')}\n\n🛡️ 【 พอร์ต 15 ชุด V6.0 (${15 - doubleShieldCount} ชุดหลัก + ${doubleShieldCount} กันเบิ้ล) 】:\n🥇 Tier 1 (เม็ดทองเน้นหนัก): ${portfolio15.tier1Gold.join(' - ')}\n🥈 Tier 2 (เม็ดเงินเต็งรอง): ${portfolio15.tier2Silver.join(' - ')}\n🥉 Tier 3 (แกนเสริม + เกราะกันเบิ้ล): ${portfolio15.tier3Shield.join(' - ')}\n\n⭐ ${cfg.fourDigitsLabel} แจ็กพอตเสริม: ${main4D}${
+    : `${cfg.flag} สรุปแนวทาง${cfg.name} ประจำ${upcoming.drawDateThai} ${cfg.flag}\n(Engine V6.0 Dual-Regime + Dedicated Top/Bot + Signal Gate)\n📌 สัญญาณรอบนี้: ${single19.signalActionLabel}\n📊 ฟอร์ม 12 งวดล่าสุด: ${single19.last12HitRatePercent}% | 35 งวด: ${single19.hitRatePercent}% | PLAY Gate: ${single19.gatedHitRatePercent}%\n\n🔥 【 ตัวเดียวเน้นๆ รูด 19 ประตู บน+ล่าง 】:  ⭐ ${highlightMain} ⭐  (ค้าง 4 ตำแหน่ง ${single19.primaryPick.dueGap4Pos} งวด • คะแนน ${single19.primaryPick.score}/100)\n🛡️ ตัวกันรอง: ${highlightSecondary} (ค้าง ${single19.backupPick.dueGap4Pos} งวด)\n\n🎯 เจาะ 2 ตัวบน (V6.0): ${topPairsList.slice(0, 5).join(' - ')}\n🎯 เจาะ 2 ตัวล่าง (V6.0): ${bottomPairsList.slice(0, 4).join(' - ')}\n\n👑 【 ฟันธง 3 ตัวเต็ง เม็ดเดียว 】:  🌟 ${main3D} 🌟\n💎 ชุด 6 กลับ (6 ประตูเต็ง-โต๊ด): ${threeConviction.permutations6.join(' - ')}\n\n🛡️ 【 พอร์ต 15 ชุด V6.0 (คัดเฉพาะเลขไม่ซ้ำหลัก) 】:\n🥇 Tier 1 (เม็ดทองเน้นหนัก): ${portfolio15.tier1Gold.join(' - ')}\n🥈 Tier 2 (เม็ดเงินเต็งรอง): ${portfolio15.tier2Silver.join(' - ')}\n🥉 Tier 3 (แกนเสริม): ${portfolio15.tier3Shield.join(' - ')}\n\n⭐ ${cfg.fourDigitsLabel} แจ็กพอตเสริม: ${main4D}${
         cfg.hasAnimals
           ? `\n\n🐉 นามสัตว์มงคล: ${animalMain.name} (${animalMain.number}) / ${animalBackup.name} (${animalBackup.number})`
           : ''
@@ -1275,13 +1273,11 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
                     <span>ตอบข้อสงสัย: 4 ชุด vs 15 ชุด แบบไหนได้เปรียบกว่า?</span>
                   </div>
                   <h3 className="text-xl sm:text-2xl font-black text-white">
-                    🛡️ พอร์ต 15 ชุด Hybrid V5: {15 - doubleShieldCount} ชุดแกนหลัก + {doubleShieldCount} ชุดเกราะกันเบิ้ล/หาม
+                    🛡️ พอร์ต 15 ชุด V6.0: คัดเฉพาะเลข 3 ตัวไม่ซ้ำหลัก (No Doubles)
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed max-w-3xl">
-                    ทางคณิตศาสตร์ <strong>เลข 3 ตัวจะมีโอกาสออกเบิ้ลหรือหาม (XYY, XXY, XYX เช่น <span className="text-rose-300 font-mono">900</span>) สูงถึง 28% (280 ใน 1,000 ชุด)</strong> ระบบ Hybrid V5 จึงแบ่งพอร์ต 15 ชุดออกเป็น{' '}
-                    <strong>{15 - doubleShieldCount} ชุดเลขไม่ซ้ำหลัก</strong> (จากแกน{' '}
-                    <strong className="text-amber-300 font-mono">{threeConviction.wheeling6Digits.join(' - ')}</strong>) +{' '}
-                    <strong className="text-cyan-300">{doubleShieldCount} ชุดเกราะกันเบิ้ล/หาม</strong> เพื่อปิดจุดบอดเลขซ้ำและเลขเบิ้ล!
+                    ระบบคัดกรองเฉพาะเลข 3 ตัวที่แต่ละหลักไม่ซ้ำกันทั้งหมด 15 ชุด (จากแกน{' '}
+                    <strong className="text-amber-300 font-mono">{threeConviction.wheeling6Digits.join(' - ')}</strong>) โดยตัดเลขเบิ้ล/เลขหามออกทั้งหมด เพื่อโฟกัสเฉพาะชุดที่มีโอกาสออกรางวัลสูงสุด
                   </p>
                 </div>
 
@@ -1301,9 +1297,9 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
                     <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
                       แบบ 4 ชุดเต็ง
                     </span>
-                    <span className="text-lg font-bold text-slate-200 block">ครอบคลุมแกน 4 ตัว (ไม่กันเบิ้ล)</span>
+                    <span className="text-lg font-bold text-slate-200 block">ครอบคลุมแกน 4 ตัว</span>
                     <p className="text-[11px] text-slate-400 mt-1">
-                      เหมาะสำหรับคนงบน้อยมาก แต่มีความเสี่ยงสูงหากมีเลขแทรกหรือออกเลขเบิ้ล (เช่น 900)
+                      เหมาะสำหรับคนงบน้อยมาก แต่ครอบคลุมน้อยกว่าเมื่อมีเลขแทรกจากอันดับรอง
                     </p>
                   </div>
                   <div className="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs font-mono">
@@ -1317,9 +1313,9 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
                     <span className="text-[11px] font-bold text-blue-400 uppercase tracking-wider block mb-1">
                       แบบ 10 ชุด (วิน 5 ตัว)
                     </span>
-                    <span className="text-lg font-bold text-slate-200 block">ครอบคลุมแกน 5 ตัว (ไม่กันเบิ้ล)</span>
+                    <span className="text-lg font-bold text-slate-200 block">ครอบคลุมแกน 5 ตัว</span>
                     <p className="text-[11px] text-slate-400 mt-1">
-                      ปิดช่องโหว่เลขแกนได้ 60 ประตูโต๊ด แต่ยังไม่มีเกราะป้องกันเลขซ้ำ XYY/XXY
+                      ปิดช่องโหว่เลขแกน 5 อันดับแรกได้ 60 ประตูโต๊ดแบบไม่ซ้ำหลัก
                     </p>
                   </div>
                   <div className="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs font-mono">
@@ -1338,14 +1334,14 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
                         สมดุลสูงสุด
                       </span>
                     </div>
-                    <span className="text-lg font-black text-white block">{15 - doubleShieldCount} ชุดแกน + {doubleShieldCount} ชุดกันเบิ้ล</span>
+                    <span className="text-lg font-black text-white block">15 ชุดแกนหลัก (ไม่ซ้ำหลักทุกชุด)</span>
                     <p className="text-[11px] text-amber-100/90 mt-1">
-                      ครอบคลุมทั้งเลขแกน 5 ตัว ({threeConviction.wheeling5Digits.join('-')}) และ {doubleShieldCount} ชุดเกราะกันเบิ้ล ({Array.from(doubleShieldSet).join(', ')})
+                      ครอบคลุมเลขแกน 5–6 ตัว ({threeConviction.wheeling5Digits.join('-')}) คัดเฉพาะเลข 3 ตัวไม่เบิ้ล/ไม่ตอง
                     </p>
                   </div>
                   <div className="mt-3 pt-3 border-t border-amber-500/30 flex items-center justify-between text-xs font-mono">
                     <span className="text-amber-200">ประตูครอบคลุม:</span>
-                    <span className="text-emerald-400 font-black">15 ชุด + เกราะกันเบิ้ล {doubleShieldCount} ชุด</span>
+                    <span className="text-emerald-400 font-black">15 ชุด (No Doubles)</span>
                   </div>
                 </div>
               </div>
@@ -1381,7 +1377,7 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
                     </li>
                     <li>
                       <span className="text-cyan-300 font-bold">สูตรเม็ดทอง 6 กลับ:</span> นำ <strong>3 ชุดแรก (Tier 1 เม็ดทอง: {(portfolio15.tier1Gold || []).join(', ')})</strong> ไปกด{' '}
-                      <strong>"ชุด 6 กลับ"</strong> (และหากชุดกันเบิ้ลใช้ 3 กลับสำหรับ XYY/XXY) ส่วนชุดรองที่เหลือแทงเต็ง-โต๊ดตามงบ
+                      <strong>"ชุด 6 กลับ"</strong> ส่วนชุดรองที่เหลือแทงเต็ง-โต๊ดตามงบ
                     </li>
                   </ul>
                 </div>
@@ -1624,50 +1620,33 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
                       3
                     </span>
                     <h4 className="text-sm sm:text-base font-bold text-cyan-300">
-                      🥉 Tier 3: ชุดแกนหลักเสริม + 🛡️ {doubleShieldCount} ชุดเกราะกันเบิ้ล/หาม (ปิดจุดบอด XYY)
+                      🥉 Tier 3: ชุดแกนหลักเสริม 8 ชุด (คัดเฉพาะเลขไม่เบิ้ล)
                     </h4>
                     <span className="text-[10px] bg-cyan-950 text-cyan-300 border border-cyan-800 px-2 py-0.5 rounded-full font-bold">
                       แนะนำลง 25% ของงบ
                     </span>
                   </div>
 
-                  <span className="text-xs text-slate-400">ป้องกันเหตุการณ์ซ้ำรอยเลขเบิ้ล/หาม (เช่น 900)</span>
+                  <span className="text-xs text-slate-400">เลข 3 ตัวไม่ซ้ำหลักทุกรายการ</span>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
-                  {portfolio15.tier3Shield.map((set, idx) => {
-                    const isDouble = doubleShieldSet.has(set) || /(\d).*\1/.test(set);
-                    return (
-                      <div
-                        key={set}
-                        className={`rounded-xl p-2.5 text-center transition-all cursor-pointer group border ${
-                          isDouble
-                            ? 'bg-emerald-950/40 border-emerald-500/50 hover:border-emerald-300'
-                            : 'bg-slate-900/60 border-slate-800 hover:border-cyan-400'
-                        }`}
-                        onClick={() => {
-                          navigator.clipboard.writeText(set);
-                        }}
-                      >
-                        <span
-                          className={`text-[9px] block mb-0.5 font-bold ${
-                            isDouble ? 'text-emerald-300' : 'text-slate-500'
-                          }`}
-                        >
-                          {isDouble ? '🛡️ กันเบิ้ล' : `แกนเสริม ${idx + 1}`}
-                        </span>
-                        <span
-                          className={`text-lg font-bold font-mono-tabular transition-colors ${
-                            isDouble
-                              ? 'text-emerald-200 group-hover:text-white'
-                              : 'text-slate-300 group-hover:text-cyan-300'
-                          }`}
-                        >
-                          {set}
-                        </span>
-                      </div>
-                    );
-                  })}
+                  {portfolio15.tier3Shield.map((set, idx) => (
+                    <div
+                      key={set}
+                      className="rounded-xl p-2.5 text-center transition-all cursor-pointer group border bg-slate-900/60 border-slate-800 hover:border-cyan-400"
+                      onClick={() => {
+                        navigator.clipboard.writeText(set);
+                      }}
+                    >
+                      <span className="text-[9px] block mb-0.5 font-bold text-slate-500">
+                        แกนเสริม {idx + 1}
+                      </span>
+                      <span className="text-lg font-bold font-mono-tabular transition-colors text-slate-300 group-hover:text-cyan-300">
+                        {set}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>

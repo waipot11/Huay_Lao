@@ -216,88 +216,39 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
   const single19 = stats.singleDigit19Door;
   const isCoolDown = single19?.signalAction === 'COOL_DOWN';
   const circuitBreaker = single19?.circuitBreaker;
-  const portfolio15 = conv3D.fifteenSetsPortfolio;
   const main3D = conv3D.mainPick;
-  const main4D = conv3D.fourDigitJackpot;
   const highlightMain = single19?.primaryPick?.digit ?? String(stats.recommendedRunDigits?.[0] ?? main3D[0] ?? '0');
   const highlightSecondary = single19?.backupPick?.digit ?? String(stats.recommendedRunDigits?.[1] ?? main3D[1] ?? '0');
   const signalGateLine = single19?.signalActionLabel || '⏳ เฝ้าระวัง';
-  const last12Rate = single19?.last12HitRatePercent ?? 0;
-  const dual12Rate = single19?.last12DualRatePercent ?? 0;
-  const gatedPlayRate = single19?.gatedHitRatePercent ?? 0;
   const topPairs = (conv3D.derivedTwoDigits?.topList || [conv3D.derivedTwoDigits.top]).slice(0, 5).join(' - ');
   const bottomPairs = (conv3D.derivedTwoDigits?.bottomList || [conv3D.derivedTwoDigits.bottom]).slice(0, 4).join(' - ');
-  const animalMain = `${conv3D.animalLink.name} (${conv3D.animalLink.number})`;
-  const animalBackup = `${conv3D.animalBackup?.name || conv3D.animalLink.name} (${conv3D.animalBackup?.number || conv3D.animalLink.number})`;
-  const doubleShieldList = portfolio15.doubleShieldSets || conv3D.doubleShieldSets || [];
-
-  const isPreDrawLottery = (cfg.alertDaysBefore || 0) >= 1;
   const targetNotificationTime =
     lotteryType === 'lao'
       ? `${customAlertTime || '18:30'} น.`
       : lotteryType === 'hanoi' || lotteryType === 'malay'
       ? `${earlyAlertTime || '16:30'} น.`
       : `${preDrawAlertTime || cfg.defaultAlertTime} น. (ก่อนหวยออก 1 วัน)`;
-  const drawWhenPreviewLabel =
-    upcoming.daysUntilDraw === 0
-      ? 'ออกวันนี้'
-      : upcoming.daysUntilDraw === 1
-      ? 'ออกพรุ่งนี้'
-      : isPreDrawLottery
-      ? 'เตือนล่วงหน้า 1 วัน'
-      : 'งวดถัดไป';
-  const closeHint =
-    lotteryType === 'lao'
-      ? '20:00 น.'
-      : lotteryType === 'baac'
-      ? '10:15 น.'
-      : lotteryType === 'gsb'
-      ? '10:15 น.'
-      : lotteryType === 'thai'
-      ? '15:00 น.'
-      : '18:00 น.';
-  const animalPreviewLine = cfg.hasAnimals
-    ? `\n🐉 <b>นามสัตว์มงคล:</b> ${animalMain} / ${animalBackup}`
-    : '';
+  const direct3D5List = Array.from(new Set([main3D, ...(conv3D.supportingPicks || [])])).slice(0, 5);
+  const direct3D5Str = direct3D5List.join(' - ');
   const cronTriggerUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/api/telegram/cron-trigger` : '/api/telegram/cron-trigger';
 
   const telegramHtmlPreviewMessage = isCoolDown
-    ? `${cfg.flag}<b>【 แจ้งเตือนสมาชิกกลุ่ม! ${cfg.name}${drawWhenPreviewLabel} 】</b>${cfg.flag}
-⏰ เวลาแจ้งเตือน ${targetNotificationTime} (หวยออกเวลา ${cfg.drawTimeLabel})
-📅 งวดประจำ${upcoming.drawDateThai}
-🚦 <b>Signal Gate (Circuit Breaker):</b> ${signalGateLine}
-📊 <i>ฟอร์ม 12 งวดล่าสุด: ${last12Rate}% • 35 งวด: ${single19?.hitRatePercent ?? 0}% • รอบ PLAY: ${gatedPlayRate}%</i>
+    ? `${cfg.flag} <b>${cfg.name}</b>
+📅 ${upcoming.drawDateThai} • เวลาออกผล ${cfg.drawTimeLabel}
+🚦 <b>สถานะรอบนี้:</b> ${signalGateLine}
 
-⏸️ <b>โหมดพักดูเชิงอัตโนมัติ (ซ่อนตัวเลขแนะนำชั่วคราว):</b>
-ตรวจสอบประวัติเฉพาะรอบที่สั่ง <b>PLAY</b> พบว่าหลุดติดต่อกันครบ <b>${circuitBreaker?.consecutivePlayMisses ?? 2} รอบ</b> ระบบจึงระงับการแนะนำตัวเลขชั่วคราวเพื่อถนอมเงินต้น
+⏸️ <b>ซ่อนตัวเลขแนะนำชั่วคราว</b>
+สถานะ PLAY หลุดติดต่อกันครบ ${circuitBreaker?.consecutivePlayMisses ?? 2} รอบ ระบบจะจำลองผลจนกว่ารอบ PLAY กลับมาเข้าเป้าอย่างน้อย 1 รอบ จึงจะปลดล็อกตามปกติ`
+    : `${cfg.flag} <b>${cfg.name}</b>
+📅 ${upcoming.drawDateThai} • เวลาออกผล ${cfg.drawTimeLabel}
+🚦 <b>สถานะรอบนี้:</b> ${signalGateLine}
 
-🔄 <b>เงื่อนไขปลดล็อก:</b> ระบบกำลังจำลองผลเบื้องหลังต่อเนื่อง จนกว่ารอบ <b>PLAY</b> จะกลับมาเข้าเป้าอย่างน้อย <b>1 รอบ</b> จึงจะปลดล็อกกลับมาแสดงตัวเลขและสถานะ PLAY ตามปกติครับ 🙏✨`
-    : `${cfg.flag}<b>【 แจ้งเตือนสมาชิกกลุ่ม! ${cfg.name}${drawWhenPreviewLabel} 】</b>${cfg.flag}
-⏰ เวลาแจ้งเตือน ${targetNotificationTime} (หวยออกเวลา ${cfg.drawTimeLabel})
-📅 งวดประจำ${upcoming.drawDateThai}
-🚦 <b>Signal Gate (Engine V6.0):</b> ${signalGateLine}
-📊 <i>ฟอร์ม 12 งวดล่าสุด: ${last12Rate}% (คุม 2 ตัว ${dual12Rate}%) • 35 งวด: ${single19?.hitRatePercent ?? 0}% • รอบ PLAY: ${gatedPlayRate}%</i>
-
-🔥 <b>รูด 1 ตัว 19 ประตู บน+ล่าง (ตัวเดียวเน้นๆ):</b> 🌟 <code>${highlightMain}</code> 🌟 (ค้าง ${single19?.primaryPick?.dueGap4Pos ?? '-'} งวด • คะแนน ${single19?.primaryPick?.score ?? '-'})
-🛡️ <b>ตัวกันรอง (คุม 2 ตัว):</b> <code>${highlightSecondary}</code> (ค้าง ${single19?.backupPick?.dueGap4Pos ?? '-'} งวด)
-
-🎯 <b>2 ตัวบน (5 ชุดคัดพิเศษ):</b> <code>${topPairs}</code>
-🎯 <b>2 ตัวล่าง (เอนจินล่าง V6.0):</b> <code>${bottomPairs}</code>
-
-👑 <b>ฟันธง 3 ตัวเต็ง เม็ดเดียว:</b> <code>${main3D}</code>
-💎 <b>ชุด 6 กลับ (เต็ง-โต๊ด):</b> <code>${conv3D.permutations6.join(' - ')}</code>
-
-🛡️ <b>พอร์ต 15 ชุด V6.0 (${15 - doubleShieldList.length} ชุดหลัก + ${doubleShieldList.length} เกราะกันเบิ้ล):</b>
-🥇 <b>Tier 1 (เม็ดทอง):</b> <code>${portfolio15.tier1Gold.join(' - ')}</code>
-🥈 <b>Tier 2 (เม็ดเงิน):</b> <code>${portfolio15.tier2Silver.join(' - ')}</code>
-🥉 <b>Tier 3 (หลักเสริม + กันเบิ้ล):</b> <code>${portfolio15.tier3Shield.join(' - ')}</code>${
-        doubleShieldList.length > 0 ? `\n🛡️ <b>เกราะกันเบิ้ล:</b> <code>${doubleShieldList.join(' - ')}</code>` : ''
-      }
-
-⭐ <b>${cfg.fourDigitsLabel} แจ็กพอตเสริม:</b> <code>${main4D}</code>${animalPreviewLine}
-
-⚠️ <i>ระบบปิดรับแทงประมาณ ${closeHint} ขอให้สมาชิกทุกท่านเฮงๆ ปังๆ ครับ!</i> 💰✨`;
+🔥 <b>เลขรูดหลัก:</b> <code>${highlightMain}</code>
+🛡️ <b>เลขรูดรอง:</b> <code>${highlightSecondary}</code>
+🎯 <b>เจาะ 2 ตัวบน:</b> <code>${topPairs}</code>
+🎯 <b>เจาะ 2 ตัวล่าง:</b> <code>${bottomPairs}</code>
+👑 <b>เจาะ 3 ตัวตรง 5 ชุด:</b> <code>${direct3D5Str}</code>`;
 
   const telegramPlainMessage = telegramHtmlPreviewMessage.replace(/<[^>]+>/g, '');
 
@@ -1185,12 +1136,12 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
                 ) : (
                   <>
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-400">3 ตัวเต็งเม็ดเดียว:</span>
-                      <span className="text-lg font-black text-amber-400 font-mono tracking-wider">{main3D}</span>
+                      <span className="text-slate-400">เลขรูดหลัก / รูดรอง:</span>
+                      <span className="text-sm font-black text-emerald-400 font-mono">{highlightMain} / {highlightSecondary}</span>
                     </div>
-                    <div className="flex items-center justify-between text-xs mt-1">
-                      <span className="text-slate-400">พอร์ต V3 ({15 - doubleShieldList.length}+{doubleShieldList.length}):</span>
-                      <span className="text-xs font-bold text-sky-400">{15 - doubleShieldList.length} ชุดหลัก + {doubleShieldList.length} กันเบิ้ล</span>
+                    <div className="flex items-center justify-between text-xs mt-1.5">
+                      <span className="text-slate-400">เจาะ 3 ตัวตรง 5 ชุด:</span>
+                      <span className="text-xs font-bold text-amber-300 font-mono">{direct3D5Str}</span>
                     </div>
                   </>
                 )}
@@ -1255,43 +1206,36 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
               <div className="p-4 space-y-2">
                 <div className="bg-[#182533] border border-slate-700/60 text-slate-100 rounded-2xl rounded-bl-sm p-3.5 shadow-md text-xs leading-relaxed whitespace-pre-wrap">
                   <div className="font-bold text-sky-300 border-b border-slate-700 pb-1.5 mb-2">
-                    {cfg.flag}【 แจ้งเตือนสมาชิกกลุ่ม! {cfg.name}{drawWhenPreviewLabel} 】{cfg.flag}
+                    {cfg.flag} {cfg.name}
                   </div>
-                  <div className="text-[11px] text-slate-300 mb-2">
-                    ⏰ เวลาแจ้งเตือน {targetNotificationTime} | งวดประจำ{upcoming.drawDateThai}
+                  <div className="text-[11px] text-slate-300 mb-1.5">
+                    📅 {upcoming.drawDateThai} • เวลาออกผล {cfg.drawTimeLabel}
+                  </div>
+                  <div className="text-[11px] font-semibold text-emerald-300 mb-2">
+                    🚦 สถานะรอบนี้: {signalGateLine}
                   </div>
                   {isCoolDown ? (
                     <div className="bg-orange-500/15 border border-orange-500/50 rounded-xl p-3 my-2 space-y-1.5">
-                      <div className="text-xs font-bold text-orange-300">🚦 {signalGateLine}</div>
+                      <div className="text-xs font-bold text-orange-300">⏸️ ซ่อนตัวเลขแนะนำชั่วคราว</div>
                       <div className="text-[11px] text-slate-200 leading-relaxed">
-                        ⏸️ ระบบ Circuit Breaker ซ่อนตัวเลขแนะนำชั่วคราว เนื่องจากสถานะ PLAY ล่าสุดหลุดติดกัน {circuitBreaker?.consecutivePlayMisses ?? 2} รอบ
-                      </div>
-                      <div className="text-[10px] text-amber-200">
-                        🔄 จะปลดล็อกกลับมาแสดงเลขและสถานะ PLAY เมื่อรอบ PLAY จำลองเข้าเป้าอย่างน้อย 1 รอบ
+                        สถานะ PLAY หลุดติดต่อกันครบ {circuitBreaker?.consecutivePlayMisses ?? 2} รอบ ระบบจะจำลองผลจนกว่ารอบ PLAY กลับมาเข้าเป้าอย่างน้อย 1 รอบ จึงจะปลดล็อกตามปกติ
                       </div>
                     </div>
                   ) : (
-                    <>
-                      <div className="bg-amber-500/15 border border-amber-500/40 rounded-xl p-2.5 my-2">
-                        <div className="text-[11px] font-bold text-amber-300">👑 ฟันธง 3 ตัวเต็ง เม็ดเดียว:</div>
-                        <div className="text-xl font-black text-amber-400 tracking-wider font-mono">🌟 {main3D} 🌟</div>
-                        <div className="text-[10px] text-slate-300 mt-0.5">
-                          💎 6 กลับ: {conv3D.permutations6.join(' - ')}
-                        </div>
+                    <div className="space-y-2 text-[11px] text-slate-200">
+                      <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-2.5 space-y-1">
+                        <div>🔥 <span className="text-slate-300">เลขรูดหลัก:</span> <strong className="text-emerald-300 font-mono text-sm">{highlightMain}</strong></div>
+                        <div>🛡️ <span className="text-slate-300">เลขรูดรอง:</span> <strong className="text-sky-300 font-mono text-sm">{highlightSecondary}</strong></div>
                       </div>
-                      <div className="bg-sky-500/10 border border-sky-500/30 rounded-xl p-2.5 my-2 text-[10px] text-slate-200 space-y-0.5">
-                        <div className="font-bold text-sky-300">🛡️ พอร์ต 15 ชุด V3 ({15 - doubleShieldList.length} ชุดหลัก + {doubleShieldList.length} กันเบิ้ล):</div>
-                        <div>🥇 Tier 1: {portfolio15.tier1Gold.join(' - ')}</div>
-                        <div>🥈 Tier 2: {portfolio15.tier2Silver.join(' - ')}</div>
-                        <div>🥉 Tier 3: {portfolio15.tier3Shield.join(' - ')}</div>
+                      <div className="bg-slate-900/70 border border-slate-700/60 rounded-xl p-2.5 space-y-1">
+                        <div>🎯 <span className="text-slate-300">เจาะ 2 ตัวบน:</span> <strong className="text-white font-mono">{topPairs}</strong></div>
+                        <div>🎯 <span className="text-slate-300">เจาะ 2 ตัวล่าง:</span> <strong className="text-white font-mono">{bottomPairs}</strong></div>
                       </div>
-                      <div className="text-[11px] text-slate-300 space-y-0.5">
-                        <div>⭐ {cfg.fourDigitsLabel}: <strong className="text-white font-mono">{main4D}</strong></div>
-                        <div>⭐ เด่น {highlightMain} รอง {highlightSecondary} | วิ่ง/รูด: {highlightMain} - {highlightSecondary}</div>
-                        <div>🎯 2 ตัวบน: {topPairs} | 2 ตัวล่าง: {bottomPairs}</div>
-                        {cfg.hasAnimals && <div>🐉 นามสัตว์: {animalMain} / {animalBackup}</div>}
+                      <div className="bg-amber-500/15 border border-amber-500/40 rounded-xl p-2.5">
+                        <div className="text-[11px] font-bold text-amber-300 mb-0.5">👑 เจาะ 3 ตัวตรง 5 ชุด:</div>
+                        <div className="text-sm font-black text-amber-400 tracking-wide font-mono">{direct3D5Str}</div>
                       </div>
-                    </>
+                    </div>
                   )}
                 </div>
               </div>
