@@ -32,6 +32,7 @@ __export(app_exports, {
   app: () => app,
   fbConfig: () => fbConfig,
   isVercelRuntime: () => isVercelRuntime,
+  markStartupLiveSyncCompleted: () => markStartupLiveSyncCompleted,
   runFacebookAutoPostCheck: () => runFacebookAutoPostCheck,
   runPostDrawLiveSyncCheck: () => runPostDrawLiveSyncCheck,
   runTelegramAutoScheduler: () => runTelegramAutoScheduler,
@@ -91,6 +92,118 @@ var LAO_ANIMALS = {
   "40": { name: "\u0E19\u0E01\u0E2D\u0E34\u0E19\u0E17\u0E23\u0E35", lao: "\u0E99\u0EBB\u0E81\u0EAD\u0EB4\u0E99\u0E8A\u0EB5", numbers: ["40", "80"] }
 };
 var HISTORICAL_DRAWS = [
+  {
+    id: "lao-2026-12-11",
+    drawDate: "2026-12-11",
+    drawDateThai: "\u0E28\u0E38\u0E01\u0E23\u0E4C 11 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+    dayOfWeek: "Friday",
+    dayOfWeekThai: "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+    sixDigits: "772909",
+    fourDigits: "2909",
+    threeDigitsTop: "909",
+    twoDigitsTop: "09",
+    twoDigitsBottom: "29",
+    animalName: "\u0E04\u0E27\u0E32\u0E22",
+    animalNumber: "09"
+  },
+  {
+    id: "lao-2026-12-10",
+    drawDate: "2026-12-10",
+    drawDateThai: "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 10 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+    dayOfWeek: "Thursday",
+    dayOfWeekThai: "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+    sixDigits: "153838",
+    fourDigits: "3838",
+    threeDigitsTop: "838",
+    twoDigitsTop: "38",
+    twoDigitsBottom: "38",
+    animalName: "\u0E15\u0E31\u0E27\u0E40\u0E21\u0E48\u0E19",
+    animalNumber: "38"
+  },
+  {
+    id: "lao-2026-12-09",
+    drawDate: "2026-12-09",
+    drawDateThai: "\u0E1E\u0E38\u0E18 9 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+    dayOfWeek: "Wednesday",
+    dayOfWeekThai: "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+    sixDigits: "299223",
+    fourDigits: "9223",
+    threeDigitsTop: "223",
+    twoDigitsTop: "23",
+    twoDigitsBottom: "92",
+    animalName: "\u0E25\u0E34\u0E07",
+    animalNumber: "23"
+  },
+  {
+    id: "lao-2026-12-08",
+    drawDate: "2026-12-08",
+    drawDateThai: "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 8 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+    dayOfWeek: "Tuesday",
+    dayOfWeekThai: "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+    sixDigits: "083215",
+    fourDigits: "3215",
+    threeDigitsTop: "215",
+    twoDigitsTop: "15",
+    twoDigitsBottom: "32",
+    animalName: "\u0E2B\u0E19\u0E39",
+    animalNumber: "15"
+  },
+  {
+    id: "lao-2026-12-07",
+    drawDate: "2026-12-07",
+    drawDateThai: "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 7 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+    dayOfWeek: "Monday",
+    dayOfWeekThai: "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+    sixDigits: "775683",
+    fourDigits: "5683",
+    threeDigitsTop: "683",
+    twoDigitsTop: "83",
+    twoDigitsBottom: "56",
+    animalName: "\u0E2B\u0E48\u0E32\u0E19",
+    animalNumber: "83"
+  },
+  {
+    id: "lao-2026-12-04",
+    drawDate: "2026-12-04",
+    drawDateThai: "\u0E28\u0E38\u0E01\u0E23\u0E4C 4 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+    dayOfWeek: "Friday",
+    dayOfWeekThai: "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+    sixDigits: "780354",
+    fourDigits: "0354",
+    threeDigitsTop: "354",
+    twoDigitsTop: "54",
+    twoDigitsBottom: "03",
+    animalName: "\u0E41\u0E21\u0E27\u0E1B\u0E48\u0E32",
+    animalNumber: "54"
+  },
+  {
+    id: "lao-2026-12-03",
+    drawDate: "2026-12-03",
+    drawDateThai: "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 3 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+    dayOfWeek: "Thursday",
+    dayOfWeekThai: "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+    sixDigits: "712972",
+    fourDigits: "2972",
+    threeDigitsTop: "972",
+    twoDigitsTop: "72",
+    twoDigitsBottom: "29",
+    animalName: "\u0E07\u0E39\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E21",
+    animalNumber: "72"
+  },
+  {
+    id: "lao-2026-12-01",
+    drawDate: "2026-12-01",
+    drawDateThai: "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+    dayOfWeek: "Tuesday",
+    dayOfWeekThai: "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+    sixDigits: "421737",
+    fourDigits: "1737",
+    threeDigitsTop: "737",
+    twoDigitsTop: "37",
+    twoDigitsBottom: "17",
+    animalName: "\u0E1B\u0E25\u0E32\u0E0B\u0E34\u0E27",
+    animalNumber: "37"
+  },
   {
     id: "lao-2026-11-30",
     drawDate: "2026-11-30",
@@ -1028,6 +1141,19 @@ var DAY_META = {
   6: { en: "Saturday", th: "\u0E27\u0E31\u0E19\u0E40\u0E2A\u0E32\u0E23\u0E4C", shortTh: "\u0E40\u0E2A\u0E32\u0E23\u0E4C" }
 };
 var HANOI_TUPLES = [
+  ["2026-12-13", "56008", "86"],
+  ["2026-12-12", "86211", "95"],
+  ["2026-12-11", "15871", "68"],
+  ["2026-12-10", "79951", "05"],
+  ["2026-12-09", "42177", "76"],
+  ["2026-12-08", "72985", "08"],
+  ["2026-12-07", "43923", "31"],
+  ["2026-12-06", "28649", "53"],
+  ["2026-12-05", "90016", "98"],
+  ["2026-12-04", "33320", "88"],
+  ["2026-12-03", "10768", "07"],
+  ["2026-12-02", "87304", "29"],
+  ["2026-12-01", "35839", "61"],
   ["2026-11-30", "41369", "01"],
   ["2026-11-29", "62612", "49"],
   ["2026-11-28", "24191", "33"],
@@ -1171,6 +1297,12 @@ var DAY_META2 = {
   6: { en: "Saturday", th: "\u0E27\u0E31\u0E19\u0E40\u0E2A\u0E32\u0E23\u0E4C", shortTh: "\u0E40\u0E2A\u0E32\u0E23\u0E4C" }
 };
 var MALAY_TUPLES = [
+  ["2026-12-13", "4508", "68"],
+  ["2026-12-12", "1345", "85"],
+  ["2026-12-09", "3400", "90"],
+  ["2026-12-06", "3663", "14"],
+  ["2026-12-05", "9489", "38"],
+  ["2026-12-02", "2246", "73"],
   ["2026-11-29", "5856", "72"],
   ["2026-11-28", "4113", "09"],
   ["2026-11-25", "8621", "62"],
@@ -1271,6 +1403,7 @@ var DAY_META3 = {
   6: { en: "Saturday", th: "\u0E27\u0E31\u0E19\u0E40\u0E2A\u0E32\u0E23\u0E4C", shortTh: "\u0E40\u0E2A\u0E32\u0E23\u0E4C" }
 };
 var THAI_TUPLES = [
+  ["2026-12-01", "272375", "83"],
   ["2026-11-16", "645654", "06"],
   ["2026-11-01", "423224", "85"],
   ["2026-10-16", "011781", "48"],
@@ -1435,6 +1568,7 @@ var DAY_META5 = {
   6: { en: "Saturday", th: "\u0E27\u0E31\u0E19\u0E40\u0E2A\u0E32\u0E23\u0E4C", shortTh: "\u0E40\u0E2A\u0E32\u0E23\u0E4C" }
 };
 var GSB_TUPLES = [
+  ["2026-12-01", "6476250", "9988165"],
   ["2026-11-16", "8980716", "0126907"],
   ["2026-11-01", "2280071", "6771992"],
   ["2026-10-16", "2093952", "7625991"],
@@ -1570,7 +1704,8 @@ var LOTTERY_CONFIGS = {
     drawMinute: 30,
     drawTimeLabel: "15:30 \u0E19.",
     cutoffTotalMin: 15 * 60 + 35,
-    defaultAlertTime: "13:30",
+    defaultAlertTime: "18:00",
+    alertDaysBefore: 1,
     defaultDaysAheadPost: 5,
     fullDigitsLabel: "\u0E23\u0E32\u0E07\u0E27\u0E31\u0E25\u0E17\u0E35\u0E48 1 (6 \u0E15\u0E31\u0E27)",
     fullDigitsLength: 6,
@@ -1592,7 +1727,8 @@ var LOTTERY_CONFIGS = {
     drawMinute: 30,
     drawTimeLabel: "10:30 \u0E19.",
     cutoffTotalMin: 10 * 60 + 35,
-    defaultAlertTime: "09:00",
+    defaultAlertTime: "18:00",
+    alertDaysBefore: 1,
     defaultDaysAheadPost: 3,
     fullDigitsLabel: "\u0E23\u0E32\u0E07\u0E27\u0E31\u0E25\u0E17\u0E35\u0E48 1 (\u0E17\u0E49\u0E32\u0E22 6 \u0E15\u0E31\u0E27)",
     fullDigitsLength: 6,
@@ -1604,17 +1740,18 @@ var LOTTERY_CONFIGS = {
   },
   gsb: {
     id: "gsb",
-    name: "\u0E2B\u0E27\u0E22\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19 (\u0E2A\u0E25\u0E32\u0E01\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19)",
+    name: "\u0E2A\u0E25\u0E32\u0E01\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19\u0E1E\u0E34\u0E40\u0E28\u0E29 (\u0E2B\u0E27\u0E22\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19)",
     shortName: "\u0E2B\u0E27\u0E22\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19",
     flag: "\u{1F3E6}",
     drawDays: [0, 1, 2, 3, 4, 5, 6],
     drawDatesOfMonth: [1, 16],
-    drawScheduleLabel: "\u0E17\u0E38\u0E01\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48 1 \u0E41\u0E25\u0E30 16 \u0E02\u0E2D\u0E07\u0E40\u0E14\u0E37\u0E2D\u0E19",
-    drawHour: 14,
-    drawMinute: 0,
-    drawTimeLabel: "14:00 \u0E19.",
-    cutoffTotalMin: 14 * 60 + 5,
-    defaultAlertTime: "11:30",
+    drawScheduleLabel: "10:30 \u0E19. (\u0E1B\u0E23\u0E30\u0E01\u0E32\u0E28\u0E1C\u0E25\u0E04\u0E23\u0E1A 11:10 \u0E19.) \u0E17\u0E38\u0E01\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48 1 \u0E41\u0E25\u0E30 16 \u0E02\u0E2D\u0E07\u0E40\u0E14\u0E37\u0E2D\u0E19",
+    drawHour: 10,
+    drawMinute: 30,
+    drawTimeLabel: "10:30 \u0E19.",
+    cutoffTotalMin: 10 * 60 + 35,
+    defaultAlertTime: "18:00",
+    alertDaysBefore: 1,
     defaultDaysAheadPost: 3,
     fullDigitsLabel: "\u0E2D\u0E31\u0E19\u0E14\u0E31\u0E1A 1 (\u0E17\u0E49\u0E32\u0E22 6 \u0E15\u0E31\u0E27)",
     fullDigitsLength: 6,
@@ -1622,7 +1759,7 @@ var LOTTERY_CONFIGS = {
     hasAnimals: false,
     accentColor: "pink",
     pageDefaultName: "\u0E40\u0E1E\u0E08\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19 AI \u0E21\u0E2B\u0E32\u0E40\u0E2E\u0E07",
-    hashtags: "#\u0E2B\u0E27\u0E22\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19 #\u0E2A\u0E25\u0E32\u0E01\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19 #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19 #\u0E23\u0E39\u0E1419\u0E1B\u0E23\u0E30\u0E15\u0E39 #2\u0E15\u0E31\u0E27\u0E1A\u0E19 #2\u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19"
+    hashtags: "#\u0E2B\u0E27\u0E22\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19 #\u0E2A\u0E25\u0E32\u0E01\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19\u0E1E\u0E34\u0E40\u0E28\u0E29 #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19 #\u0E23\u0E39\u0E1419\u0E1B\u0E23\u0E30\u0E15\u0E39 #2\u0E15\u0E31\u0E27\u0E1A\u0E19 #2\u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19"
   }
 };
 var ALL_LOTTERY_TYPES = ["lao", "hanoi", "malay", "thai", "baac", "gsb"];
@@ -1631,6 +1768,14 @@ function isLotteryDrawOnDate(cfg, bangkokUtcDate) {
     return cfg.drawDatesOfMonth.includes(bangkokUtcDate.getUTCDate());
   }
   return cfg.drawDays.includes(bangkokUtcDate.getUTCDay());
+}
+function isLotteryAlertOnDate(cfg, bangkokUtcDate) {
+  const offsetDays = cfg.alertDaysBefore || 0;
+  if (offsetDays <= 0) {
+    return isLotteryDrawOnDate(cfg, bangkokUtcDate);
+  }
+  const targetDrawDate = new Date(bangkokUtcDate.getTime() + offsetDays * 24 * 60 * 60 * 1e3);
+  return isLotteryDrawOnDate(cfg, targetDrawDate);
 }
 
 // src/utils/lotteryStats.ts
@@ -1743,6 +1888,34 @@ function positionalGapCurve(g) {
   if (g <= 14) return 32;
   return 16;
 }
+function positionalGapCurveSmooth(g) {
+  if (g === 0) return 6;
+  if (g <= 2) return 14;
+  if (g <= 5) return 26;
+  if (g <= 8) return 36;
+  if (g <= 11) return 42;
+  return 32;
+}
+function diversifyTwoDigitPairs(pairs, maxCap = 8, maxSameDigit = 2) {
+  const out = [];
+  const tCnt = new Array(10).fill(0);
+  const uCnt = new Array(10).fill(0);
+  for (const p of pairs) {
+    if (out.length >= maxCap) break;
+    const t = parseInt(p.pair[0], 10);
+    const u = parseInt(p.pair[1], 10);
+    if (tCnt[t] < maxSameDigit && uCnt[u] < maxSameDigit) {
+      out.push(p.pair);
+      tCnt[t]++;
+      uCnt[u]++;
+    }
+  }
+  for (const p of pairs) {
+    if (out.length >= maxCap) break;
+    if (!out.includes(p.pair)) out.push(p.pair);
+  }
+  return out;
+}
 function threeDigitGapCurve(g) {
   if (g === 0) return 6;
   if (g === 1) return 18;
@@ -1754,11 +1927,64 @@ function threeDigitGapCurve(g) {
   if (g === 7) return 18;
   return 12;
 }
-function computeDedicatedBottomPairs(drawsDescending) {
+function computeDedicatedBottomPairs(drawsDescending, lotteryType = "lao") {
   const valid = drawsDescending.filter((d) => /^\d{2}$/.test(d.twoDigitsBottom));
   const n = valid.length;
   if (n === 0) {
     return ["18", "39", "57", "94", "01", "26", "47", "82"];
+  }
+  if (lotteryType === "hanoi") {
+    const all4Cnt20 = new Array(10).fill(0);
+    const tCnt35 = new Array(10).fill(0);
+    const uCnt35 = new Array(10).fill(0);
+    const tTrans2 = Array.from({ length: 10 }, () => new Array(10).fill(0.5));
+    const uTrans2 = Array.from({ length: 10 }, () => new Array(10).fill(0.5));
+    valid.forEach((d, age) => {
+      const t = parseInt(d.twoDigitsBottom[0], 10);
+      const u = parseInt(d.twoDigitsBottom[1], 10);
+      if (age < 20) {
+        const top2 = /^\d{2}$/.test(d.twoDigitsTop) ? d.twoDigitsTop : (d.threeDigitsTop || "").slice(-2);
+        for (const ch of `${top2}${d.twoDigitsBottom}`) {
+          const dg = parseInt(ch, 10);
+          if (!Number.isNaN(dg)) all4Cnt20[dg]++;
+        }
+      }
+      if (age < 35) {
+        tCnt35[t]++;
+        uCnt35[u]++;
+      }
+      if (age < 50 && age + 1 < n) {
+        const pt = parseInt(valid[age + 1].twoDigitsBottom[0], 10);
+        const pu = parseInt(valid[age + 1].twoDigitsBottom[1], 10);
+        tTrans2[pt][t] += 1;
+        uTrans2[pu][u] += 1;
+      }
+    });
+    const latestT2 = parseInt(valid[0].twoDigitsBottom[0], 10);
+    const latestU2 = parseInt(valid[0].twoDigitsBottom[1], 10);
+    const tDenom2 = Math.max(1, tTrans2[latestT2].reduce((a, b) => a + b, 0));
+    const uDenom2 = Math.max(1, uTrans2[latestU2].reduce((a, b) => a + b, 0));
+    const prevTopSet = new Set(
+      (valid[0].twoDigitsTop || "").split("").map((ch) => parseInt(ch, 10)).filter((x) => !Number.isNaN(x))
+    );
+    const recent10Bottom2 = new Set(valid.slice(0, 10).map((d) => d.twoDigitsBottom));
+    const tScore2 = new Array(10).fill(0);
+    const uScore2 = new Array(10).fill(0);
+    for (let d = 0; d <= 9; d++) {
+      tScore2[d] = all4Cnt20[d] * 1.8 + tTrans2[latestT2][d] / tDenom2 * 90 + tCnt35[d] * 1.5 + (prevTopSet.has(d) ? 4 : 0);
+      uScore2[d] = all4Cnt20[d] * 1.8 + uTrans2[latestU2][d] / uDenom2 * 90 + uCnt35[d] * 1.5 + (prevTopSet.has(d) ? 4 : 0);
+    }
+    const pairs2 = [];
+    for (let x = 0; x <= 9; x++) {
+      for (let y = 0; y <= 9; y++) {
+        let s = tScore2[x] + uScore2[y];
+        if (x === y) s *= 0.72;
+        if (recent10Bottom2.has(`${x}${y}`)) s *= 0.9;
+        pairs2.push({ pair: `${x}${y}`, s });
+      }
+    }
+    pairs2.sort((a, b) => b.s - a.s);
+    return diversifyTwoDigitPairs(pairs2, 8, 2);
   }
   const tensLast = new Array(10).fill(n);
   const unitsLast = new Array(10).fill(n);
@@ -1815,7 +2041,7 @@ function computeDedicatedBottomPairs(drawsDescending) {
   pairs.sort((a, b) => b.s - a.s);
   return pairs.slice(0, 8).map((p) => p.pair);
 }
-function runV3CoreEngine(drawsDescending, targetDay, lotteryType = "lao") {
+function runV3CoreEngine(drawsDescending, targetDay, lotteryType = "lao", avoidMain3D) {
   const total = drawsDescending.length;
   const counts3D = new Array(10).fill(0);
   const counts20 = new Array(10).fill(0);
@@ -1906,6 +2132,7 @@ function runV3CoreEngine(drawsDescending, targetDay, lotteryType = "lao") {
         let sc = hundredScores[a] + tenScores[b] + unitScores[c];
         const oddCount = a % 2 + b % 2 + c % 2;
         if (oddCount === 0 || oddCount === 3) sc *= 0.92;
+        if (avoidMain3D && `${a}${b}${c}` === avoidMain3D) sc *= 0.88;
         cands.push({ code: `${a}${b}${c}`, score: sc, sig: [a, b, c].sort().join(""), h: a, t: b, u: c });
       }
     }
@@ -1970,23 +2197,21 @@ function runV3CoreEngine(drawsDescending, targetDay, lotteryType = "lao") {
   const topTDenom = Math.max(1, topTTrans[latestTopT].reduce((a, b) => a + b, 0));
   const topUDenom = Math.max(1, topUTrans[latestTopU].reduce((a, b) => a + b, 0));
   const recent8Top = new Set(validTop2.slice(0, 8).map((d) => d.twoDigitsTop));
-  const hanoiFlowScores = lotteryType === "hanoi" ? new Map(scoreSingleDigit19DoorHanoiFlow(drawsDescending, targetDay).map((r) => [r.digit, r.score])) : null;
   const pairTopScores = [];
   for (let x = 0; x <= 9; x++) {
     for (let y = 0; y <= 9; y++) {
       const mTopT = topTTrans[latestTopT][x] / topTDenom * 60;
       const mTopU = topUTrans[latestTopU][y] / topUDenom * 60;
       const crossBonus = topCross[x][y] * 2;
-      const flowBoost = hanoiFlowScores ? ((hanoiFlowScores.get(x) || 0) + (hanoiFlowScores.get(y) || 0)) * 0.45 : 0;
-      let sTop = tenScores[x] + unitScores[y] + mTopT + mTopU + crossBonus + flowBoost;
+      let sTop = lotteryType === "lao" ? positionalGapCurveSmooth(tLastSeen[x]) * 1.1 + positionalGapCurveSmooth(uLastSeen[y]) * 1.1 + 0.35 * (tenScores[x] + unitScores[y]) + mTopT + mTopU + crossBonus : tenScores[x] + unitScores[y] + mTopT + mTopU + crossBonus;
       if (x === y) sTop *= 0.72;
       if (recent8Top.has(`${x}${y}`)) sTop *= 0.95;
       pairTopScores.push({ pair: `${x}${y}`, s: sTop });
     }
   }
   pairTopScores.sort((a, b) => b.s - a.s);
-  const top2PairsRanked = pairTopScores.slice(0, 8).map((p) => p.pair);
-  const bottom2PairsRanked = computeDedicatedBottomPairs(drawsDescending);
+  const top2PairsRanked = lotteryType === "hanoi" || lotteryType === "lao" ? diversifyTwoDigitPairs(pairTopScores, 8, 2) : pairTopScores.slice(0, 8).map((p) => p.pair);
+  const bottom2PairsRanked = computeDedicatedBottomPairs(drawsDescending, lotteryType);
   const supporting4D = Array.from(
     /* @__PURE__ */ new Set([
       main4D,
@@ -2050,10 +2275,12 @@ function runWalkForwardBacktest(drawsDescending, lotteryType = "lao") {
   let last12Toad15Hits = 0;
   let direct15Hits = 0;
   const recentAudits = [];
-  for (let i = 0; i < maxTest; i++) {
+  let prevPredictedMain3D = null;
+  for (let i = maxTest - 1; i >= 0; i--) {
     const target = drawsDescending[i];
     const past = drawsDescending.slice(i + 1);
-    const v5 = runV3CoreEngine(past, target.dayOfWeek, lotteryType);
+    const v5 = runV3CoreEngine(past, target.dayOfWeek, lotteryType, prevPredictedMain3D);
+    prevPredictedMain3D = v5.main3D;
     const act3 = target.threeDigitsTop.padStart(3, "0");
     const actDigits = act3.split("").map(Number);
     const actSig = act3.split("").sort().join("");
@@ -2086,7 +2313,7 @@ function runWalkForwardBacktest(drawsDescending, lotteryType = "lao") {
       }
     }
     if (i < 6) {
-      recentAudits.push({
+      recentAudits.unshift({
         drawDate: target.drawDate,
         drawDateThai: target.drawDateThai,
         actual3D: act3,
@@ -2105,7 +2332,8 @@ function runWalkForwardBacktest(drawsDescending, lotteryType = "lao") {
   const pct = (hits, total) => total > 0 ? Math.round(hits / total * 1e3) / 10 : 0;
   const last12N = Math.min(12, maxTest);
   return {
-    engineVersion: "V6.0 Dual-Regime (Hanoi Flow-Momentum + Mean-Reversion Matrix)",
+    latestPredictedMain3D: prevPredictedMain3D,
+    engineVersion: "V6.1 Dual-Regime (Anti-Stale 3D Lock + Flow/Rebound 2D Diversified Matrix)",
     testedDraws: maxTest,
     run2Hits,
     run2Rate: pct(run2Hits, maxTest),
@@ -2320,6 +2548,12 @@ function computeSingleDigit19DoorReport(drawsDescending, targetDay, targetDayTha
   let gatedHitDraws = 0;
   const recentAudits = [];
   const missStreakMap = /* @__PURE__ */ new Map();
+  let consecutivePlayMisses = 0;
+  let cbActive = false;
+  let shadowHitsSinceTrip = 0;
+  let trippedOnDrawDate;
+  let trippedOnDrawDateThai;
+  const playHistoryChrono = [];
   for (let idx = validIndices.length - 1; idx >= 0; idx--) {
     const i = validIndices[idx];
     const target = drawsDescending[i];
@@ -2336,6 +2570,8 @@ function computeSingleDigit19DoorReport(drawsDescending, targetDay, targetDayTha
       pick.countLast10,
       lotteryType
     );
+    const circuitBreakerBlocked = cbActive;
+    const effectiveSignalGate = cbActive ? "COOL_DOWN" : signalGate;
     const hitTop = target.twoDigitsTop.includes(pStr);
     const hitBottom = target.twoDigitsBottom.includes(pStr);
     const hitCount = (hitTop ? 1 : 0) + (hitBottom ? 1 : 0);
@@ -2353,6 +2589,29 @@ function computeSingleDigit19DoorReport(drawsDescending, targetDay, targetDayTha
     if (signalGate === "PLAY") {
       gatedTestedDraws++;
       if (hitCount > 0) gatedHitDraws++;
+      playHistoryChrono.push({
+        drawDate: target.drawDate,
+        drawDateThai: target.drawDateThai,
+        predictedDigit: pStr,
+        hitCount,
+        actual2Top: target.twoDigitsTop,
+        actual2Bottom: target.twoDigitsBottom
+      });
+      if (hitCount > 0) {
+        consecutivePlayMisses = 0;
+        cbActive = false;
+        shadowHitsSinceTrip = 0;
+        trippedOnDrawDate = void 0;
+        trippedOnDrawDateThai = void 0;
+      } else {
+        consecutivePlayMisses++;
+        if (consecutivePlayMisses >= 2 && !cbActive) {
+          cbActive = true;
+          shadowHitsSinceTrip = 0;
+          trippedOnDrawDate = target.drawDate;
+          trippedOnDrawDateThai = target.drawDateThai;
+        }
+      }
     }
     recentAudits.unshift({
       drawDate: target.drawDate,
@@ -2364,6 +2623,8 @@ function computeSingleDigit19DoorReport(drawsDescending, targetDay, targetDayTha
       dueGapBeforeDraw: pick.dueGap4Pos,
       edgeScore: pick.score,
       signalGate,
+      effectiveSignalGate,
+      circuitBreakerBlocked,
       hitTop,
       hitBottom,
       hitDual,
@@ -2395,6 +2656,18 @@ function computeSingleDigit19DoorReport(drawsDescending, targetDay, targetDayTha
   const simulatedTotalPayout = totalHitCount * PAYOUT_PER_HIT;
   const simulatedNetProfit = simulatedTotalPayout - simulatedTotalCost;
   const simulatedRoiPercent = simulatedTotalCost > 0 ? Math.round(simulatedNetProfit / simulatedTotalCost * 1e3) / 10 : 0;
+  const lastPlayDraws = playHistoryChrono.slice(-4).reverse();
+  const circuitBreaker = {
+    isActive: cbActive,
+    consecutivePlayMisses,
+    missThreshold: 2,
+    shadowHitsSinceTrip,
+    unlockTargetHits: 1,
+    trippedOnDrawDate,
+    trippedOnDrawDateThai,
+    lastPlayDraws,
+    statusText: cbActive ? `Circuit Breaker \u0E17\u0E33\u0E07\u0E32\u0E19: \u0E2A\u0E16\u0E32\u0E19\u0E30 PLAY \u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E15\u0E48\u0E2D\u0E01\u0E31\u0E19 ${consecutivePlayMisses} \u0E23\u0E2D\u0E1A \u2014 \u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27 \u0E41\u0E25\u0E30\u0E08\u0E33\u0E25\u0E2D\u0E07\u0E1C\u0E25\u0E40\u0E1A\u0E37\u0E49\u0E2D\u0E07\u0E2B\u0E25\u0E31\u0E07\u0E08\u0E19\u0E01\u0E27\u0E48\u0E32\u0E23\u0E2D\u0E1A PLAY \u0E08\u0E30\u0E40\u0E02\u0E49\u0E32\u0E40\u0E1B\u0E49\u0E32\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E19\u0E49\u0E2D\u0E22 1 \u0E23\u0E2D\u0E1A` : consecutivePlayMisses === 1 ? "\u0E40\u0E1D\u0E49\u0E32\u0E23\u0E30\u0E27\u0E31\u0E07 Circuit Breaker: \u0E2A\u0E16\u0E32\u0E19\u0E30 PLAY \u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E2B\u0E25\u0E38\u0E14 1 \u0E23\u0E2D\u0E1A (\u0E2B\u0E32\u0E01\u0E2B\u0E25\u0E38\u0E14\u0E2D\u0E35\u0E01 1 \u0E23\u0E2D\u0E1A\u0E08\u0E30\u0E40\u0E02\u0E49\u0E32\u0E2A\u0E39\u0E48 COOL-DOWN)" : "\u0E1B\u0E01\u0E15\u0E34: \u0E2A\u0E16\u0E32\u0E19\u0E30 PLAY \u0E44\u0E21\u0E48\u0E1E\u0E1A\u0E01\u0E32\u0E23\u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E15\u0E48\u0E2D\u0E01\u0E31\u0E19 2 \u0E23\u0E2D\u0E1A"
+  };
   const upcomingRankedRaw = isHanoiFlow ? scoreSingleDigit19DoorHanoiFlow(drawsDescending, targetDay) : scoreSingleDigit19DoorV5(drawsDescending, targetDay, missStreakMap);
   const allRanked = upcomingRankedRaw.map((row) => {
     const passesBacktest = hitRatePercent >= STANDARD_TARGET || gatedHitRatePercent >= STANDARD_TARGET;
@@ -2405,9 +2678,9 @@ function computeSingleDigit19DoorReport(drawsDescending, targetDay, targetDayTha
       row.countLast10,
       lotteryType
     );
-    const passesSignal = gate !== "SKIP" && !row.isDeadZone;
-    const passesFilter = passesBacktest && gate === "PLAY";
-    const tierLabel = passesBacktest && gate === "PLAY" && row.score >= 70 ? "SUPER_PASS" : passesSignal ? "PASS_STANDARD" : "WATCH";
+    const passesSignal = !cbActive && gate !== "SKIP" && !row.isDeadZone;
+    const passesFilter = !cbActive && passesBacktest && gate === "PLAY";
+    const tierLabel = !cbActive && passesBacktest && gate === "PLAY" && row.score >= 70 ? "SUPER_PASS" : passesSignal ? "PASS_STANDARD" : "WATCH";
     const deadTag = isHanoiFlow ? row.dueGap4Pos === 5 ? " \u2022 \u26A0\uFE0F \u0E42\u0E0B\u0E19\u0E2B\u0E25\u0E38\u0E21 Gap 5 (\u0E2E\u0E32\u0E19\u0E2D\u0E22\u0E40\u0E02\u0E49\u0E32 19.4%)" : row.isDeadZone ? " \u2022 \u26A0\uFE0F \u0E40\u0E25\u0E02\u0E2B\u0E48\u0E32\u0E07\u0E44\u0E2B\u0E25 (Gap \u2265 6)" : "" : row.isDeadZone ? " \u2022 \u26A0\uFE0F \u0E07\u0E14\u0E44\u0E25\u0E48\u0E40\u0E25\u0E02\u0E15\u0E32\u0E22 (\u0E04\u0E49\u0E32\u0E07 \u2265 6 \u0E07\u0E27\u0E14)" : "";
     const hotLimit = isHanoiFlow ? 6 : 5;
     const hotTag = row.countLast10 >= hotLimit ? ` \u2022 \u{1F525} \u0E40\u0E25\u0E02\u0E23\u0E49\u0E2D\u0E19\u0E2D\u0E34\u0E48\u0E21\u0E15\u0E31\u0E27 (${row.countLast10}/10 \u0E07\u0E27\u0E14 \u2014 \u0E2A\u0E31\u0E0D\u0E0D\u0E32\u0E13 SKIP)` : "";
@@ -2438,7 +2711,12 @@ function computeSingleDigit19DoorReport(drawsDescending, targetDay, targetDayTha
   let signalActionLabel;
   let signalReason;
   const meetsLightFloor = hitRatePercent >= 35 || gatedHitRatePercent >= 35;
-  if (primaryGate === "PLAY" && (hitRatePercent >= STANDARD_TARGET || gatedHitRatePercent >= STANDARD_TARGET)) {
+  if (cbActive) {
+    signalAction = "COOL_DOWN";
+    signalActionLabel = "\u23F8\uFE0F COOL-DOWN (\u0E1E\u0E31\u0E01\u0E14\u0E39\u0E40\u0E0A\u0E34\u0E07 - \u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E01\u0E31\u0E19 2 \u0E23\u0E2D\u0E1A)";
+    const missedPlaySummary = lastPlayDraws.slice(0, 2).map((r) => `${r.drawDateThai} (\u0E27\u0E32\u0E07 ${r.predictedDigit} \u2022 \u0E2D\u0E2D\u0E01 ${r.actual2Top}/${r.actual2Bottom})`).join(", ");
+    signalReason = `\u0E23\u0E30\u0E1A\u0E1A Circuit Breaker \u0E17\u0E33\u0E07\u0E32\u0E19\u0E2D\u0E31\u0E15\u0E42\u0E19\u0E21\u0E31\u0E15\u0E34: \u0E15\u0E23\u0E27\u0E08\u0E2A\u0E2D\u0E1A\u0E1B\u0E23\u0E30\u0E27\u0E31\u0E15\u0E34\u0E22\u0E49\u0E2D\u0E19\u0E2B\u0E25\u0E31\u0E07\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E23\u0E2D\u0E1A\u0E17\u0E35\u0E48\u0E2A\u0E31\u0E48\u0E07 PLAY \u0E1E\u0E1A\u0E27\u0E48\u0E32\u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E15\u0E48\u0E2D\u0E01\u0E31\u0E19\u0E04\u0E23\u0E1A ${consecutivePlayMisses} \u0E23\u0E2D\u0E1A (${missedPlaySummary}) \u0E08\u0E36\u0E07\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19\u0E2A\u0E16\u0E32\u0E19\u0E30\u0E23\u0E2D\u0E1A\u0E1B\u0E31\u0E08\u0E08\u0E38\u0E1A\u0E31\u0E19\u0E40\u0E1B\u0E47\u0E19 COOL-DOWN (\u0E1E\u0E31\u0E01\u0E14\u0E39\u0E40\u0E0A\u0E34\u0E07 - \u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E01\u0E31\u0E19 2 \u0E23\u0E2D\u0E1A) \u0E41\u0E25\u0E30\u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27 \u0E08\u0E19\u0E01\u0E27\u0E48\u0E32\u0E23\u0E30\u0E1A\u0E1A\u0E08\u0E30\u0E08\u0E33\u0E25\u0E2D\u0E07\u0E1C\u0E25\u0E41\u0E25\u0E49\u0E27\u0E23\u0E2D\u0E1A PLAY \u0E01\u0E25\u0E31\u0E1A\u0E21\u0E32\u0E40\u0E02\u0E49\u0E32\u0E40\u0E1B\u0E49\u0E32\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E19\u0E49\u0E2D\u0E22 1 \u0E23\u0E2D\u0E1A \u0E08\u0E36\u0E07\u0E08\u0E30\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E01\u0E43\u0E2B\u0E49\u0E01\u0E25\u0E31\u0E1A\u0E21\u0E32\u0E41\u0E2A\u0E14\u0E07\u0E2A\u0E16\u0E32\u0E19\u0E30 PLAY \u0E44\u0E14\u0E49\u0E15\u0E32\u0E21\u0E1B\u0E01\u0E15\u0E34`;
+  } else if (primaryGate === "PLAY" && (hitRatePercent >= STANDARD_TARGET || gatedHitRatePercent >= STANDARD_TARGET)) {
     signalAction = "BET_STANDARD";
     signalActionLabel = isHanoiFlow ? "\u{1F7E2} \u0E40\u0E25\u0E48\u0E19\u0E44\u0E14\u0E49\u0E15\u0E32\u0E21\u0E41\u0E1C\u0E19 (\u0E40\u0E02\u0E49\u0E32\u0E08\u0E31\u0E07\u0E2B\u0E27\u0E30 Flow-Momentum C10 \u2264 4)" : "\u{1F7E2} \u0E40\u0E25\u0E48\u0E19\u0E44\u0E14\u0E49\u0E15\u0E32\u0E21\u0E41\u0E1C\u0E19 (\u0E40\u0E02\u0E49\u0E32\u0E08\u0E31\u0E07\u0E2B\u0E27\u0E30 Sweet-Spot Gap 3\u20134)";
     signalReason = isHanoiFlow ? `\u0E40\u0E25\u0E02 ${primaryPick.digit} \u0E40\u0E02\u0E49\u0E32\u0E2A\u0E39\u0E15\u0E23\u0E44\u0E2B\u0E25\u0E2E\u0E32\u0E19\u0E2D\u0E22 (\u0E04\u0E30\u0E41\u0E19\u0E19 ${primaryPick.score}/100, \u0E04\u0E27\u0E32\u0E21\u0E23\u0E49\u0E2D\u0E19 10 \u0E07\u0E27\u0E14 ${primaryPick.countLast10}/10 \u2264 4) \u0E41\u0E25\u0E30\u0E23\u0E2D\u0E1A PLAY \u0E22\u0E49\u0E2D\u0E19\u0E2B\u0E25\u0E31\u0E07\u0E40\u0E02\u0E49\u0E32 ${gatedHitRatePercent}% (${gatedHitDraws}/${gatedTestedDraws})` : `\u0E40\u0E25\u0E02 ${primaryPick.digit} \u0E2D\u0E22\u0E39\u0E48\u0E43\u0E19\u0E42\u0E0B\u0E19\u0E17\u0E2D\u0E07 Gap 3\u20134 (${primaryPick.dueGap4Pos} \u0E07\u0E27\u0E14, \u0E04\u0E30\u0E41\u0E19\u0E19 ${primaryPick.score}/100, \u0E04\u0E27\u0E32\u0E21\u0E23\u0E49\u0E2D\u0E19 ${primaryPick.countLast10}/10) \u0E41\u0E25\u0E30\u0E15\u0E31\u0E27\u0E01\u0E23\u0E2D\u0E07 PLAY \u0E22\u0E49\u0E2D\u0E19\u0E2B\u0E25\u0E31\u0E07 35 \u0E07\u0E27\u0E14\u0E40\u0E02\u0E49\u0E32 ${gatedHitRatePercent}% (${gatedHitDraws}/${gatedTestedDraws})`;
@@ -2454,7 +2732,7 @@ function computeSingleDigit19DoorReport(drawsDescending, targetDay, targetDayTha
     const skipFloorNote = !meetsLightFloor && primaryGate !== "SKIP" && !primaryPick.isDeadZone ? `, \u0E2A\u0E16\u0E34\u0E15\u0E34 35 \u0E07\u0E27\u0E14\u0E02\u0E2D\u0E07\u0E2B\u0E27\u0E22\u0E19\u0E35\u0E49 (${hitRatePercent}% / PLAY ${gatedHitRatePercent}%) \u0E15\u0E48\u0E33\u0E01\u0E27\u0E48\u0E32\u0E40\u0E01\u0E13\u0E11\u0E4C\u0E1B\u0E25\u0E2D\u0E14\u0E20\u0E31\u0E22 35%` : "";
     signalReason = isHanoiFlow ? `\u0E44\u0E21\u0E48\u0E1E\u0E1A\u0E40\u0E25\u0E02\u0E17\u0E35\u0E48\u0E1C\u0E48\u0E32\u0E19\u0E40\u0E01\u0E13\u0E11\u0E4C Flow-Momentum (\u0E15\u0E31\u0E27\u0E19\u0E33 ${primaryPick.digit} \u0E04\u0E49\u0E32\u0E07 ${primaryPick.dueGap4Pos} \u0E07\u0E27\u0E14, \u0E04\u0E30\u0E41\u0E19\u0E19 ${primaryPick.score}/100${skipHotNote}${primaryPick.isDeadZone ? ", \u0E15\u0E01\u0E42\u0E0B\u0E19\u0E2B\u0E25\u0E38\u0E21/\u0E2B\u0E48\u0E32\u0E07\u0E44\u0E2B\u0E25" : ""}) \u2014 \u0E15\u0E31\u0E27\u0E01\u0E31\u0E19\u0E23\u0E2D\u0E07 ${backupPick.digit} (C10=${backupPick.countLast10}/10) \u0E04\u0E27\u0E23\u0E23\u0E2D\u0E08\u0E31\u0E07\u0E2B\u0E27\u0E30\u0E44\u0E21\u0E48\u0E1D\u0E37\u0E19\u0E41\u0E17\u0E07\u0E2B\u0E19\u0E31\u0E01` : `\u0E44\u0E21\u0E48\u0E1E\u0E1A\u0E40\u0E25\u0E02\u0E17\u0E35\u0E48\u0E1C\u0E48\u0E32\u0E19\u0E40\u0E01\u0E13\u0E11\u0E4C Sweet-Spot (\u0E15\u0E31\u0E27\u0E19\u0E33 ${primaryPick.digit} \u0E04\u0E49\u0E32\u0E07 ${primaryPick.dueGap4Pos} \u0E07\u0E27\u0E14, \u0E04\u0E30\u0E41\u0E19\u0E19 ${primaryPick.score}/100${skipHotNote}${primaryPick.isDeadZone ? ", \u0E2D\u0E22\u0E39\u0E48\u0E43\u0E19\u0E42\u0E0B\u0E19\u0E40\u0E25\u0E02\u0E15\u0E32\u0E22" : ""}${skipFloorNote}) \u2014 \u0E2B\u0E49\u0E32\u0E21\u0E1D\u0E37\u0E19\u0E41\u0E17\u0E07\u0E40\u0E1E\u0E37\u0E48\u0E2D\u0E1B\u0E49\u0E2D\u0E07\u0E01\u0E31\u0E19\u0E17\u0E38\u0E19\u0E44\u0E2B\u0E25`;
   }
-  const passesStandardFilter = signalAction === "BET_STANDARD";
+  const passesStandardFilter = !cbActive && signalAction === "BET_STANDARD";
   const filterSummary = `Engine V6.0 \u2022 35 \u0E07\u0E27\u0E14\u0E40\u0E02\u0E49\u0E32 ${hitRatePercent}% (\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E23\u0E2D\u0E1A PLAY \u0E40\u0E02\u0E49\u0E32 ${gatedHitRatePercent}%) | 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 ${last12HitDraws}/${last12Tested} (${last12HitRatePercent}%) | \u0E04\u0E38\u0E21 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 ${last12DualHitDraws}/${last12Tested} (${last12DualRatePercent}%) \u2022 ${signalActionLabel}`;
   return {
     engineVersion: isHanoiFlow ? "Engine V6.0 Hanoi Flow-Momentum + C10 Saturation Gate" : "Engine V6.0 Dual-Regime (Sweet-Spot Gap 3\u20134 + Sub-Random Guard)",
@@ -2466,6 +2744,7 @@ function computeSingleDigit19DoorReport(drawsDescending, targetDay, targetDayTha
     signalActionLabel,
     signalReason,
     filterSummary,
+    circuitBreaker,
     randomBaselineRate: RANDOM_BASELINE,
     breakevenRate: BREAKEVEN_RATE,
     standardTargetRate: STANDARD_TARGET,
@@ -2587,8 +2866,8 @@ function computeComprehensiveStats(drawsInput = HISTORICAL_DRAWS, refDate = /* @
   const sortedOverall = [...overallDigitFrequencies].sort((a, b) => b.count - a.count);
   const rawHotDigits = sortedOverall.slice(0, 3).map((s) => s.digit);
   const coldDigits = sortedOverall.slice(-3).reverse().map((s) => s.digit);
-  const v3 = runV3CoreEngine(draws, targetDay, lotteryType);
-  const backtestReport = runWalkForwardBacktest(draws, lotteryType);
+  const { latestPredictedMain3D, ...backtestReport } = runWalkForwardBacktest(draws, lotteryType);
+  const v3 = runV3CoreEngine(draws, targetDay, lotteryType, latestPredictedMain3D);
   const singleDigit19Door = computeSingleDigit19DoorReport(draws, targetDay, upcoming.dayOfWeekThai, lotteryType);
   const singlePrimaryNum = parseInt(singleDigit19Door.primaryPick.digit, 10);
   const singleBackupNum = parseInt(singleDigit19Door.backupPick.digit, 10);
@@ -2813,6 +3092,7 @@ function computeComprehensiveStats(drawsInput = HISTORICAL_DRAWS, refDate = /* @
       indicator: `\u0E1C\u0E25\u0E23\u0E27\u0E21 ${main3D} = ${hDigit + tDigit + uDigit} (\u0E2D\u0E22\u0E39\u0E48\u0E43\u0E19\u0E42\u0E0B\u0E19\u0E21\u0E32\u0E15\u0E23\u0E10\u0E32\u0E19 8\u201321)`
     }
   ];
+  const isCoolDown = singleDigit19Door.signalAction === "COOL_DOWN";
   const latestReview = {
     drawDateThai: latestDraw?.drawDateThai || "-",
     actualSixDigits: latestDraw?.sixDigits || "------",
@@ -2821,7 +3101,7 @@ function computeComprehensiveStats(drawsInput = HISTORICAL_DRAWS, refDate = /* @
     actualTwoDigitsTop: latestDraw?.twoDigitsTop || "--",
     actualTwoDigitsBottom: latestDraw?.twoDigitsBottom || "--",
     actualAnimal: `${latestDraw?.animalName || "-"} (${latestDraw?.animalNumber || "--"})`,
-    previousPredicted: `V6.0 \u0E23\u0E39\u0E14 "${singleDigit19Door.primaryPick.digit}" (\u0E01\u0E31\u0E19 ${singleDigit19Door.backupPick.digit}) | 3 \u0E15\u0E31\u0E27 ${main3D}`,
+    previousPredicted: isCoolDown ? "\u23F8\uFE0F COOL-DOWN (\u0E1E\u0E31\u0E01\u0E14\u0E39\u0E40\u0E0A\u0E34\u0E07 - \u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E01\u0E31\u0E19 2 \u0E23\u0E2D\u0E1A) \u2014 \u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27" : `V6.0 \u0E23\u0E39\u0E14 "${singleDigit19Door.primaryPick.digit}" (\u0E01\u0E31\u0E19 ${singleDigit19Door.backupPick.digit}) | 3 \u0E15\u0E31\u0E27 ${main3D}`,
     hits: [
       lotteryType === "hanoi" ? `Engine V6.0 Hanoi Flow-Momentum (PrevTop Carry + Hot20 + Markov + C10\u22644 Gate): 35 \u0E07\u0E27\u0E14\u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.hitRatePercent}% (\u0E23\u0E2D\u0E1A PLAY \u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.gatedHitRatePercent}%) | 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 ${singleDigit19Door.last12HitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12HitRatePercent}%) | \u0E04\u0E38\u0E21 2 \u0E15\u0E31\u0E27 ${singleDigit19Door.last12DualHitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12DualRatePercent}%)` : `Engine V6.0 Dual-Regime: 35 \u0E07\u0E27\u0E14\u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.hitRatePercent}% (\u0E23\u0E2D\u0E1A PLAY \u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.gatedHitRatePercent}%) | \u0E04\u0E38\u0E21 2 \u0E15\u0E31\u0E27 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.last12DualHitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12DualRatePercent}%)`,
       `2 \u0E15\u0E31\u0E27\u0E1A\u0E19 (Positional Markov + Cross-Pair) & 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07 (Warm-15 + Anti-Repeat): Top 8 \u0E40\u0E02\u0E49\u0E32 ${backtestReport.twoTop8Rate}% \u2022 Bot 8 \u0E40\u0E02\u0E49\u0E32 ${backtestReport.twoBot8Rate}%`
@@ -2912,8 +3192,8 @@ function computeComprehensiveStats(drawsInput = HISTORICAL_DRAWS, refDate = /* @
         }
       ],
       guaranteedRules: [
-        `\u0E01\u0E0E\u0E02\u0E49\u0E2D 1 (\u0E40\u0E0A\u0E37\u0E48\u0E2D Signal Gate \u0E01\u0E48\u0E2D\u0E19\u0E27\u0E32\u0E07\u0E40\u0E07\u0E34\u0E19): \u0E23\u0E2D\u0E1A ${upcoming.drawDateThai} \u0E2A\u0E16\u0E32\u0E19\u0E30\u0E04\u0E37\u0E2D "${singleDigit19Door.signalActionLabel}" \u2014 \u0E16\u0E49\u0E32\u0E40\u0E1B\u0E47\u0E19 \u{1F534} SKIP (\u0E2B\u0E23\u0E37\u0E2D C10 \u0E2D\u0E34\u0E48\u0E21\u0E15\u0E31\u0E27/\u0E2B\u0E27\u0E22\u0E15\u0E48\u0E33\u0E01\u0E27\u0E48\u0E32 35%) \u0E2B\u0E49\u0E32\u0E21\u0E1D\u0E37\u0E19\u0E41\u0E17\u0E07\u0E40\u0E14\u0E47\u0E14\u0E02\u0E32\u0E14`,
-        `\u0E01\u0E0E\u0E02\u0E49\u0E2D 2 (\u0E42\u0E1B\u0E23\u0E48\u0E07\u0E43\u0E2A 2 \u0E0A\u0E48\u0E27\u0E07\u0E40\u0E27\u0E25\u0E32): 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E23\u0E39\u0E14\u0E15\u0E31\u0E27\u0E40\u0E14\u0E35\u0E22\u0E27\u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.last12HitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12HitRatePercent}%) | \u0E04\u0E38\u0E21 2 \u0E15\u0E31\u0E27 (${singleDigit19Door.primaryPick.digit}-${singleDigit19Door.backupPick.digit}) \u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.last12DualHitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12DualRatePercent}%) | 35 \u0E07\u0E27\u0E14\u0E23\u0E2D\u0E1A PLAY \u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.gatedHitRatePercent}%`,
+        `\u0E01\u0E0E\u0E02\u0E49\u0E2D 1 (\u0E40\u0E0A\u0E37\u0E48\u0E2D Signal Gate \u0E01\u0E48\u0E2D\u0E19\u0E27\u0E32\u0E07\u0E40\u0E07\u0E34\u0E19): \u0E23\u0E2D\u0E1A ${upcoming.drawDateThai} \u0E2A\u0E16\u0E32\u0E19\u0E30\u0E04\u0E37\u0E2D "${singleDigit19Door.signalActionLabel}" \u2014 \u0E16\u0E49\u0E32\u0E40\u0E1B\u0E47\u0E19 \u{1F534} SKIP \u0E2B\u0E23\u0E37\u0E2D \u23F8\uFE0F COOL-DOWN \u0E2B\u0E49\u0E32\u0E21\u0E1D\u0E37\u0E19\u0E41\u0E17\u0E07\u0E40\u0E14\u0E47\u0E14\u0E02\u0E32\u0E14`,
+        `\u0E01\u0E0E\u0E02\u0E49\u0E2D 2 (\u0E42\u0E1B\u0E23\u0E48\u0E07\u0E43\u0E2A 2 \u0E0A\u0E48\u0E27\u0E07\u0E40\u0E27\u0E25\u0E32): 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E23\u0E39\u0E14\u0E15\u0E31\u0E27\u0E40\u0E14\u0E35\u0E22\u0E27\u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.last12HitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12HitRatePercent}%) | ${isCoolDown ? "\u23F8\uFE0F \u0E2D\u0E22\u0E39\u0E48\u0E43\u0E19\u0E42\u0E2B\u0E21\u0E14 COOL-DOWN (\u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27\u0E23\u0E30\u0E2B\u0E27\u0E48\u0E32\u0E07\u0E08\u0E33\u0E25\u0E2D\u0E07\u0E1C\u0E25\u0E40\u0E1A\u0E37\u0E49\u0E2D\u0E07\u0E2B\u0E25\u0E31\u0E07)" : `\u0E04\u0E38\u0E21 2 \u0E15\u0E31\u0E27 (${singleDigit19Door.primaryPick.digit}-${singleDigit19Door.backupPick.digit}) \u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.last12DualHitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12DualRatePercent}%)`} | 35 \u0E07\u0E27\u0E14\u0E23\u0E2D\u0E1A PLAY \u0E40\u0E02\u0E49\u0E32 ${singleDigit19Door.gatedHitRatePercent}%`,
         `\u0E01\u0E0E\u0E02\u0E49\u0E2D 3 (\u0E40\u0E14\u0E34\u0E19\u0E40\u0E07\u0E34\u0E19\u0E04\u0E07\u0E17\u0E35\u0E48 Flat Bet): \u0E41\u0E21\u0E49 V6.0 \u0E08\u0E30\u0E04\u0E38\u0E21 Max Miss \u0E44\u0E27\u0E49\u0E17\u0E35\u0E48 ${singleDigit19Door.maxMissStreak} \u0E07\u0E27\u0E14 \u0E41\u0E15\u0E48\u0E2B\u0E49\u0E32\u0E21\u0E17\u0E1A\u0E21\u0E32\u0E23\u0E4C\u0E15\u0E34\u0E07\u0E40\u0E01\u0E25\u0E40\u0E14\u0E47\u0E14\u0E02\u0E32\u0E14 \u0E43\u0E2B\u0E49\u0E40\u0E14\u0E34\u0E19\u0E40\u0E07\u0E34\u0E19\u0E40\u0E17\u0E48\u0E32\u0E01\u0E31\u0E19\u0E17\u0E38\u0E01\u0E44\u0E21\u0E49`
       ]
     }
@@ -2967,7 +3247,7 @@ function computeComprehensiveStats(drawsInput = HISTORICAL_DRAWS, refDate = /* @
     totalSum: hDigit + tDigit + uDigit,
     animalLink: animalPrimary,
     animalBackup: animalSecondary,
-    strategyReason: `Engine V6.0 [${cfg.name}] (${lotteryType === "hanoi" ? "Hanoi Flow-Momentum + C10 Gate" : "Sweet-Spot Gap 3\u20134 + Sub-Random Guard"}): \u0E23\u0E39\u0E14 19 \u0E1B\u0E23\u0E30\u0E15\u0E39\u0E40\u0E19\u0E49\u0E19 "${singleDigit19Door.primaryPick.digit}" (\u0E01\u0E31\u0E19 "${singleDigit19Door.backupPick.digit}") \u2022 ${singleDigit19Door.signalActionLabel} \u2022 2 \u0E15\u0E31\u0E27\u0E1A\u0E19 (${twoTopList.slice(0, 5).join(", ")}) \u2022 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07\u0E2A\u0E39\u0E15\u0E23\u0E40\u0E09\u0E1E\u0E32\u0E30 (${twoBottomList.slice(0, 4).join(", ")}) \u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A${upcoming.drawDateThai}`
+    strategyReason: isCoolDown ? `\u23F8\uFE0F COOL-DOWN (\u0E1E\u0E31\u0E01\u0E14\u0E39\u0E40\u0E0A\u0E34\u0E07 - \u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E01\u0E31\u0E19 2 \u0E23\u0E2D\u0E1A): \u0E23\u0E30\u0E1A\u0E1A Circuit Breaker \u0E02\u0E2D\u0E07 ${cfg.name} \u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A${upcoming.drawDateThai} \u0E01\u0E33\u0E25\u0E31\u0E07\u0E17\u0E33\u0E07\u0E32\u0E19 \u0E08\u0E36\u0E07\u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27 \u0E41\u0E25\u0E30\u0E08\u0E33\u0E25\u0E2D\u0E07\u0E1C\u0E25\u0E40\u0E1A\u0E37\u0E49\u0E2D\u0E07\u0E2B\u0E25\u0E31\u0E07\u0E08\u0E19\u0E01\u0E27\u0E48\u0E32\u0E23\u0E2D\u0E1A PLAY \u0E08\u0E30\u0E01\u0E25\u0E31\u0E1A\u0E21\u0E32\u0E40\u0E02\u0E49\u0E32\u0E40\u0E1B\u0E49\u0E32\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E19\u0E49\u0E2D\u0E22 1 \u0E23\u0E2D\u0E1A` : `Engine V6.0 [${cfg.name}] (${lotteryType === "hanoi" ? "Hanoi Flow-Momentum + C10 Gate" : "Sweet-Spot Gap 3\u20134 + Sub-Random Guard"}): \u0E23\u0E39\u0E14 19 \u0E1B\u0E23\u0E30\u0E15\u0E39\u0E40\u0E19\u0E49\u0E19 "${singleDigit19Door.primaryPick.digit}" (\u0E01\u0E31\u0E19 "${singleDigit19Door.backupPick.digit}") \u2022 ${singleDigit19Door.signalActionLabel} \u2022 2 \u0E15\u0E31\u0E27\u0E1A\u0E19 (${twoTopList.slice(0, 5).join(", ")}) \u2022 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07\u0E2A\u0E39\u0E15\u0E23\u0E40\u0E09\u0E1E\u0E32\u0E30 (${twoBottomList.slice(0, 4).join(", ")}) \u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A${upcoming.drawDateThai}`
   };
   return {
     lotteryType,
@@ -3073,15 +3353,17 @@ function lookupAnimalName(twoDigitsTop) {
   }
   return void 0;
 }
-async function fetchTextWithTimeout(url, timeoutMs = 7e3) {
+async function fetchTextWithTimeout(url, timeoutMs = 7e3, extraHeaders = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
       signal: controller.signal,
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; MultiLottoFetcher/1.0)",
-        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "th-TH,th;q=0.9,en;q=0.8",
+        ...extraHeaders
       }
     });
     if (!res.ok) {
@@ -3091,6 +3373,14 @@ async function fetchTextWithTimeout(url, timeoutMs = 7e3) {
   } finally {
     clearTimeout(timer);
   }
+}
+function getRecentBangkokIsoDates(daysBack) {
+  const out = [];
+  const baseMs = Date.now() + 7 * 60 * 60 * 1e3;
+  for (let i = 0; i < daysBack; i++) {
+    out.push(new Date(baseMs - i * 864e5).toISOString().slice(0, 10));
+  }
+  return out;
 }
 async function fetchLiveLaoResults() {
   const sourceName = "Sanook \u0E15\u0E23\u0E27\u0E08\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27";
@@ -3102,7 +3392,7 @@ async function fetchLiveLaoResults() {
       new Set(
         Array.from(tagHtml.matchAll(/href="(https:\/\/www\.sanook\.com\/news\/\d+\/?)"/g)).map((m) => m[1])
       )
-    ).slice(0, 3);
+    ).slice(0, 8);
     const parsedByDate = /* @__PURE__ */ new Map();
     const htmlPages = await Promise.all(
       links.map((url) => fetchTextWithTimeout(url, 4500).catch(() => null))
@@ -3195,7 +3485,7 @@ async function fetchLiveHanoiResults() {
       }
     } catch {
     }
-    if (parsedByDate.size < 5) {
+    if (parsedByDate.size < 8) {
       const html = await fetchTextWithTimeout("https://xskt.com.vn/xsmb", 4500).catch(() => "");
       if (html) {
         const blocks = html.split(/<table class="result"/i).slice(1);
@@ -3224,6 +3514,37 @@ async function fetchLiveHanoiResults() {
         }
       }
     }
+    const recent8 = getRecentBangkokIsoDates(8);
+    const missingDates = recent8.filter((iso) => !parsedByDate.has(iso)).slice(0, 3);
+    if (missingDates.length > 0) {
+      const dayPages = await Promise.all(
+        missingDates.map((iso) => {
+          const [y, m, d] = iso.split("-");
+          return fetchTextWithTimeout(`https://xskt.com.vn/xsmb/ngay-${d}-${m}-${y}`, 4e3).then((html) => ({ iso, html })).catch(() => null);
+        })
+      );
+      for (const item of dayPages) {
+        if (!item?.html || parsedByDate.has(item.iso)) continue;
+        const dbm = item.html.match(/Giải ĐB[\s\S]{0,80}?<em>(\d{5})<\/em>/i);
+        const g1m = item.html.match(/Giải nhất[\s\S]{0,80}?<p>(\d{5})<\/p>/i);
+        if (!dbm || !g1m) continue;
+        const fiveDigits = dbm[1];
+        const prize1 = g1m[1];
+        const meta = resolveDateMeta(item.iso);
+        parsedByDate.set(item.iso, {
+          id: `hanoi-${item.iso}`,
+          drawDate: item.iso,
+          drawDateThai: meta.drawDateThai,
+          dayOfWeek: meta.dayOfWeek,
+          dayOfWeekThai: meta.dayOfWeekThai,
+          sixDigits: fiveDigits,
+          fourDigits: fiveDigits.slice(-4),
+          threeDigitsTop: fiveDigits.slice(-3),
+          twoDigitsTop: fiveDigits.slice(-2),
+          twoDigitsBottom: prize1.slice(-2)
+        });
+      }
+    }
     const fetchedDraws = Array.from(parsedByDate.values()).sort(
       (a, b) => b.drawDate.localeCompare(a.drawDate)
     );
@@ -3238,16 +3559,14 @@ async function fetchLiveHanoiResults() {
     };
   }
 }
-async function fetchLiveMalayResults() {
-  const sourceName = "4D88 Magnum 4D Live";
-  const todayIso = getBangkokTodayIso();
-  try {
-    const html = await fetchTextWithTimeout("https://www.4d88.com/", 4500);
-    const txt = html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/&nbsp;/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-    const parsedByDate = /* @__PURE__ */ new Map();
-    const magnumRe = /Magnum 4D\s+(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+(\d{2})-(\d{2})-(\d{4})[\s\S]{0,180}?1st Prize\s+(\d{4})\s+2nd Prize\s+(\d{4})/gi;
+function parseMagnumDrawsFromText(txt, todayIso, parsedByDate) {
+  const magnumPatterns = [
+    /Magnum 4D\s+(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+(\d{2})-(\d{2})-(\d{4})[\s\S]{0,180}?1st Prize\s+(\d{4})\s+2nd Prize\s+(\d{4})/gi,
+    /Magnum 4D\s+(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+(\d{2})-(\d{2})-(\d{4})\s+\d+\/\d+\s+(\d{4})\s+(\d{4})\s+\d{4}/gi
+  ];
+  for (const re of magnumPatterns) {
     let m;
-    while ((m = magnumRe.exec(txt)) !== null) {
+    while ((m = re.exec(txt)) !== null) {
       const iso = `${m[3]}-${m[2]}-${m[1]}`;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso > todayIso || parsedByDate.has(iso)) continue;
       const prize1 = m[4];
@@ -3265,6 +3584,31 @@ async function fetchLiveMalayResults() {
         twoDigitsTop: prize1.slice(-2),
         twoDigitsBottom: prize2.slice(-2)
       });
+    }
+  }
+}
+async function fetchLiveMalayResults() {
+  const sourceName = "4D88 Magnum 4D Live";
+  const todayIso = getBangkokTodayIso();
+  try {
+    const html = await fetchTextWithTimeout("https://www.4d88.com/", 4500);
+    const cleanHtml = (raw) => raw.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/&nbsp;/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    const parsedByDate = /* @__PURE__ */ new Map();
+    parseMagnumDrawsFromText(cleanHtml(html), todayIso, parsedByDate);
+    const recentMalayDates = getRecentBangkokIsoDates(10).filter((iso) => {
+      const dow = (/* @__PURE__ */ new Date(`${iso}T00:00:00Z`)).getUTCDay();
+      return (dow === 0 || dow === 3 || dow === 6) && !parsedByDate.has(iso);
+    }).slice(0, 3);
+    if (recentMalayDates.length > 0) {
+      const histPages = await Promise.all(
+        recentMalayDates.map(
+          (iso) => fetchTextWithTimeout(`https://app.4d88.asia/history/date?d=${iso}&mode=web`, 4e3).catch(() => "")
+        )
+      );
+      for (const hPage of histPages) {
+        if (!hPage) continue;
+        parseMagnumDrawsFromText(cleanHtml(hPage), todayIso, parsedByDate);
+      }
     }
     const fetchedDraws = Array.from(parsedByDate.values()).sort(
       (a, b) => b.drawDate.localeCompare(a.drawDate)
@@ -3413,18 +3757,29 @@ async function fetchLiveBaacResults() {
   }
 }
 async function fetchLiveGsbResults() {
-  const sourceName = "\u0E01\u0E23\u0E38\u0E07\u0E40\u0E17\u0E1E\u0E18\u0E38\u0E23\u0E01\u0E34\u0E08 / \u0E1C\u0E25\u0E2A\u0E25\u0E32\u0E01\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19";
+  const sourceName = "\u0E01\u0E23\u0E38\u0E07\u0E40\u0E17\u0E1E\u0E18\u0E38\u0E23\u0E01\u0E34\u0E08 / \u0E1C\u0E25\u0E2A\u0E25\u0E32\u0E01\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19\u0E1E\u0E34\u0E40\u0E28\u0E29";
   const todayIso = getBangkokTodayIso();
   try {
     const tagUrl = "https://www.bangkokbiznews.com/tags/%E0%B8%AB%E0%B8%A7%E0%B8%A2%E0%B8%AD%E0%B8%AD%E0%B8%A1%E0%B8%AA%E0%B8%B4%E0%B8%99";
-    const tagHtml = await fetchTextWithTimeout(tagUrl, 4500);
+    const tagHtml = await fetchTextWithTimeout(tagUrl, 4500, { Referer: "https://www.google.com/" }).catch(() => "");
     const nextM = tagHtml.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
     if (!nextM) {
-      return { lotteryType: "gsb", sourceName, fetchedDraws: [], ok: false, error: "\u0E44\u0E21\u0E48\u0E1E\u0E1A\u0E1F\u0E35\u0E14\u0E02\u0E48\u0E32\u0E27\u0E1C\u0E25\u0E2A\u0E25\u0E32\u0E01\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19" };
+      return {
+        lotteryType: "gsb",
+        sourceName,
+        fetchedDraws: [],
+        ok: false,
+        error: "\u0E41\u0E2B\u0E25\u0E48\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E1C\u0E25\u0E2A\u0E25\u0E32\u0E01\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19\u0E1E\u0E34\u0E40\u0E28\u0E29\u0E15\u0E34\u0E14\u0E01\u0E32\u0E23\u0E1B\u0E49\u0E2D\u0E07\u0E01\u0E31\u0E19\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27 (\u0E08\u0E30\u0E2D\u0E31\u0E1B\u0E40\u0E14\u0E15\u0E2D\u0E31\u0E15\u0E42\u0E19\u0E21\u0E31\u0E15\u0E34\u0E43\u0E19\u0E23\u0E2D\u0E1A\u0E16\u0E31\u0E14\u0E44\u0E1B)"
+      };
     }
     const tagData = JSON.parse(nextM[1]);
     const articles = tagData?.props?.pageProps?.articles || [];
-    const candidateUrls = articles.filter((a) => a.link && /ออมสิน/.test(a.title || "")).slice(0, 3).map((a) => a.link.startsWith("http") ? a.link : `https://www.bangkokbiznews.com${a.link}`);
+    const afternoonOrOtherRegex = /(รอบสอง|รอบบ่าย|ภาคบ่าย|ช่วงบ่าย|14[.:]00|สลากกินแบ่งรัฐบาล|หวยรัฐบาล|ลอตเตอรี่รัฐบาล)/i;
+    const candidateUrls = articles.filter((a) => {
+      if (!a.link) return false;
+      const title = a.title || "";
+      return /(ออมสิน|สลากออมสินพิเศษ)/.test(title) && !afternoonOrOtherRegex.test(title);
+    }).slice(0, 4).map((a) => a.link.startsWith("http") ? a.link : `https://www.bangkokbiznews.com${a.link}`);
     const pages = await Promise.all(
       candidateUrls.map((u) => fetchTextWithTimeout(u, 4500).catch(() => null))
     );
@@ -3434,10 +3789,19 @@ async function fetchLiveGsbResults() {
       const artM = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
       const artJson = artM ? JSON.parse(artM[1])?.props?.pageProps?.article : null;
       const title = String(artJson?.title || "");
-      const rawBody = String(artJson?.detail || html).replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ");
-      const r1 = rawBody.match(/อันดับที่\s*1[\s\S]{0,160}?\b(\d{7})\b/);
-      const r2 = rawBody.match(/อันดับที่\s*2[\s\S]{0,160}?\b(\d{7})\b/);
+      if (afternoonOrOtherRegex.test(title)) continue;
+      const rawBody = String(artJson?.detail || html).replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ");
+      if (!/สลากออมสินพิเศษ/.test(title) && !/สลากออมสินพิเศษ/.test(rawBody)) {
+        continue;
+      }
+      const specialIdx = rawBody.search(/ผลสลากออมสินพิเศษ|สลากออมสินพิเศษ/);
+      const sectionBody = specialIdx >= 0 ? rawBody.slice(specialIdx) : rawBody;
+      const r1 = sectionBody.match(/อันดับที่\s*1[\s\S]{0,180}?(?<!\d)(\d(?:\s?\d){6})(?!\d)/);
+      const r2 = sectionBody.match(/อันดับที่\s*2[\s\S]{0,180}?(?<!\d)(\d(?:\s?\d){6})(?!\d)/);
       if (!r1 || !r2) continue;
+      const rank1 = r1[1].replace(/\s+/g, "");
+      const rank2 = r2[1].replace(/\s+/g, "");
+      if (!/^\d{7}$/.test(rank1) || !/^\d{7}$/.test(rank2)) continue;
       let iso = "";
       const slashM = title.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
       const thMonthM = title.match(/(\d{1,2})\s+(ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)\s*(\d{2,4})/);
@@ -3459,8 +3823,6 @@ async function fetchLiveGsbResults() {
         iso = String(artJson.published_at).slice(0, 10);
       }
       if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso > todayIso || parsedByDate.has(iso)) continue;
-      const rank1 = r1[1];
-      const rank2 = r2[1];
       const meta = resolveDateMeta(iso);
       parsedByDate.set(iso, {
         id: `gsb-${iso}`,
@@ -3483,7 +3845,7 @@ async function fetchLiveGsbResults() {
       sourceName,
       fetchedDraws,
       ok: fetchedDraws.length > 0,
-      error: fetchedDraws.length === 0 ? "\u0E1C\u0E25\u0E2A\u0E25\u0E32\u0E01\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19\u0E07\u0E27\u0E14\u0E43\u0E2B\u0E21\u0E48\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E2D\u0E2D\u0E01\u0E2B\u0E23\u0E37\u0E2D\u0E01\u0E33\u0E25\u0E31\u0E07\u0E23\u0E2D\u0E2D\u0E31\u0E1B\u0E40\u0E14\u0E15" : void 0
+      error: fetchedDraws.length === 0 ? "\u0E1C\u0E25\u0E2A\u0E25\u0E32\u0E01\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19\u0E1E\u0E34\u0E40\u0E28\u0E29\u0E07\u0E27\u0E14\u0E43\u0E2B\u0E21\u0E48\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E2D\u0E2D\u0E01\u0E2B\u0E23\u0E37\u0E2D\u0E01\u0E33\u0E25\u0E31\u0E07\u0E23\u0E2D\u0E2D\u0E31\u0E1B\u0E40\u0E14\u0E15 (\u0E1B\u0E23\u0E30\u0E01\u0E32\u0E28\u0E1C\u0E25\u0E04\u0E23\u0E1A 11:10 \u0E19.)" : void 0
     };
   } catch (err) {
     return {
@@ -3491,7 +3853,7 @@ async function fetchLiveGsbResults() {
       sourceName,
       fetchedDraws: [],
       ok: false,
-      error: err?.message || "\u0E44\u0E21\u0E48\u0E2A\u0E32\u0E21\u0E32\u0E23\u0E16\u0E40\u0E0A\u0E37\u0E48\u0E2D\u0E21\u0E15\u0E48\u0E2D\u0E41\u0E2B\u0E25\u0E48\u0E07\u0E1C\u0E25\u0E2A\u0E25\u0E32\u0E01\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19\u0E44\u0E14\u0E49"
+      error: err?.message || "\u0E44\u0E21\u0E48\u0E2A\u0E32\u0E21\u0E32\u0E23\u0E16\u0E40\u0E0A\u0E37\u0E48\u0E2D\u0E21\u0E15\u0E48\u0E2D\u0E41\u0E2B\u0E25\u0E48\u0E07\u0E1C\u0E25\u0E2A\u0E25\u0E32\u0E01\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19\u0E1E\u0E34\u0E40\u0E28\u0E29\u0E44\u0E14\u0E49"
     };
   }
 }
@@ -3511,6 +3873,12 @@ var SEED_DIR = process.cwd();
 var RUNTIME_DIR = isVercelRuntime ? import_os.default.tmpdir() : SEED_DIR;
 var app = (0, import_express.default)();
 app.use(import_express.default.json({ limit: "10mb" }));
+app.use("/api", (_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.setHeader("Pragma", "no-cache");
+  res.setHeader("Expires", "0");
+  next();
+});
 function readJsonFile(filename) {
   const runtimePath = import_path.default.join(RUNTIME_DIR, filename);
   const seedPath = import_path.default.join(SEED_DIR, filename);
@@ -3603,7 +3971,7 @@ var LIVE_SOURCE_LABELS = {
   malay: "4D88 Magnum 4D Live",
   thai: "Sanook \u0E15\u0E23\u0E27\u0E08\u0E2A\u0E25\u0E32\u0E01\u0E01\u0E34\u0E19\u0E41\u0E1A\u0E48\u0E07\u0E23\u0E31\u0E10\u0E1A\u0E32\u0E25",
   baac: "BAAC \u0E18.\u0E01.\u0E2A. Official",
-  gsb: "\u0E01\u0E23\u0E38\u0E07\u0E40\u0E17\u0E1E\u0E18\u0E38\u0E23\u0E01\u0E34\u0E08 / \u0E1C\u0E25\u0E2A\u0E25\u0E32\u0E01\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19"
+  gsb: "\u0E01\u0E23\u0E38\u0E07\u0E40\u0E17\u0E1E\u0E18\u0E38\u0E23\u0E01\u0E34\u0E08 / \u0E1C\u0E25\u0E2A\u0E25\u0E32\u0E01\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19\u0E1E\u0E34\u0E40\u0E28\u0E29"
 };
 function createInitialLiveSyncState(type) {
   return {
@@ -3629,19 +3997,18 @@ var liveSyncState = {
   gsb: createInitialLiveSyncState("gsb")
 };
 var LIVE_CHECK_COOLDOWN_MS = 180 * 1e3;
+var inFlightSyncPromises = {};
+var startupLiveSyncCompleted = false;
+function markStartupLiveSyncCompleted() {
+  startupLiveSyncCompleted = true;
+}
 async function syncLotteryFromLiveSource(type, options) {
+  const existingFlight = inFlightSyncPromises[type];
+  if (existingFlight) {
+    return existingFlight;
+  }
   const state = liveSyncState[type];
   const cfg = LOTTERY_CONFIGS[type];
-  if (state.isSyncing) {
-    return {
-      ok: true,
-      addedCount: 0,
-      updatedCount: 0,
-      changedDraws: [],
-      message: `\u0E01\u0E33\u0E25\u0E31\u0E07\u0E14\u0E36\u0E07\u0E1C\u0E25${cfg.shortName}\u0E2D\u0E22\u0E39\u0E48 \u0E01\u0E23\u0E38\u0E13\u0E32\u0E23\u0E2D\u0E2A\u0E31\u0E01\u0E04\u0E23\u0E39\u0E48...`,
-      skippedByCooldown: true
-    };
-  }
   if (!options?.force && state.lastCheckedAt) {
     const elapsed = Date.now() - new Date(state.lastCheckedAt).getTime();
     if (elapsed < LIVE_CHECK_COOLDOWN_MS) {
@@ -3655,119 +4022,192 @@ async function syncLotteryFromLiveSource(type, options) {
       };
     }
   }
-  state.isSyncing = true;
-  state.lastCheckedAt = (/* @__PURE__ */ new Date()).toISOString();
-  try {
-    const outcome = await fetchLiveResultsByType(type);
-    state.sourceName = outcome.sourceName;
-    if (!outcome.ok || outcome.fetchedDraws.length === 0) {
-      state.lastError = outcome.error || "\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E1C\u0E25\u0E23\u0E32\u0E07\u0E27\u0E31\u0E25\u0E07\u0E27\u0E14\u0E43\u0E2B\u0E21\u0E48\u0E08\u0E32\u0E01\u0E41\u0E2B\u0E25\u0E48\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25";
-      const fallbackMsg = `${cfg.flag} ${cfg.shortName}: ${state.lastError}`;
-      state.lastResultSummary = fallbackMsg;
+  const runPromise = (async () => {
+    state.isSyncing = true;
+    state.lastCheckedAt = (/* @__PURE__ */ new Date()).toISOString();
+    try {
+      const outcome = await fetchLiveResultsByType(type);
+      state.sourceName = outcome.sourceName;
+      if (!outcome.ok || outcome.fetchedDraws.length === 0) {
+        state.lastError = outcome.error || "\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E1C\u0E25\u0E23\u0E32\u0E07\u0E27\u0E31\u0E25\u0E07\u0E27\u0E14\u0E43\u0E2B\u0E21\u0E48\u0E08\u0E32\u0E01\u0E41\u0E2B\u0E25\u0E48\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25";
+        const fallbackMsg = `${cfg.flag} ${cfg.shortName}: ${state.lastError}`;
+        state.lastResultSummary = fallbackMsg;
+        return {
+          ok: false,
+          addedCount: 0,
+          updatedCount: 0,
+          changedDraws: [],
+          message: fallbackMsg
+        };
+      }
+      const baseMap = /* @__PURE__ */ new Map();
+      for (const d of getBaseDrawsByType(type)) baseMap.set(d.drawDate, d);
+      const customMap = /* @__PURE__ */ new Map();
+      for (const d of customDrawsMap[type]) customMap.set(d.drawDate, d);
+      let addedCount = 0;
+      let updatedCount = 0;
+      const changedDraws = [];
+      for (const liveDraw of outcome.fetchedDraws) {
+        const existingCustom = customMap.get(liveDraw.drawDate);
+        const existingBase = baseMap.get(liveDraw.drawDate);
+        const existing = existingCustom || existingBase;
+        if (existingCustom && existingCustom.id.startsWith("manual-") && !existingCustom.isPartial) {
+          continue;
+        }
+        if (!existing) {
+          customMap.set(liveDraw.drawDate, liveDraw);
+          addedCount += 1;
+          changedDraws.push(liveDraw);
+        } else {
+          const wasPartial = Boolean(existing.isPartial);
+          const numbersDiffer = existing.sixDigits !== liveDraw.sixDigits || existing.threeDigitsTop !== liveDraw.threeDigitsTop || existing.twoDigitsBottom !== liveDraw.twoDigitsBottom;
+          const replacesBaseSeed = !existingCustom && numbersDiffer;
+          if ((wasPartial || replacesBaseSeed || existingCustom && numbersDiffer) && !liveDraw.isPartial) {
+            customMap.set(liveDraw.drawDate, liveDraw);
+            updatedCount += 1;
+            changedDraws.push(liveDraw);
+          }
+        }
+      }
+      if (addedCount > 0 || updatedCount > 0) {
+        customDrawsMap[type] = Array.from(customMap.values()).sort(
+          (a, b) => b.drawDate.localeCompare(a.drawDate)
+        );
+        saveCustomDrawsByType(type, customDrawsMap[type]);
+        console.log(
+          `[LiveSync] ${cfg.shortName}: added=${addedCount}, updated=${updatedCount} (latest=${outcome.fetchedDraws[0].drawDate} ${outcome.fetchedDraws[0].threeDigitsTop}-${outcome.fetchedDraws[0].twoDigitsBottom})`
+        );
+      }
+      const latest = outcome.fetchedDraws[0];
+      state.lastSyncedAt = (/* @__PURE__ */ new Date()).toISOString();
+      state.latestLiveDrawDate = latest.drawDate;
+      state.latestLiveNumbers = `${latest.sixDigits} (\u0E1A\u0E19 ${latest.threeDigitsTop} / \u0E25\u0E48\u0E32\u0E07 ${latest.twoDigitsBottom})`;
+      state.addedCount = addedCount;
+      state.updatedCount = updatedCount;
+      state.lastError = null;
+      const msg = addedCount > 0 || updatedCount > 0 ? `${cfg.flag} \u0E14\u0E36\u0E07\u0E1C\u0E25\u0E08\u0E23\u0E34\u0E07${cfg.shortName}\u0E2A\u0E33\u0E40\u0E23\u0E47\u0E08! \u0E40\u0E1E\u0E34\u0E48\u0E21\u0E43\u0E2B\u0E21\u0E48 ${addedCount} \u0E07\u0E27\u0E14, \u0E2D\u0E31\u0E1B\u0E40\u0E14\u0E15\u0E2A\u0E21\u0E1A\u0E39\u0E23\u0E13\u0E4C ${updatedCount} \u0E07\u0E27\u0E14 (\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 ${latest.drawDateThai}: \u0E1A\u0E19 ${latest.threeDigitsTop} \u0E25\u0E48\u0E32\u0E07 ${latest.twoDigitsBottom})` : `${cfg.flag} \u0E1C\u0E25${cfg.shortName}\u0E40\u0E1B\u0E47\u0E19\u0E1B\u0E31\u0E08\u0E08\u0E38\u0E1A\u0E31\u0E19\u0E41\u0E25\u0E49\u0E27 (\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 ${latest.drawDateThai}: \u0E1A\u0E19 ${latest.threeDigitsTop} \u0E25\u0E48\u0E32\u0E07 ${latest.twoDigitsBottom})`;
+      state.lastResultSummary = msg;
+      return {
+        ok: true,
+        addedCount,
+        updatedCount,
+        changedDraws,
+        latestDraw: latest,
+        message: msg
+      };
+    } catch (err) {
+      const errMsg = err?.message || "\u0E40\u0E01\u0E34\u0E14\u0E02\u0E49\u0E2D\u0E1C\u0E34\u0E14\u0E1E\u0E25\u0E32\u0E14\u0E43\u0E19\u0E01\u0E32\u0E23\u0E14\u0E36\u0E07\u0E1C\u0E25\u0E08\u0E23\u0E34\u0E07";
+      state.lastError = errMsg;
+      state.lastResultSummary = errMsg;
       return {
         ok: false,
         addedCount: 0,
         updatedCount: 0,
         changedDraws: [],
-        message: fallbackMsg
+        message: errMsg
       };
+    } finally {
+      state.isSyncing = false;
+      delete inFlightSyncPromises[type];
     }
-    const baseMap = /* @__PURE__ */ new Map();
-    for (const d of getBaseDrawsByType(type)) baseMap.set(d.drawDate, d);
-    const customMap = /* @__PURE__ */ new Map();
-    for (const d of customDrawsMap[type]) customMap.set(d.drawDate, d);
-    let addedCount = 0;
-    let updatedCount = 0;
-    const changedDraws = [];
-    for (const liveDraw of outcome.fetchedDraws) {
-      const existingCustom = customMap.get(liveDraw.drawDate);
-      const existingBase = baseMap.get(liveDraw.drawDate);
-      const existing = existingCustom || existingBase;
-      if (existingCustom && existingCustom.id.startsWith("manual-") && !existingCustom.isPartial) {
-        continue;
-      }
-      if (!existing) {
-        customMap.set(liveDraw.drawDate, liveDraw);
-        addedCount += 1;
-        changedDraws.push(liveDraw);
-      } else {
-        const wasPartial = Boolean(existing.isPartial);
-        const numbersDiffer = existing.sixDigits !== liveDraw.sixDigits || existing.threeDigitsTop !== liveDraw.threeDigitsTop || existing.twoDigitsBottom !== liveDraw.twoDigitsBottom;
-        const replacesBaseSeed = !existingCustom && numbersDiffer;
-        if ((wasPartial || replacesBaseSeed || existingCustom && numbersDiffer) && !liveDraw.isPartial) {
-          customMap.set(liveDraw.drawDate, liveDraw);
-          updatedCount += 1;
-          changedDraws.push(liveDraw);
-        }
-      }
-    }
-    if (addedCount > 0 || updatedCount > 0) {
-      customDrawsMap[type] = Array.from(customMap.values()).sort(
-        (a, b) => b.drawDate.localeCompare(a.drawDate)
-      );
-      saveCustomDrawsByType(type, customDrawsMap[type]);
-      console.log(
-        `[LiveSync] ${cfg.shortName}: added=${addedCount}, updated=${updatedCount} (latest=${outcome.fetchedDraws[0].drawDate} ${outcome.fetchedDraws[0].threeDigitsTop}-${outcome.fetchedDraws[0].twoDigitsBottom})`
-      );
-    }
-    const latest = outcome.fetchedDraws[0];
-    state.lastSyncedAt = (/* @__PURE__ */ new Date()).toISOString();
-    state.latestLiveDrawDate = latest.drawDate;
-    state.latestLiveNumbers = `${latest.sixDigits} (\u0E1A\u0E19 ${latest.threeDigitsTop} / \u0E25\u0E48\u0E32\u0E07 ${latest.twoDigitsBottom})`;
-    state.addedCount = addedCount;
-    state.updatedCount = updatedCount;
-    state.lastError = null;
-    const msg = addedCount > 0 || updatedCount > 0 ? `${cfg.flag} \u0E14\u0E36\u0E07\u0E1C\u0E25\u0E08\u0E23\u0E34\u0E07${cfg.shortName}\u0E2A\u0E33\u0E40\u0E23\u0E47\u0E08! \u0E40\u0E1E\u0E34\u0E48\u0E21\u0E43\u0E2B\u0E21\u0E48 ${addedCount} \u0E07\u0E27\u0E14, \u0E2D\u0E31\u0E1B\u0E40\u0E14\u0E15\u0E2A\u0E21\u0E1A\u0E39\u0E23\u0E13\u0E4C ${updatedCount} \u0E07\u0E27\u0E14 (\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 ${latest.drawDateThai}: \u0E1A\u0E19 ${latest.threeDigitsTop} \u0E25\u0E48\u0E32\u0E07 ${latest.twoDigitsBottom})` : `${cfg.flag} \u0E1C\u0E25${cfg.shortName}\u0E40\u0E1B\u0E47\u0E19\u0E1B\u0E31\u0E08\u0E08\u0E38\u0E1A\u0E31\u0E19\u0E41\u0E25\u0E49\u0E27 (\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 ${latest.drawDateThai}: \u0E1A\u0E19 ${latest.threeDigitsTop} \u0E25\u0E48\u0E32\u0E07 ${latest.twoDigitsBottom})`;
-    state.lastResultSummary = msg;
-    return {
-      ok: true,
-      addedCount,
-      updatedCount,
-      changedDraws,
-      latestDraw: latest,
-      message: msg
-    };
-  } catch (err) {
-    const errMsg = err?.message || "\u0E40\u0E01\u0E34\u0E14\u0E02\u0E49\u0E2D\u0E1C\u0E34\u0E14\u0E1E\u0E25\u0E32\u0E14\u0E43\u0E19\u0E01\u0E32\u0E23\u0E14\u0E36\u0E07\u0E1C\u0E25\u0E08\u0E23\u0E34\u0E07";
-    state.lastError = errMsg;
-    state.lastResultSummary = errMsg;
-    return {
-      ok: false,
-      addedCount: 0,
-      updatedCount: 0,
-      changedDraws: [],
-      message: errMsg
-    };
-  } finally {
-    state.isSyncing = false;
-  }
+  })();
+  inFlightSyncPromises[type] = runPromise;
+  return runPromise;
 }
 async function syncAllLotteriesFromLive(options) {
-  return Promise.all(ALL_LOTTERY_TYPES.map((lt) => syncLotteryFromLiveSource(lt, options)));
+  const types = options?.types && options.types.length > 0 ? options.types : ALL_LOTTERY_TYPES;
+  const results = await Promise.all(types.map((lt) => syncLotteryFromLiveSource(lt, options)));
+  if (!options?.types || options.types.length === ALL_LOTTERY_TYPES.length) {
+    startupLiveSyncCompleted = true;
+  }
+  return results;
 }
 function getBangkokDateParts() {
   const bkk = new Date(Date.now() + 7 * 60 * 60 * 1e3);
+  const hh = String(bkk.getUTCHours()).padStart(2, "0");
+  const mm = String(bkk.getUTCMinutes()).padStart(2, "0");
+  const ss = String(bkk.getUTCSeconds()).padStart(2, "0");
+  const todayIso = bkk.toISOString().slice(0, 10);
   return {
     bangkokDate: bkk,
-    todayIso: bkk.toISOString().slice(0, 10),
+    todayIso,
+    bangkokTimeLabel: `${hh}:${mm}:${ss} (Asia/Bangkok GMT+7)`,
+    bangkokHHMM: `${hh}:${mm}`,
     dayOfWeek: bkk.getUTCDay(),
+    dayOfMonth: bkk.getUTCDate(),
     totalMin: bkk.getUTCHours() * 60 + bkk.getUTCMinutes()
   };
 }
-async function runPostDrawLiveSyncCheck() {
+var POST_DRAW_FETCH_WINDOWS = {
+  gsb: {
+    startMin: 11 * 60 + 15,
+    // Draw 10:30, full result 11:10 -> auto-fetch 11:20 BKK (days 1 & 16)
+    endMin: 13 * 60 + 45,
+    // Strictly end before afternoon 14:00 draws so afternoon results never mix
+    cronTimeBkk: "11:20 \u0E19. (\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48 1 \u0E41\u0E25\u0E30 16)",
+    scheduleNote: "\u0E1C\u0E25\u0E2A\u0E25\u0E32\u0E01\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19\u0E1E\u0E34\u0E40\u0E28\u0E29 (\u0E2D\u0E2D\u0E01 10:30 \u0E19. \u0E1B\u0E23\u0E30\u0E01\u0E32\u0E28\u0E1C\u0E25\u0E04\u0E23\u0E1A 11:10 \u0E19.)"
+  },
+  baac: {
+    startMin: 10 * 60 + 45,
+    // Draw 10:30 -> auto-fetch ~10:50 / 11:20 BKK (day 16)
+    endMin: 13 * 60 + 45,
+    cronTimeBkk: "10:50 \u0E19. (\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48 16)",
+    scheduleNote: "\u0E2A\u0E25\u0E32\u0E01 \u0E18.\u0E01.\u0E2A. (\u0E2D\u0E2D\u0E01 10:30 \u0E19.)"
+  },
+  thai: {
+    startMin: 16 * 60 + 10,
+    // Draw 15:30 -> auto-fetch 16:15 BKK (days 1 & 16)
+    endMin: 19 * 60 + 30,
+    cronTimeBkk: "16:15 \u0E19. (\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48 1 \u0E41\u0E25\u0E30 16)",
+    scheduleNote: "\u0E2A\u0E25\u0E32\u0E01\u0E01\u0E34\u0E19\u0E41\u0E1A\u0E48\u0E07\u0E23\u0E31\u0E10\u0E1A\u0E32\u0E25\u0E44\u0E17\u0E22 (\u0E2D\u0E2D\u0E01 15:30 \u0E19.)"
+  },
+  hanoi: {
+    startMin: 18 * 60 + 40,
+    // Draw 18:30 -> auto-fetch 18:45 BKK (daily)
+    endMin: 22 * 60 + 30,
+    cronTimeBkk: "18:45 \u0E19. (\u0E17\u0E38\u0E01\u0E27\u0E31\u0E19)",
+    scheduleNote: "\u0E2B\u0E27\u0E22\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21/\u0E2E\u0E32\u0E19\u0E2D\u0E22\u0E1B\u0E01\u0E15\u0E34 (\u0E2D\u0E2D\u0E01 18:30 \u0E19.)"
+  },
+  malay: {
+    startMin: 18 * 60 + 40,
+    // Draw 18:30 -> auto-fetch 18:45 BKK (Sun/Wed/Sat)
+    endMin: 22 * 60 + 30,
+    cronTimeBkk: "18:45 \u0E19. (\u0E1E\u0E38\u0E18 \u0E40\u0E2A\u0E32\u0E23\u0E4C \u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C)",
+    scheduleNote: "\u0E2B\u0E27\u0E22\u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C Magnum 4D (\u0E2D\u0E2D\u0E01 18:30 \u0E19.)"
+  },
+  lao: {
+    startMin: 20 * 60 + 40,
+    // Draw 20:30 -> auto-fetch 20:45 BKK (Mon-Fri)
+    endMin: 23 * 60 + 30,
+    cronTimeBkk: "20:45 \u0E19. (\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C\u2013\u0E28\u0E38\u0E01\u0E23\u0E4C)",
+    scheduleNote: "\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27\u0E1E\u0E31\u0E12\u0E19\u0E32 (\u0E2D\u0E2D\u0E01 20:30 \u0E19.)"
+  }
+};
+async function runPostDrawLiveSyncCheck(options) {
   const { bangkokDate, todayIso, totalMin } = getBangkokDateParts();
-  for (const lt of ALL_LOTTERY_TYPES) {
+  const candidates = options?.targetTypes && options.targetTypes.length > 0 ? options.targetTypes : ALL_LOTTERY_TYPES;
+  const results = [];
+  for (const lt of candidates) {
     const cfg = LOTTERY_CONFIGS[lt];
-    if (!isLotteryDrawOnDate(cfg, bangkokDate)) continue;
-    const startMin = lt === "baac" ? 10 * 60 + 32 : lt === "gsb" ? 14 * 60 + 2 : lt === "thai" ? 15 * 60 + 32 : lt === "lao" ? 20 * 60 + 32 : lt === "malay" ? 19 * 60 : 18 * 60 + 32;
-    const endMin = lt === "baac" ? 14 * 60 + 30 : lt === "gsb" ? 18 * 60 : lt === "thai" ? 19 * 60 + 30 : lt === "lao" ? 23 * 60 + 30 : 22 * 60 + 30;
-    if (totalMin < startMin || totalMin > endMin) continue;
+    if (!options?.force && !isLotteryDrawOnDate(cfg, bangkokDate)) {
+      results.push({ lotteryType: lt, skipped: "\u0E44\u0E21\u0E48\u0E2D\u0E22\u0E39\u0E48\u0E27\u0E31\u0E19\u0E2D\u0E2D\u0E01\u0E23\u0E32\u0E07\u0E27\u0E31\u0E25 (Asia/Bangkok GMT+7)" });
+      continue;
+    }
+    const win = POST_DRAW_FETCH_WINDOWS[lt];
+    if (!options?.ignoreWindow && !options?.force && (totalMin < win.startMin || totalMin > win.endMin)) {
+      results.push({ lotteryType: lt, skipped: `\u0E19\u0E2D\u0E01\u0E0A\u0E48\u0E27\u0E07\u0E40\u0E27\u0E25\u0E32 Auto-Fetch (${win.cronTimeBkk})` });
+      continue;
+    }
     const latest = getAllDraws(lt)[0];
-    const needsTodayUpdate = !latest || latest.drawDate < todayIso || Boolean(latest.isPartial);
+    const needsTodayUpdate = options?.force || !latest || latest.drawDate < todayIso || Boolean(latest.isPartial);
     if (needsTodayUpdate) {
-      await syncLotteryFromLiveSource(lt);
+      const outcome = await syncLotteryFromLiveSource(lt, { force: Boolean(options?.force) });
+      results.push({ lotteryType: lt, outcome });
+    } else {
+      results.push({ lotteryType: lt, skipped: `\u0E2D\u0E31\u0E1B\u0E40\u0E14\u0E15\u0E1C\u0E25\u0E07\u0E27\u0E14 ${todayIso} \u0E04\u0E23\u0E1A\u0E16\u0E49\u0E27\u0E19\u0E41\u0E25\u0E49\u0E27` });
     }
   }
+  return results;
 }
 function loadConfig() {
   const parsed = readJsonFile(CONFIG_FILENAME);
@@ -3801,13 +4241,17 @@ function loadPosts() {
   const bot2List = conv3D.derivedTwoDigits.bottomList || [conv3D.derivedTwoDigits.bottom];
   const hasUpcoming = existing.some((p) => p.drawDate === upcoming.drawDate);
   if (!hasUpcoming) {
+    const isCoolDown = single19.signalAction === "COOL_DOWN";
     existing.unshift({
       id: `post-${upcoming.drawDate}`,
       drawDate: upcoming.drawDate,
       drawDateThai: upcoming.drawDateThai,
       scheduledTime: `${upcoming.postScheduledDate}T09:30:00`,
       status: "scheduled",
-      content: `\u{1F1F1}\u{1F1E6} \u0E2A\u0E23\u0E38\u0E1B\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27\u0E1E\u0E31\u0E12\u0E19\u0E32 \u0E1B\u0E23\u0E30\u0E08\u0E33${upcoming.drawDateThai} \u{1F1F1}\u{1F1E6}
+      content: isCoolDown ? `\u{1F1F1}\u{1F1E6} \u0E1B\u0E23\u0E30\u0E01\u0E32\u0E28\u0E2A\u0E16\u0E32\u0E19\u0E30\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27\u0E1E\u0E31\u0E12\u0E19\u0E32 \u0E1B\u0E23\u0E30\u0E08\u0E33${upcoming.drawDateThai} \u{1F1F1}\u{1F1E6}
+(Engine V6.0 \u2022 ${single19.signalActionLabel})
+\u23F8\uFE0F \u0E23\u0E30\u0E1A\u0E1A Circuit Breaker \u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27 \u0E40\u0E19\u0E37\u0E48\u0E2D\u0E07\u0E08\u0E32\u0E01\u0E2A\u0E16\u0E32\u0E19\u0E30 PLAY \u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E15\u0E48\u0E2D\u0E01\u0E31\u0E19\u0E04\u0E23\u0E1A ${single19.circuitBreaker?.consecutivePlayMisses ?? 2} \u0E23\u0E2D\u0E1A \u0E41\u0E25\u0E30\u0E01\u0E33\u0E25\u0E31\u0E07\u0E08\u0E33\u0E25\u0E2D\u0E07\u0E1C\u0E25\u0E40\u0E1A\u0E37\u0E49\u0E2D\u0E07\u0E2B\u0E25\u0E31\u0E07\u0E08\u0E19\u0E01\u0E27\u0E48\u0E32\u0E08\u0E30\u0E01\u0E25\u0E31\u0E1A\u0E21\u0E32\u0E40\u0E02\u0E49\u0E32\u0E40\u0E1B\u0E49\u0E32\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E19\u0E49\u0E2D\u0E22 1 \u0E23\u0E2D\u0E1A
+#\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27 #\u0E2B\u0E27\u0E22\u0E1E\u0E31\u0E12\u0E19\u0E32 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27` : `\u{1F1F1}\u{1F1E6} \u0E2A\u0E23\u0E38\u0E1B\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27\u0E1E\u0E31\u0E12\u0E19\u0E32 \u0E1B\u0E23\u0E30\u0E08\u0E33${upcoming.drawDateThai} \u{1F1F1}\u{1F1E6}
 (Engine V5 \u0E23\u0E39\u0E14 1 \u0E15\u0E31\u0E27 19 \u0E1B\u0E23\u0E30\u0E15\u0E39 \u0E1A\u0E19+\u0E25\u0E48\u0E32\u0E07 \u2022 ${single19.signalActionLabel})
 \u{1F4CA} Backtest 35 \u0E07\u0E27\u0E14: ${single19.hitRatePercent}% (PLAY ${single19.gatedHitRatePercent}%) | 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14: ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%)
 
@@ -3830,7 +4274,13 @@ function loadPosts() {
 
 \u{1F4CC} \u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E04\u0E33\u0E19\u0E27\u0E13\u0E15\u0E32\u0E21\u0E2B\u0E25\u0E31\u0E01\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E22\u0E49\u0E2D\u0E19\u0E2B\u0E25\u0E31\u0E07 \u0E42\u0E1B\u0E23\u0E14\u0E40\u0E2A\u0E35\u0E48\u0E22\u0E07\u0E42\u0E0A\u0E04\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E21\u0E35\u0E2A\u0E15\u0E34
 #\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27 #\u0E23\u0E39\u0E1419\u0E1B\u0E23\u0E30\u0E15\u0E39 #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27 #2\u0E15\u0E31\u0E27\u0E1A\u0E19 #15\u0E0A\u0E38\u0E14\u0E01\u0E31\u0E19\u0E2B\u0E25\u0E38\u0E14 #\u0E2B\u0E27\u0E22\u0E1E\u0E31\u0E12\u0E19\u0E32 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27`,
-      highlightNumbers: {
+      highlightNumbers: isCoolDown ? {
+        main: "\u23F8\uFE0F",
+        secondary: "\u23F8\uFE0F",
+        twoDigits: [],
+        threeDigits: [],
+        fourDigits: []
+      } : {
         main: mainD,
         secondary: secD,
         twoDigits: [...top2List.slice(0, 3), ...bot2List.slice(0, 3)],
@@ -4083,6 +4533,14 @@ app.post("/api/ai/analyze", async (req, res) => {
   const secD = single19.backupPick.digit;
   const thirdD = String(stats.recommendedRunDigits?.[2] ?? stats.hotDigits[2] ?? defaultConv3D.mainPick[2]);
   const buildV3FbPost = (dateLabel, pick3, perms, jackpot4, top2, bot2, d1, d2) => {
+    if (single19.signalAction === "COOL_DOWN") {
+      return `${cfg.flag} \u0E1B\u0E23\u0E30\u0E01\u0E32\u0E28\u0E2A\u0E16\u0E32\u0E19\u0E30${cfg.name} \u0E1B\u0E23\u0E30\u0E08\u0E33${dateLabel} ${cfg.flag}
+(Engine V6.0 Dual-Regime + Circuit Breaker)
+\u{1F6A6} \u0E2A\u0E16\u0E32\u0E19\u0E30: ${single19.signalActionLabel}
+
+\u23F8\uFE0F \u0E23\u0E30\u0E1A\u0E1A Circuit Breaker \u0E17\u0E33\u0E07\u0E32\u0E19\u0E2D\u0E31\u0E15\u0E42\u0E19\u0E21\u0E31\u0E15\u0E34: \u0E2A\u0E16\u0E32\u0E19\u0E30 PLAY \u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E15\u0E48\u0E2D\u0E01\u0E31\u0E19\u0E04\u0E23\u0E1A ${single19.circuitBreaker?.consecutivePlayMisses ?? 2} \u0E23\u0E2D\u0E1A \u0E08\u0E36\u0E07\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19\u0E2A\u0E16\u0E32\u0E19\u0E30\u0E23\u0E2D\u0E1A\u0E1B\u0E31\u0E08\u0E08\u0E38\u0E1A\u0E31\u0E19\u0E40\u0E1B\u0E47\u0E19 COOL-DOWN \u0E41\u0E25\u0E30\u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27 \u0E08\u0E19\u0E01\u0E27\u0E48\u0E32\u0E23\u0E30\u0E1A\u0E1A\u0E08\u0E30\u0E08\u0E33\u0E25\u0E2D\u0E07\u0E1C\u0E25\u0E41\u0E25\u0E49\u0E27\u0E01\u0E25\u0E31\u0E1A\u0E21\u0E32\u0E40\u0E02\u0E49\u0E32\u0E40\u0E1B\u0E49\u0E32\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E19\u0E49\u0E2D\u0E22 1 \u0E23\u0E2D\u0E1A\u0E08\u0E36\u0E07\u0E08\u0E30\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E01\u0E15\u0E32\u0E21\u0E1B\u0E01\u0E15\u0E34
+${cfg.hashtags}`;
+    }
     const shieldList = defaultConv3D.doubleShieldSets || [];
     const animalLine = cfg.hasAnimals ? `
 \u{1F409} \u0E19\u0E32\u0E21\u0E2A\u0E31\u0E15\u0E27\u0E4C\u0E21\u0E07\u0E04\u0E25: ${defaultConv3D.animalLink.name} (${defaultConv3D.animalLink.number}) / ${defaultConv3D.animalBackup.name} (${defaultConv3D.animalBackup.number})` : "";
@@ -4109,6 +4567,46 @@ app.post("/api/ai/analyze", async (req, res) => {
 \u{1F4CC} \u0E2A\u0E19\u0E31\u0E1A\u0E2A\u0E19\u0E38\u0E19\u0E01\u0E32\u0E23\u0E40\u0E2A\u0E35\u0E48\u0E22\u0E07\u0E42\u0E0A\u0E04\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E21\u0E35\u0E2A\u0E15\u0E34 \u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E19\u0E35\u0E49\u0E04\u0E33\u0E19\u0E27\u0E13\u0E15\u0E32\u0E21\u0E2B\u0E25\u0E31\u0E01\u0E04\u0E13\u0E34\u0E15\u0E28\u0E32\u0E2A\u0E15\u0E23\u0E4C\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E41\u0E25\u0E30\u0E04\u0E27\u0E32\u0E21\u0E19\u0E48\u0E32\u0E08\u0E30\u0E40\u0E1B\u0E47\u0E19
 ${cfg.hashtags}`;
   };
+  if (single19.signalAction === "COOL_DOWN") {
+    const drawDateThai = targetDate || upcoming.drawDateThai;
+    const day = focusDay || upcoming.dayOfWeekThai;
+    return res.json({
+      success: true,
+      result: {
+        lotteryType,
+        targetDrawDate: upcoming.drawDate,
+        targetDrawDateThai: drawDateThai,
+        dayOfWeekThai: day,
+        highlightMain: "\u23F8\uFE0F",
+        highlightSecondary: "\u23F8\uFE0F",
+        runningDigits: [],
+        threeDigitConviction: defaultConv3D,
+        fourDigitConviction: defaultConv4D,
+        fourDigitsSet: [],
+        threeDigitsDirect: [],
+        threeDigitsSwap: [],
+        twoDigitsTop: [],
+        twoDigitsBottom: [],
+        animalPicks: [],
+        confidenceScore: 0,
+        rationale: defaultConv3D.strategyReason,
+        sourceBreakdown: customWeights || {
+          historical: 15,
+          dayOfWeek: 12,
+          kamlangWan: 12,
+          animal: cfg.hasAnimals ? 10 : 0,
+          flowMomentum: 12,
+          killNumbers: 5,
+          crossPosition: 12,
+          sumRange: 8,
+          expertConsensus: 7,
+          aiDeep: 12
+        },
+        facebookPostContent: buildV3FbPost(drawDateThai, "---", [], "----", [], [], "\u23F8\uFE0F", "\u23F8\uFE0F"),
+        generatedAt: (/* @__PURE__ */ new Date()).toISOString()
+      }
+    });
+  }
   try {
     const ai = getGenAIClient();
     if (!ai) {
@@ -4465,8 +4963,10 @@ function normalizeEnabledLotteries(input) {
 function loadTelegramConfig() {
   const envAlertTime = (process.env.TELEGRAM_ALERT_TIME || "").trim();
   const envEarlyAlertTime = (process.env.TELEGRAM_EARLY_ALERT_TIME || "").trim();
+  const envPreDrawAlertTime = (process.env.TELEGRAM_PREDRAW_ALERT_TIME || "").trim();
   const defaultAlert = /^\d{1,2}:\d{2}$/.test(envAlertTime) ? envAlertTime : "17:30";
   const defaultEarly = /^\d{1,2}:\d{2}$/.test(envEarlyAlertTime) ? envEarlyAlertTime : "16:30";
+  const defaultPreDraw = /^\d{1,2}:\d{2}$/.test(envPreDrawAlertTime) ? envPreDrawAlertTime : "18:00";
   const defaultTimeInfo = computeTargetAlertTime(2, defaultAlert);
   const data = readJsonFile(TELEGRAM_CONFIG_FILENAME);
   if (data) {
@@ -4474,6 +4974,7 @@ function loadTelegramConfig() {
     const resolvedCustomTime = /^\d{1,2}:\d{2}$/.test(envAlertTime) ? envAlertTime : data.customAlertTime || defaultAlert;
     const timeInfo = computeTargetAlertTime(hoursAhead, resolvedCustomTime);
     const earlyAlert = /^\d{1,2}:\d{2}$/.test(envEarlyAlertTime) ? envEarlyAlertTime : /^\d{1,2}:\d{2}$/.test(data.earlyAlertTime || "") ? data.earlyAlertTime : defaultEarly;
+    const preDrawAlert = /^\d{1,2}:\d{2}$/.test(envPreDrawAlertTime) ? envPreDrawAlertTime : /^\d{1,2}:\d{2}$/.test(data.preDrawAlertTime || "") ? data.preDrawAlertTime : defaultPreDraw;
     return {
       enabled: data.enabled ?? true,
       botToken: data.botToken || "",
@@ -4484,6 +4985,7 @@ function loadTelegramConfig() {
       hoursAhead,
       customAlertTime: `${String(timeInfo.hour).padStart(2, "0")}:${String(timeInfo.minute).padStart(2, "0")}`,
       earlyAlertTime: earlyAlert,
+      preDrawAlertTime: preDrawAlert,
       enabledLotteries: normalizeEnabledLotteries(data.enabledLotteries),
       targetTime: data.targetTime || timeInfo.label,
       status: data.status || "connected",
@@ -4505,6 +5007,7 @@ function loadTelegramConfig() {
     hoursAhead: 2,
     customAlertTime: `${String(defaultTimeInfo.hour).padStart(2, "0")}:${String(defaultTimeInfo.minute).padStart(2, "0")}`,
     earlyAlertTime: defaultEarly,
+    preDrawAlertTime: defaultPreDraw,
     enabledLotteries: [...ALL_LOTTERY_TYPES],
     targetTime: defaultTimeInfo.label,
     status: "connected",
@@ -4534,13 +5037,16 @@ function getAlertTimeInfoForLottery(lt) {
   if (lt === "hanoi" || lt === "malay") {
     return computeTargetAlertTime(2, telegramConfig.earlyAlertTime || "16:30");
   }
-  return computeTargetAlertTime(2, LOTTERY_CONFIGS[lt].defaultAlertTime);
+  return computeTargetAlertTime(2, telegramConfig.preDrawAlertTime || LOTTERY_CONFIGS[lt].defaultAlertTime);
 }
 function buildDefaultTelegramMessage(upcoming, stats, lotteryType = "lao") {
   const cfg = LOTTERY_CONFIGS[lotteryType];
   const conv3D = stats.threeDigitConviction;
   const single19 = stats.singleDigit19Door;
   const alertTimeStr = getAlertTimeInfoForLottery(lotteryType).label;
+  const isPreDrawLottery = (cfg.alertDaysBefore || 0) >= 1;
+  const drawWhenLabel = upcoming.daysUntilDraw === 0 ? "\u0E2D\u0E2D\u0E01\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49" : upcoming.daysUntilDraw === 1 ? "\u0E2D\u0E2D\u0E01\u0E1E\u0E23\u0E38\u0E48\u0E07\u0E19\u0E35\u0E49" : isPreDrawLottery ? "\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E25\u0E48\u0E27\u0E07\u0E2B\u0E19\u0E49\u0E32 1 \u0E27\u0E31\u0E19" : "\u0E07\u0E27\u0E14\u0E16\u0E31\u0E14\u0E44\u0E1B";
+  const alertTimingSuffix = isPreDrawLottery ? " (\u0E01\u0E48\u0E2D\u0E19\u0E2B\u0E27\u0E22\u0E2D\u0E2D\u0E01 1 \u0E27\u0E31\u0E19)" : "";
   const mainD = single19.primaryPick.digit;
   const secD = single19.backupPick.digit;
   const top2Str = (conv3D.derivedTwoDigits.topList || [conv3D.derivedTwoDigits.top]).slice(0, 5).join(" - ");
@@ -4548,9 +5054,23 @@ function buildDefaultTelegramMessage(upcoming, stats, lotteryType = "lao") {
   const doubleShields = (conv3D.doubleShieldSets || conv3D.fifteenSetsPortfolio.doubleShieldSets || []).join(" - ");
   const animalLine = cfg.hasAnimals ? `
 \u{1F409} <b>\u0E19\u0E32\u0E21\u0E2A\u0E31\u0E15\u0E27\u0E4C\u0E21\u0E07\u0E04\u0E25:</b> ${escapeHtml(conv3D.animalLink.name)} (${conv3D.animalLink.number}) / ${escapeHtml(conv3D.animalBackup.name)} (${conv3D.animalBackup.number})` : "";
-  const closeHint = lotteryType === "lao" ? "20:00 \u0E19." : lotteryType === "baac" ? "10:15 \u0E19." : lotteryType === "gsb" ? "13:30 \u0E19." : lotteryType === "thai" ? "15:00 \u0E19." : "18:00 \u0E19.";
-  return `${cfg.flag}<b>\u3010 \u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01\u0E01\u0E25\u0E38\u0E48\u0E21! ${escapeHtml(cfg.name)}\u0E2D\u0E2D\u0E01\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49 \u3011</b>${cfg.flag}
-\u23F0 \u0E40\u0E27\u0E25\u0E32\u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19 ${alertTimeStr} (\u0E2B\u0E27\u0E22\u0E2D\u0E2D\u0E01\u0E40\u0E27\u0E25\u0E32 ${cfg.drawTimeLabel})
+  const closeHint = lotteryType === "lao" ? "20:00 \u0E19." : lotteryType === "baac" ? "10:15 \u0E19." : lotteryType === "gsb" ? "10:15 \u0E19." : lotteryType === "thai" ? "15:00 \u0E19." : "18:00 \u0E19.";
+  if (single19.signalAction === "COOL_DOWN") {
+    const missCount = single19.circuitBreaker?.consecutivePlayMisses ?? 2;
+    return `${cfg.flag}<b>\u3010 \u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01\u0E01\u0E25\u0E38\u0E48\u0E21! ${escapeHtml(cfg.name)}${drawWhenLabel} \u3011</b>${cfg.flag}
+\u23F0 \u0E40\u0E27\u0E25\u0E32\u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19 ${alertTimeStr}${alertTimingSuffix} (\u0E2B\u0E27\u0E22\u0E2D\u0E2D\u0E01\u0E40\u0E27\u0E25\u0E32 ${cfg.drawTimeLabel})
+\u{1F4C5} \u0E07\u0E27\u0E14\u0E1B\u0E23\u0E30\u0E08\u0E33${escapeHtml(upcoming.drawDateThai)}
+\u{1F6A6} <b>\u0E2A\u0E16\u0E32\u0E19\u0E30\u0E15\u0E31\u0E27\u0E01\u0E23\u0E2D\u0E07 V6.0 (Circuit Breaker):</b> ${escapeHtml(single19.signalActionLabel)}
+\u{1F4CA} <i>35 \u0E07\u0E27\u0E14\u0E40\u0E02\u0E49\u0E32 ${single19.hitRatePercent}% (PLAY ${single19.gatedHitRatePercent}%) \u2022 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%)</i>
+
+\u23F8\uFE0F <b>\u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27 (\u0E1E\u0E31\u0E01\u0E14\u0E39\u0E40\u0E0A\u0E34\u0E07):</b>
+\u0E15\u0E23\u0E27\u0E08\u0E2A\u0E2D\u0E1A\u0E1B\u0E23\u0E30\u0E27\u0E31\u0E15\u0E34\u0E22\u0E49\u0E2D\u0E19\u0E2B\u0E25\u0E31\u0E07\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E23\u0E2D\u0E1A\u0E17\u0E35\u0E48\u0E2A\u0E31\u0E48\u0E07 <b>PLAY</b> \u0E1E\u0E1A\u0E27\u0E48\u0E32\u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E15\u0E48\u0E2D\u0E01\u0E31\u0E19\u0E04\u0E23\u0E1A <b>${missCount} \u0E23\u0E2D\u0E1A</b> \u0E23\u0E30\u0E1A\u0E1A Circuit Breaker \u0E08\u0E36\u0E07\u0E1E\u0E31\u0E01\u0E01\u0E32\u0E23\u0E41\u0E2A\u0E14\u0E07\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27\u0E40\u0E1E\u0E37\u0E48\u0E2D\u0E16\u0E19\u0E2D\u0E21\u0E40\u0E07\u0E34\u0E19\u0E15\u0E49\u0E19
+
+\u{1F504} <b>\u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02\u0E01\u0E32\u0E23\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E01:</b>
+\u0E23\u0E30\u0E1A\u0E1A\u0E01\u0E33\u0E25\u0E31\u0E07\u0E08\u0E33\u0E25\u0E2D\u0E07\u0E1C\u0E25\u0E40\u0E1A\u0E37\u0E49\u0E2D\u0E07\u0E2B\u0E25\u0E31\u0E07\u0E15\u0E48\u0E2D\u0E40\u0E19\u0E37\u0E48\u0E2D\u0E07 \u0E08\u0E19\u0E01\u0E27\u0E48\u0E32\u0E23\u0E2D\u0E1A <b>PLAY</b> \u0E08\u0E30\u0E01\u0E25\u0E31\u0E1A\u0E21\u0E32\u0E40\u0E02\u0E49\u0E32\u0E40\u0E1B\u0E49\u0E32\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E19\u0E49\u0E2D\u0E22 <b>1 \u0E23\u0E2D\u0E1A</b> \u0E08\u0E36\u0E07\u0E08\u0E30\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E01\u0E01\u0E25\u0E31\u0E1A\u0E21\u0E32\u0E41\u0E2A\u0E14\u0E07\u0E2A\u0E16\u0E32\u0E19\u0E30 PLAY \u0E41\u0E25\u0E30\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E15\u0E32\u0E21\u0E1B\u0E01\u0E15\u0E34\u0E04\u0E23\u0E31\u0E1A \u{1F64F}\u2728`;
+  }
+  return `${cfg.flag}<b>\u3010 \u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01\u0E01\u0E25\u0E38\u0E48\u0E21! ${escapeHtml(cfg.name)}${drawWhenLabel} \u3011</b>${cfg.flag}
+\u23F0 \u0E40\u0E27\u0E25\u0E32\u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19 ${alertTimeStr}${alertTimingSuffix} (\u0E2B\u0E27\u0E22\u0E2D\u0E2D\u0E01\u0E40\u0E27\u0E25\u0E32 ${cfg.drawTimeLabel})
 \u{1F4C5} \u0E07\u0E27\u0E14\u0E1B\u0E23\u0E30\u0E08\u0E33${escapeHtml(upcoming.drawDateThai)}
 \u{1F6A6} <b>\u0E2A\u0E16\u0E32\u0E19\u0E30\u0E15\u0E31\u0E27\u0E01\u0E23\u0E2D\u0E07 V6.0:</b> ${escapeHtml(single19.signalActionLabel)}
 \u{1F4CA} <i>35 \u0E07\u0E27\u0E14\u0E40\u0E02\u0E49\u0E32 ${single19.hitRatePercent}% (PLAY ${single19.gatedHitRatePercent}%) \u2022 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%) \u2022 \u0E04\u0E38\u0E21 2 \u0E15\u0E31\u0E27 ${single19.last12DualHitDraws}/${single19.last12Tested} (${single19.last12DualRatePercent}%)</i>
@@ -4583,9 +5103,10 @@ function getTelegramSchedulerStatus() {
   const todayStr = bangkokTime.toISOString().slice(0, 10);
   const thaiDays = ["\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C", "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C", "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23", "\u0E1E\u0E38\u0E18", "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35", "\u0E28\u0E38\u0E01\u0E23\u0E4C", "\u0E40\u0E2A\u0E32\u0E23\u0E4C"];
   const enabledLotteries = normalizeEnabledLotteries(telegramConfig.enabledLotteries);
-  const isDrawDay = enabledLotteries.some((lt) => isLotteryDrawOnDate(LOTTERY_CONFIGS[lt], bangkokTime));
+  const isDrawDay = enabledLotteries.some((lt) => isLotteryAlertOnDate(LOTTERY_CONFIGS[lt], bangkokTime));
   const timeInfo = computeTargetAlertTime(telegramConfig.hoursAhead, telegramConfig.customAlertTime);
   const earlyTimeInfo = computeTargetAlertTime(2, telegramConfig.earlyAlertTime || "16:30");
+  const preDrawTimeInfo = computeTargetAlertTime(2, telegramConfig.preDrawAlertTime || "18:00");
   const currentTotalMin = currentHour * 60 + currentMin;
   const targetTotalMin = timeInfo.hour * 60 + timeInfo.minute;
   const effectiveToken = getEffectiveTelegramToken();
@@ -4599,13 +5120,15 @@ function getTelegramSchedulerStatus() {
     acc[lt] = {
       enabled: enabledLotteries.includes(lt),
       isDrawDayToday: isLotteryDrawOnDate(cfg, bangkokTime),
+      isAlertDayToday: isLotteryAlertOnDate(cfg, bangkokTime),
+      alertDaysBefore: cfg.alertDaysBefore || 0,
       alertTimeLabel: getAlertTimeInfoForLottery(lt).label,
       drawTimeLabel: cfg.drawTimeLabel,
       notifiedToday: telegramConfig.lastNotifiedByType?.[lt] === todayStr
     };
     return acc;
   }, {});
-  const alreadyNotifiedToday = enabledLotteries.filter((lt) => isLotteryDrawOnDate(LOTTERY_CONFIGS[lt], bangkokTime)).every((lt) => telegramConfig.lastNotifiedByType?.[lt] === todayStr) && enabledLotteries.some((lt) => isLotteryDrawOnDate(LOTTERY_CONFIGS[lt], bangkokTime));
+  const alreadyNotifiedToday = enabledLotteries.filter((lt) => isLotteryAlertOnDate(LOTTERY_CONFIGS[lt], bangkokTime)).every((lt) => telegramConfig.lastNotifiedByType?.[lt] === todayStr) && enabledLotteries.some((lt) => isLotteryAlertOnDate(LOTTERY_CONFIGS[lt], bangkokTime));
   return {
     serverBangkokTime: `${String(currentHour).padStart(2, "0")}:${String(currentMin).padStart(2, "0")} \u0E19.`,
     serverBangkokDate: todayStr,
@@ -4615,6 +5138,8 @@ function getTelegramSchedulerStatus() {
     targetAlertHHMM: `${String(timeInfo.hour).padStart(2, "0")}:${String(timeInfo.minute).padStart(2, "0")}`,
     earlyAlertTime: earlyTimeInfo.label,
     earlyAlertHHMM: `${String(earlyTimeInfo.hour).padStart(2, "0")}:${String(earlyTimeInfo.minute).padStart(2, "0")}`,
+    preDrawAlertTime: preDrawTimeInfo.label,
+    preDrawAlertHHMM: `${String(preDrawTimeInfo.hour).padStart(2, "0")}:${String(preDrawTimeInfo.minute).padStart(2, "0")}`,
     isPastAlertTimeToday: currentTotalMin >= targetTotalMin,
     isBeforeDrawToday: currentTotalMin <= 20 * 60 + 30,
     enabled: telegramConfig.enabled,
@@ -4750,22 +5275,24 @@ async function runTelegramAutoScheduler(options) {
     let scopedEnabled = enabledLotteries;
     if (options?.slot === "morning") {
       scopedEnabled = enabledLotteries.filter((lt) => lt === "baac" || lt === "gsb");
-    } else if (options?.slot === "thai") {
+    } else if (options?.slot === "thai" || options?.slot === "predraw") {
       scopedEnabled = enabledLotteries.filter((lt) => lt === "thai" || lt === "gsb" || lt === "baac");
     } else if (options?.slot === "early") {
       scopedEnabled = enabledLotteries.filter((lt) => lt === "hanoi" || lt === "malay");
     } else if (options?.slot === "lao") {
       scopedEnabled = enabledLotteries.filter((lt) => lt === "lao");
     }
-    const targetTypes = options?.force ? options.lotteryType ? [options.lotteryType] : scopedEnabled.filter((lt) => isLotteryDrawOnDate(LOTTERY_CONFIGS[lt], bangkokTime)).length > 0 ? scopedEnabled.filter((lt) => isLotteryDrawOnDate(LOTTERY_CONFIGS[lt], bangkokTime)) : [options.lotteryType || "lao"] : options?.lotteryType ? scopedEnabled.filter((lt) => lt === options.lotteryType) : scopedEnabled;
+    const targetTypes = options?.force ? options.lotteryType ? [options.lotteryType] : scopedEnabled.filter((lt) => isLotteryAlertOnDate(LOTTERY_CONFIGS[lt], bangkokTime)).length > 0 ? scopedEnabled.filter((lt) => isLotteryAlertOnDate(LOTTERY_CONFIGS[lt], bangkokTime)) : [options.lotteryType || "lao"] : options?.lotteryType ? scopedEnabled.filter((lt) => lt === options.lotteryType) : scopedEnabled;
     const dueTypes = [];
     const skipReasons = [];
     const cronGraceMinutes = options?.allowCronHourGrace ? 35 : 0;
     for (const lt of targetTypes) {
       const cfg = LOTTERY_CONFIGS[lt];
       if (!options?.force) {
-        if (!isLotteryDrawOnDate(cfg, bangkokTime)) {
-          skipReasons.push(`${cfg.shortName}: \u0E27\u0E31\u0E19\u0E19\u0E35\u0E49\u0E44\u0E21\u0E48\u0E2D\u0E2D\u0E01`);
+        if (!isLotteryAlertOnDate(cfg, bangkokTime)) {
+          skipReasons.push(
+            (cfg.alertDaysBefore || 0) >= 1 ? `${cfg.shortName}: \u0E27\u0E31\u0E19\u0E19\u0E35\u0E49\u0E44\u0E21\u0E48\u0E43\u0E0A\u0E48\u0E23\u0E2D\u0E1A\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E25\u0E48\u0E27\u0E07\u0E2B\u0E19\u0E49\u0E32 1 \u0E27\u0E31\u0E19` : `${cfg.shortName}: \u0E27\u0E31\u0E19\u0E19\u0E35\u0E49\u0E44\u0E21\u0E48\u0E2D\u0E2D\u0E01`
+          );
           continue;
         }
         const alertInfo = getAlertTimeInfoForLottery(lt);
@@ -4774,8 +5301,9 @@ async function runTelegramAutoScheduler(options) {
           skipReasons.push(`${cfg.shortName}: \u0E23\u0E2D ${alertInfo.label}`);
           continue;
         }
-        if (currentTotalMin > cfg.cutoffTotalMin) {
-          skipReasons.push(`${cfg.shortName}: \u0E40\u0E25\u0E22 ${cfg.drawTimeLabel} \u0E41\u0E25\u0E49\u0E27`);
+        const effectiveCutoffMin = (cfg.alertDaysBefore || 0) >= 1 ? 23 * 60 + 55 : cfg.cutoffTotalMin;
+        if (currentTotalMin > effectiveCutoffMin) {
+          skipReasons.push(`${cfg.shortName}: \u0E40\u0E25\u0E22\u0E40\u0E27\u0E25\u0E32\u0E2A\u0E48\u0E07\u0E41\u0E25\u0E49\u0E27`);
           continue;
         }
         if (telegramConfig.lastNotifiedByType?.[lt] === todayStr) {
@@ -4795,10 +5323,23 @@ async function runTelegramAutoScheduler(options) {
         reason: skipReasons.length > 0 ? skipReasons.join(" | ") : "\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E16\u0E36\u0E07\u0E23\u0E2D\u0E1A\u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49"
       };
     }
+    await Promise.race([
+      Promise.all(
+        dueTypes.map((lt) => {
+          const st = liveSyncState[lt];
+          const needsFreshSync = !st.lastSyncedAt || Boolean(inFlightSyncPromises[lt]) || Date.now() - new Date(st.lastSyncedAt).getTime() > LIVE_CHECK_COOLDOWN_MS;
+          return needsFreshSync ? syncLotteryFromLiveSource(lt, { force: !st.lastSyncedAt }) : Promise.resolve();
+        })
+      ),
+      new Promise((resolve) => setTimeout(resolve, 7500))
+    ]);
     const dispatchedResults = [];
     telegramConfig.lastNotifiedByType = telegramConfig.lastNotifiedByType || {};
     telegramConfig.lastAttemptByType = telegramConfig.lastAttemptByType || {};
     for (const lt of dueTypes) {
+      if (!options?.force && telegramConfig.lastNotifiedByType?.[lt] === todayStr) {
+        continue;
+      }
       const cfg = LOTTERY_CONFIGS[lt];
       const draws = getAllDraws(lt);
       const stats = computeComprehensiveStats(draws, /* @__PURE__ */ new Date(), lt);
@@ -4823,7 +5364,7 @@ async function runTelegramAutoScheduler(options) {
         drawDateThai: `${cfg.flag} ${cfg.shortName} \u2022 ${upcoming.drawDateThai}`,
         status: res.success ? res.isSimulated ? "simulated" : "success" : "failed",
         recipient: targetRecipient,
-        numbersSummary: `[${cfg.shortName} ${stats.singleDigit19Door.signalAction === "BET_STANDARD" ? "\u{1F7E2}PLAY" : stats.singleDigit19Door.signalAction === "BET_LIGHT" ? "\u{1F7E1}LIGHT" : "\u{1F534}SKIP"}] \u0E23\u0E39\u0E14: ${stats.singleDigit19Door.primaryPick.digit} (\u0E01\u0E31\u0E19 ${stats.singleDigit19Door.backupPick.digit}) | 3 \u0E15\u0E31\u0E27: ${conv3D.mainPick}`,
+        numbersSummary: stats.singleDigit19Door.signalAction === "COOL_DOWN" ? `[${cfg.shortName} \u23F8\uFE0FCOOL-DOWN] \u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27 (PLAY \u0E2B\u0E25\u0E38\u0E14 ${stats.singleDigit19Door.circuitBreaker?.consecutivePlayMisses ?? 2} \u0E23\u0E2D\u0E1A\u0E15\u0E34\u0E14)` : `[${cfg.shortName} ${stats.singleDigit19Door.signalAction === "BET_STANDARD" ? "\u{1F7E2}PLAY" : stats.singleDigit19Door.signalAction === "BET_LIGHT" ? "\u{1F7E1}LIGHT" : "\u{1F534}SKIP"}] \u0E23\u0E39\u0E14: ${stats.singleDigit19Door.primaryPick.digit} (\u0E01\u0E31\u0E19 ${stats.singleDigit19Door.backupPick.digit}) | 3 \u0E15\u0E31\u0E27: ${conv3D.mainPick}`,
         messagePreview: autoMsg.replace(/<[^>]+>/g, "").slice(0, 120) + "...",
         error: res.success ? void 0 : res.message
       };
@@ -4834,7 +5375,7 @@ async function runTelegramAutoScheduler(options) {
     saveTelegramConfig(telegramConfig);
     saveTelegramLogs(telegramLogs);
     return {
-      triggered: true,
+      triggered: dispatchedResults.length > 0,
       dispatched: dispatchedResults,
       result: dispatchedResults[0]?.result,
       log: dispatchedResults[0]?.log,
@@ -4851,7 +5392,7 @@ app.get("/api/telegram/config", (_req, res) => {
   res.json({ success: true, config: telegramConfig, schedulerStatus: getTelegramSchedulerStatus() });
 });
 app.get("/api/telegram/status", async (_req, res) => {
-  const check = await runTelegramAutoScheduler({ source: "heartbeat" });
+  const check = isVercelRuntime || !startupLiveSyncCompleted ? { triggered: false, reason: isVercelRuntime ? "vercel-readonly-status" : "waiting-initial-live-sync" } : await runTelegramAutoScheduler({ source: "heartbeat" });
   res.json({
     success: true,
     schedulerStatus: getTelegramSchedulerStatus(),
@@ -4871,12 +5412,14 @@ app.post("/api/telegram/config", (req, res) => {
     hoursAhead,
     customAlertTime,
     earlyAlertTime,
+    preDrawAlertTime,
     enabledLotteries
   } = req.body;
   const nextHours = hoursAhead !== void 0 ? hoursAhead : telegramConfig.hoursAhead;
   const nextCustomTime = customAlertTime !== void 0 ? customAlertTime : telegramConfig.customAlertTime;
   const timeInfo = computeTargetAlertTime(nextHours, nextCustomTime);
   const nextEarlyTime = earlyAlertTime !== void 0 && /^\d{1,2}:\d{2}$/.test(String(earlyAlertTime).trim()) ? String(earlyAlertTime).trim() : telegramConfig.earlyAlertTime || "16:30";
+  const nextPreDrawTime = preDrawAlertTime !== void 0 && /^\d{1,2}:\d{2}$/.test(String(preDrawAlertTime).trim()) ? String(preDrawAlertTime).trim() : telegramConfig.preDrawAlertTime || "18:00";
   telegramConfig = {
     ...telegramConfig,
     ...req.body,
@@ -4889,6 +5432,7 @@ app.post("/api/telegram/config", (req, res) => {
     hoursAhead: nextHours,
     customAlertTime: `${String(timeInfo.hour).padStart(2, "0")}:${String(timeInfo.minute).padStart(2, "0")}`,
     earlyAlertTime: nextEarlyTime,
+    preDrawAlertTime: nextPreDrawTime,
     enabledLotteries: enabledLotteries !== void 0 ? normalizeEnabledLotteries(enabledLotteries) : normalizeEnabledLotteries(telegramConfig.enabledLotteries),
     targetTime: timeInfo.label
   };
@@ -5009,7 +5553,7 @@ app.post("/api/telegram/test-send", async (req, res) => {
     drawDateThai: `${cfg.flag} ${cfg.shortName} \u2022 ${upcoming.drawDateThai}`,
     status: result.success ? result.isSimulated ? "simulated" : "success" : "failed",
     recipient: chatIdToUse || (result.isSimulated ? "\u0E08\u0E33\u0E25\u0E2D\u0E07" : "Telegram Group"),
-    numbersSummary: `[${cfg.shortName} ${stats.singleDigit19Door.signalAction === "BET_STANDARD" ? "\u{1F7E2}PLAY" : stats.singleDigit19Door.signalAction === "BET_LIGHT" ? "\u{1F7E1}LIGHT" : "\u{1F534}SKIP"}] \u0E23\u0E39\u0E14: ${stats.singleDigit19Door.primaryPick.digit} (\u0E01\u0E31\u0E19 ${stats.singleDigit19Door.backupPick.digit}) | 3 \u0E15\u0E31\u0E27: ${conv3D.mainPick}`,
+    numbersSummary: stats.singleDigit19Door.signalAction === "COOL_DOWN" ? `[${cfg.shortName} \u23F8\uFE0FCOOL-DOWN] \u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27 (PLAY \u0E2B\u0E25\u0E38\u0E14 ${stats.singleDigit19Door.circuitBreaker?.consecutivePlayMisses ?? 2} \u0E23\u0E2D\u0E1A\u0E15\u0E34\u0E14)` : `[${cfg.shortName} ${stats.singleDigit19Door.signalAction === "BET_STANDARD" ? "\u{1F7E2}PLAY" : stats.singleDigit19Door.signalAction === "BET_LIGHT" ? "\u{1F7E1}LIGHT" : "\u{1F534}SKIP"}] \u0E23\u0E39\u0E14: ${stats.singleDigit19Door.primaryPick.digit} (\u0E01\u0E31\u0E19 ${stats.singleDigit19Door.backupPick.digit}) | 3 \u0E15\u0E31\u0E27: ${conv3D.mainPick}`,
     messagePreview: messageToSend.replace(/<[^>]+>/g, "").slice(0, 120) + "...",
     error: result.success ? void 0 : result.message
   };
@@ -5029,12 +5573,13 @@ app.all("/api/telegram/cron-trigger", async (req, res) => {
   const rawType = req.query.type || req.body?.lotteryType;
   const lotteryType = rawType ? resolveLotteryType(rawType) : void 0;
   const rawSlot = String(req.query.slot || req.body?.slot || "").toLowerCase().trim();
-  const slot = rawSlot === "morning" ? "morning" : rawSlot === "thai" ? "thai" : rawSlot === "early" ? "early" : rawSlot === "lao" ? "lao" : void 0;
+  const slot = rawSlot === "morning" ? "morning" : rawSlot === "thai" ? "thai" : rawSlot === "predraw" ? "predraw" : rawSlot === "early" ? "early" : rawSlot === "lao" ? "lao" : void 0;
   const ua = String(req.headers["user-agent"] || "").toLowerCase();
   const isVercelCron = ua.includes("vercel-cron") || Boolean(req.headers["x-vercel-cron"]) || req.query.cron === "vercel";
+  const syncTargetTypes = lotteryType ? [lotteryType] : slot === "morning" ? ["baac", "gsb"] : slot === "thai" || slot === "predraw" ? ["thai", "gsb", "baac"] : slot === "early" ? ["hanoi", "malay"] : slot === "lao" ? ["lao"] : [...ALL_LOTTERY_TYPES];
   await Promise.race([
-    syncAllLotteriesFromLive({ force: false }),
-    new Promise((resolve) => setTimeout(resolve, 5e3))
+    syncAllLotteriesFromLive({ force: false, types: syncTargetTypes }),
+    new Promise((resolve) => setTimeout(resolve, 8e3))
   ]);
   const outcome = await runTelegramAutoScheduler({
     force,
@@ -5052,10 +5597,82 @@ app.all("/api/telegram/cron-trigger", async (req, res) => {
     liveSyncStatus: liveSyncState
   });
 });
+app.all("/api/cron", async (req, res) => {
+  const configuredSecret = (process.env.CRON_SECRET || "").trim();
+  if (configuredSecret) {
+    const authHeader = String(req.headers.authorization || "").trim();
+    const cronHeader = String(req.headers["x-cron-secret"] || "").trim();
+    if (authHeader !== `Bearer ${configuredSecret}` && cronHeader !== configuredSecret) {
+      return res.status(401).json({ success: false, error: "Unauthorized cron trigger" });
+    }
+  }
+  const bkk = getBangkokDateParts();
+  const force = req.query.force === "true" || req.body?.force === true;
+  const rawSlot = String(req.query.slot || req.body?.slot || "").toLowerCase().trim();
+  const rawType = String(req.query.type || req.query.lottery || req.body?.lotteryType || "").toLowerCase().trim();
+  let targetTypes = [];
+  let resolvedSlot = rawSlot || "auto-window";
+  if (rawType) {
+    const allowed = new Set(ALL_LOTTERY_TYPES);
+    targetTypes = Array.from(
+      new Set(
+        rawType.split(",").map((s) => s.trim()).filter((s) => allowed.has(s))
+      )
+    );
+  } else if (rawSlot === "gsb" || rawSlot === "morning") {
+    resolvedSlot = "gsb";
+    targetTypes = bkk.dayOfMonth === 16 ? ["gsb", "baac"] : ["gsb"];
+  } else if (rawSlot === "baac") {
+    targetTypes = ["baac"];
+  } else if (rawSlot === "thai") {
+    targetTypes = ["thai"];
+  } else if (rawSlot === "hanoi_malay" || rawSlot === "early") {
+    resolvedSlot = "hanoi_malay";
+    targetTypes = ["hanoi", "malay"];
+  } else if (rawSlot === "lao") {
+    targetTypes = ["lao"];
+  } else {
+    targetTypes = [...ALL_LOTTERY_TYPES];
+  }
+  const hasExplicitTarget = Boolean(rawType || rawSlot && rawSlot !== "all" && rawSlot !== "auto");
+  const syncPromise = runPostDrawLiveSyncCheck({
+    targetTypes,
+    force,
+    ignoreWindow: hasExplicitTarget
+  });
+  const synced = await Promise.race([
+    syncPromise,
+    new Promise(
+      (resolve) => setTimeout(
+        () => resolve(targetTypes.map((lt) => ({ lotteryType: lt, skipped: "timeout (8s)" }))),
+        8e3
+      )
+    )
+  ]);
+  return res.json({
+    success: true,
+    timezone: "Asia/Bangkok (GMT+7)",
+    bangkokDate: bkk.todayIso,
+    bangkokTime: bkk.bangkokTimeLabel,
+    slot: resolvedSlot,
+    targetTypes,
+    scheduleBkk: {
+      gsb: POST_DRAW_FETCH_WINDOWS.gsb.cronTimeBkk,
+      thai: POST_DRAW_FETCH_WINDOWS.thai.cronTimeBkk,
+      hanoi_malay: "18:45 \u0E19. (\u0E17\u0E38\u0E01\u0E27\u0E31\u0E19 \u2022 \u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C \u0E1E/\u0E2A/\u0E2D\u0E32)",
+      lao: POST_DRAW_FETCH_WINDOWS.lao.cronTimeBkk
+    },
+    synced,
+    liveSyncStatus: liveSyncState
+  });
+});
 app.get("/api/health", (_req, res) => {
+  const bkk = getBangkokDateParts();
   res.json({
     ok: true,
     status: "healthy",
+    timezone: "Asia/Bangkok (GMT+7)",
+    bangkokTime: bkk.bangkokTimeLabel,
     runtime: isVercelRuntime ? "vercel-serverless" : "node-server",
     timestamp: (/* @__PURE__ */ new Date()).toISOString()
   });
@@ -5065,6 +5682,7 @@ app.get("/api/health", (_req, res) => {
   app,
   fbConfig,
   isVercelRuntime,
+  markStartupLiveSyncCompleted,
   runFacebookAutoPostCheck,
   runPostDrawLiveSyncCheck,
   runTelegramAutoScheduler,

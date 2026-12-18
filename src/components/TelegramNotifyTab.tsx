@@ -214,6 +214,8 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
 
   const conv3D = stats.threeDigitConviction;
   const single19 = stats.singleDigit19Door;
+  const isCoolDown = single19?.signalAction === 'COOL_DOWN';
+  const circuitBreaker = single19?.circuitBreaker;
   const portfolio15 = conv3D.fifteenSetsPortfolio;
   const main3D = conv3D.mainPick;
   const main4D = conv3D.fourDigitJackpot;
@@ -260,7 +262,18 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
   const cronTriggerUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/api/telegram/cron-trigger` : '/api/telegram/cron-trigger';
 
-  const telegramHtmlPreviewMessage = `${cfg.flag}<b>【 แจ้งเตือนสมาชิกกลุ่ม! ${cfg.name}${drawWhenPreviewLabel} 】</b>${cfg.flag}
+  const telegramHtmlPreviewMessage = isCoolDown
+    ? `${cfg.flag}<b>【 แจ้งเตือนสมาชิกกลุ่ม! ${cfg.name}${drawWhenPreviewLabel} 】</b>${cfg.flag}
+⏰ เวลาแจ้งเตือน ${targetNotificationTime} (หวยออกเวลา ${cfg.drawTimeLabel})
+📅 งวดประจำ${upcoming.drawDateThai}
+🚦 <b>Signal Gate (Circuit Breaker):</b> ${signalGateLine}
+📊 <i>ฟอร์ม 12 งวดล่าสุด: ${last12Rate}% • 35 งวด: ${single19?.hitRatePercent ?? 0}% • รอบ PLAY: ${gatedPlayRate}%</i>
+
+⏸️ <b>โหมดพักดูเชิงอัตโนมัติ (ซ่อนตัวเลขแนะนำชั่วคราว):</b>
+ตรวจสอบประวัติเฉพาะรอบที่สั่ง <b>PLAY</b> พบว่าหลุดติดต่อกันครบ <b>${circuitBreaker?.consecutivePlayMisses ?? 2} รอบ</b> ระบบจึงระงับการแนะนำตัวเลขชั่วคราวเพื่อถนอมเงินต้น
+
+🔄 <b>เงื่อนไขปลดล็อก:</b> ระบบกำลังจำลองผลเบื้องหลังต่อเนื่อง จนกว่ารอบ <b>PLAY</b> จะกลับมาเข้าเป้าอย่างน้อย <b>1 รอบ</b> จึงจะปลดล็อกกลับมาแสดงตัวเลขและสถานะ PLAY ตามปกติครับ 🙏✨`
+    : `${cfg.flag}<b>【 แจ้งเตือนสมาชิกกลุ่ม! ${cfg.name}${drawWhenPreviewLabel} 】</b>${cfg.flag}
 ⏰ เวลาแจ้งเตือน ${targetNotificationTime} (หวยออกเวลา ${cfg.drawTimeLabel})
 📅 งวดประจำ${upcoming.drawDateThai}
 🚦 <b>Signal Gate (Engine V6.0):</b> ${signalGateLine}
@@ -279,8 +292,8 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
 🥇 <b>Tier 1 (เม็ดทอง):</b> <code>${portfolio15.tier1Gold.join(' - ')}</code>
 🥈 <b>Tier 2 (เม็ดเงิน):</b> <code>${portfolio15.tier2Silver.join(' - ')}</code>
 🥉 <b>Tier 3 (หลักเสริม + กันเบิ้ล):</b> <code>${portfolio15.tier3Shield.join(' - ')}</code>${
-    doubleShieldList.length > 0 ? `\n🛡️ <b>เกราะกันเบิ้ล:</b> <code>${doubleShieldList.join(' - ')}</code>` : ''
-  }
+        doubleShieldList.length > 0 ? `\n🛡️ <b>เกราะกันเบิ้ล:</b> <code>${doubleShieldList.join(' - ')}</code>` : ''
+      }
 
 ⭐ <b>${cfg.fourDigitsLabel} แจ็กพอตเสริม:</b> <code>${main4D}</code>${animalPreviewLine}
 
@@ -1164,14 +1177,23 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
               </div>
 
               <div className="pt-2 border-t border-slate-800/80">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-400">3 ตัวเต็งเม็ดเดียว:</span>
-                  <span className="text-lg font-black text-amber-400 font-mono tracking-wider">{main3D}</span>
-                </div>
-                <div className="flex items-center justify-between text-xs mt-1">
-                  <span className="text-slate-400">พอร์ต V3 ({15 - doubleShieldList.length}+{doubleShieldList.length}):</span>
-                  <span className="text-xs font-bold text-sky-400">{15 - doubleShieldList.length} ชุดหลัก + {doubleShieldList.length} กันเบิ้ล</span>
-                </div>
+                {isCoolDown ? (
+                  <div className="p-3 rounded-xl bg-orange-950/40 border border-orange-500/40 text-xs space-y-1">
+                    <div className="font-bold text-orange-300">{signalGateLine}</div>
+                    <div className="text-[11px] text-slate-300">ซ่อนตัวเลขแนะนำชั่วคราว จนกว่ารอบ PLAY จำลองจะเข้าเป้า ≥ 1 รอบ</div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-slate-400">3 ตัวเต็งเม็ดเดียว:</span>
+                      <span className="text-lg font-black text-amber-400 font-mono tracking-wider">{main3D}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-xs mt-1">
+                      <span className="text-slate-400">พอร์ต V3 ({15 - doubleShieldList.length}+{doubleShieldList.length}):</span>
+                      <span className="text-xs font-bold text-sky-400">{15 - doubleShieldList.length} ชุดหลัก + {doubleShieldList.length} กันเบิ้ล</span>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
 
@@ -1238,25 +1260,39 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
                   <div className="text-[11px] text-slate-300 mb-2">
                     ⏰ เวลาแจ้งเตือน {targetNotificationTime} | งวดประจำ{upcoming.drawDateThai}
                   </div>
-                  <div className="bg-amber-500/15 border border-amber-500/40 rounded-xl p-2.5 my-2">
-                    <div className="text-[11px] font-bold text-amber-300">👑 ฟันธง 3 ตัวเต็ง เม็ดเดียว:</div>
-                    <div className="text-xl font-black text-amber-400 tracking-wider font-mono">🌟 {main3D} 🌟</div>
-                    <div className="text-[10px] text-slate-300 mt-0.5">
-                      💎 6 กลับ: {conv3D.permutations6.join(' - ')}
+                  {isCoolDown ? (
+                    <div className="bg-orange-500/15 border border-orange-500/50 rounded-xl p-3 my-2 space-y-1.5">
+                      <div className="text-xs font-bold text-orange-300">🚦 {signalGateLine}</div>
+                      <div className="text-[11px] text-slate-200 leading-relaxed">
+                        ⏸️ ระบบ Circuit Breaker ซ่อนตัวเลขแนะนำชั่วคราว เนื่องจากสถานะ PLAY ล่าสุดหลุดติดกัน {circuitBreaker?.consecutivePlayMisses ?? 2} รอบ
+                      </div>
+                      <div className="text-[10px] text-amber-200">
+                        🔄 จะปลดล็อกกลับมาแสดงเลขและสถานะ PLAY เมื่อรอบ PLAY จำลองเข้าเป้าอย่างน้อย 1 รอบ
+                      </div>
                     </div>
-                  </div>
-                  <div className="bg-sky-500/10 border border-sky-500/30 rounded-xl p-2.5 my-2 text-[10px] text-slate-200 space-y-0.5">
-                    <div className="font-bold text-sky-300">🛡️ พอร์ต 15 ชุด V3 ({15 - doubleShieldList.length} ชุดหลัก + {doubleShieldList.length} กันเบิ้ล):</div>
-                    <div>🥇 Tier 1: {portfolio15.tier1Gold.join(' - ')}</div>
-                    <div>🥈 Tier 2: {portfolio15.tier2Silver.join(' - ')}</div>
-                    <div>🥉 Tier 3: {portfolio15.tier3Shield.join(' - ')}</div>
-                  </div>
-                  <div className="text-[11px] text-slate-300 space-y-0.5">
-                    <div>⭐ {cfg.fourDigitsLabel}: <strong className="text-white font-mono">{main4D}</strong></div>
-                    <div>⭐ เด่น {highlightMain} รอง {highlightSecondary} | วิ่ง/รูด: {highlightMain} - {highlightSecondary}</div>
-                    <div>🎯 2 ตัวบน: {topPairs} | 2 ตัวล่าง: {bottomPairs}</div>
-                    {cfg.hasAnimals && <div>🐉 นามสัตว์: {animalMain} / {animalBackup}</div>}
-                  </div>
+                  ) : (
+                    <>
+                      <div className="bg-amber-500/15 border border-amber-500/40 rounded-xl p-2.5 my-2">
+                        <div className="text-[11px] font-bold text-amber-300">👑 ฟันธง 3 ตัวเต็ง เม็ดเดียว:</div>
+                        <div className="text-xl font-black text-amber-400 tracking-wider font-mono">🌟 {main3D} 🌟</div>
+                        <div className="text-[10px] text-slate-300 mt-0.5">
+                          💎 6 กลับ: {conv3D.permutations6.join(' - ')}
+                        </div>
+                      </div>
+                      <div className="bg-sky-500/10 border border-sky-500/30 rounded-xl p-2.5 my-2 text-[10px] text-slate-200 space-y-0.5">
+                        <div className="font-bold text-sky-300">🛡️ พอร์ต 15 ชุด V3 ({15 - doubleShieldList.length} ชุดหลัก + {doubleShieldList.length} กันเบิ้ล):</div>
+                        <div>🥇 Tier 1: {portfolio15.tier1Gold.join(' - ')}</div>
+                        <div>🥈 Tier 2: {portfolio15.tier2Silver.join(' - ')}</div>
+                        <div>🥉 Tier 3: {portfolio15.tier3Shield.join(' - ')}</div>
+                      </div>
+                      <div className="text-[11px] text-slate-300 space-y-0.5">
+                        <div>⭐ {cfg.fourDigitsLabel}: <strong className="text-white font-mono">{main4D}</strong></div>
+                        <div>⭐ เด่น {highlightMain} รอง {highlightSecondary} | วิ่ง/รูด: {highlightMain} - {highlightSecondary}</div>
+                        <div>🎯 2 ตัวบน: {topPairs} | 2 ตัวล่าง: {bottomPairs}</div>
+                        {cfg.hasAnimals && <div>🐉 นามสัตว์: {animalMain} / {animalBackup}</div>}
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             </div>

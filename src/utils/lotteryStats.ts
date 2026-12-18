@@ -197,6 +197,8 @@ export interface SingleDigit19DoorBacktestAudit {
   dueGapBeforeDraw: number;
   edgeScore: number;
   signalGate: 'PLAY' | 'LIGHT' | 'SKIP';
+  effectiveSignalGate?: 'PLAY' | 'LIGHT' | 'SKIP' | 'COOL_DOWN';
+  circuitBreakerBlocked?: boolean;
   hitTop: boolean;
   hitBottom: boolean;
   hitDual: boolean;
@@ -205,16 +207,36 @@ export interface SingleDigit19DoorBacktestAudit {
   netBaht: number;
 }
 
+export interface SignalGateCircuitBreaker {
+  isActive: boolean;
+  consecutivePlayMisses: number;
+  missThreshold: number;
+  shadowHitsSinceTrip: number;
+  unlockTargetHits: number;
+  trippedOnDrawDate?: string;
+  trippedOnDrawDateThai?: string;
+  lastPlayDraws: Array<{
+    drawDate: string;
+    drawDateThai: string;
+    predictedDigit: string;
+    hitCount: number;
+    actual2Top: string;
+    actual2Bottom: string;
+  }>;
+  statusText: string;
+}
+
 export interface SingleDigit19DoorReport {
   engineVersion: string;
   primaryPick: SingleDigit19DoorCandidate;
   backupPick: SingleDigit19DoorCandidate;
   allRanked: SingleDigit19DoorCandidate[];
   passesStandardFilter: boolean;
-  signalAction: 'BET_STANDARD' | 'BET_LIGHT' | 'SKIP_DRAW';
+  signalAction: 'BET_STANDARD' | 'BET_LIGHT' | 'SKIP_DRAW' | 'COOL_DOWN';
   signalActionLabel: string;
   signalReason: string;
   filterSummary: string;
+  circuitBreaker: SignalGateCircuitBreaker;
   randomBaselineRate: number;
   breakevenRate: number;
   standardTargetRate: number;
@@ -1309,8 +1331,15 @@ function computeSingleDigit19DoorReport(
   let gatedHitDraws = 0;
   const recentAudits: SingleDigit19DoorBacktestAudit[] = [];
 
-  // Chronological Walk-Forward (oldest -> newest) so Anti-Chase Cooldown cannot peek into future
+  // Chronological Walk-Forward (oldest -> newest) so Anti-Chase Cooldown & Circuit Breaker cannot peek into future
   const missStreakMap = new Map<number, number>();
+  let consecutivePlayMisses = 0;
+  let cbActive = false;
+  let shadowHitsSinceTrip = 0;
+  let trippedOnDrawDate: string | undefined;
+  let trippedOnDrawDateThai: string | undefined;
+  const playHistoryChrono: SignalGateCircuitBreaker['lastPlayDraws'] = [];
+
   for (let idx = validIndices.length - 1; idx >= 0; idx--) {
     const i = validIndices[idx];
     const target = drawsDescending[i];
@@ -1331,6 +1360,9 @@ function computeSingleDigit19DoorReport(
       lotteryType
     );
 
+    const circuitBreakerBlocked = cbActive;
+    const effectiveSignalGate: 'PLAY' | 'LIGHT' | 'SKIP' | 'COOL_DOWN' = cbActive ? 'COOL_DOWN' : signalGate;
+
     const hitTop = target.twoDigitsTop.includes(pStr);
     const hitBottom = target.twoDigitsBottom.includes(pStr);
     const hitCount = (hitTop ? 1 : 0) + (hitBottom ? 1 : 0);
@@ -1350,6 +1382,30 @@ function computeSingleDigit19DoorReport(
     if (signalGate === 'PLAY') {
       gatedTestedDraws++;
       if (hitCount > 0) gatedHitDraws++;
+      playHistoryChrono.push({
+        drawDate: target.drawDate,
+        drawDateThai: target.drawDateThai,
+        predictedDigit: pStr,
+        hitCount,
+        actual2Top: target.twoDigitsTop,
+        actual2Bottom: target.twoDigitsBottom,
+      });
+
+      if (hitCount > 0) {
+        consecutivePlayMisses = 0;
+        cbActive = false;
+        shadowHitsSinceTrip = 0;
+        trippedOnDrawDate = undefined;
+        trippedOnDrawDateThai = undefined;
+      } else {
+        consecutivePlayMisses++;
+        if (consecutivePlayMisses >= 2 && !cbActive) {
+          cbActive = true;
+          shadowHitsSinceTrip = 0;
+          trippedOnDrawDate = target.drawDate;
+          trippedOnDrawDateThai = target.drawDateThai;
+        }
+      }
     }
 
     recentAudits.unshift({
@@ -1362,6 +1418,8 @@ function computeSingleDigit19DoorReport(
       dueGapBeforeDraw: pick.dueGap4Pos,
       edgeScore: pick.score,
       signalGate,
+      effectiveSignalGate,
+      circuitBreakerBlocked,
       hitTop,
       hitBottom,
       hitDual,
@@ -1401,6 +1459,23 @@ function computeSingleDigit19DoorReport(
   const simulatedRoiPercent =
     simulatedTotalCost > 0 ? Math.round((simulatedNetProfit / simulatedTotalCost) * 1000) / 10 : 0;
 
+  const lastPlayDraws = playHistoryChrono.slice(-4).reverse();
+  const circuitBreaker: SignalGateCircuitBreaker = {
+    isActive: cbActive,
+    consecutivePlayMisses,
+    missThreshold: 2,
+    shadowHitsSinceTrip,
+    unlockTargetHits: 1,
+    trippedOnDrawDate,
+    trippedOnDrawDateThai,
+    lastPlayDraws,
+    statusText: cbActive
+      ? `Circuit Breaker ทำงาน: สถานะ PLAY ล่าสุดหลุดติดต่อกัน ${consecutivePlayMisses} รอบ — ซ่อนตัวเลขแนะนำชั่วคราว และจำลองผลเบื้องหลังจนกว่ารอบ PLAY จะเข้าเป้าอย่างน้อย 1 รอบ`
+      : consecutivePlayMisses === 1
+      ? 'เฝ้าระวัง Circuit Breaker: สถานะ PLAY ล่าสุดหลุด 1 รอบ (หากหลุดอีก 1 รอบจะเข้าสู่ COOL-DOWN)'
+      : 'ปกติ: สถานะ PLAY ไม่พบการหลุดติดต่อกัน 2 รอบ',
+  };
+
   const upcomingRankedRaw = isHanoiFlow
     ? scoreSingleDigit19DoorHanoiFlow(drawsDescending, targetDay)
     : scoreSingleDigit19DoorV5(drawsDescending, targetDay, missStreakMap);
@@ -1413,10 +1488,10 @@ function computeSingleDigit19DoorReport(
       row.countLast10,
       lotteryType
     );
-    const passesSignal = gate !== 'SKIP' && !row.isDeadZone;
-    const passesFilter = passesBacktest && gate === 'PLAY';
+    const passesSignal = !cbActive && gate !== 'SKIP' && !row.isDeadZone;
+    const passesFilter = !cbActive && passesBacktest && gate === 'PLAY';
     const tierLabel: 'SUPER_PASS' | 'PASS_STANDARD' | 'WATCH' =
-      passesBacktest && gate === 'PLAY' && row.score >= 70
+      !cbActive && passesBacktest && gate === 'PLAY' && row.score >= 70
         ? 'SUPER_PASS'
         : passesSignal
         ? 'PASS_STANDARD'
@@ -1460,13 +1535,21 @@ function computeSingleDigit19DoorReport(
     lotteryType
   );
 
-  let signalAction: 'BET_STANDARD' | 'BET_LIGHT' | 'SKIP_DRAW';
+  let signalAction: 'BET_STANDARD' | 'BET_LIGHT' | 'SKIP_DRAW' | 'COOL_DOWN';
   let signalActionLabel: string;
   let signalReason: string;
 
   const meetsLightFloor = hitRatePercent >= 35 || gatedHitRatePercent >= 35;
 
-  if (primaryGate === 'PLAY' && (hitRatePercent >= STANDARD_TARGET || gatedHitRatePercent >= STANDARD_TARGET)) {
+  if (cbActive) {
+    signalAction = 'COOL_DOWN';
+    signalActionLabel = '⏸️ COOL-DOWN (พักดูเชิง - หลุดติดกัน 2 รอบ)';
+    const missedPlaySummary = lastPlayDraws
+      .slice(0, 2)
+      .map((r) => `${r.drawDateThai} (วาง ${r.predictedDigit} • ออก ${r.actual2Top}/${r.actual2Bottom})`)
+      .join(', ');
+    signalReason = `ระบบ Circuit Breaker ทำงานอัตโนมัติ: ตรวจสอบประวัติย้อนหลังเฉพาะรอบที่สั่ง PLAY พบว่าหลุดติดต่อกันครบ ${consecutivePlayMisses} รอบ (${missedPlaySummary}) จึงเปลี่ยนสถานะรอบปัจจุบันเป็น COOL-DOWN (พักดูเชิง - หลุดติดกัน 2 รอบ) และซ่อนตัวเลขแนะนำชั่วคราว จนกว่าระบบจะจำลองผลแล้วรอบ PLAY กลับมาเข้าเป้าอย่างน้อย 1 รอบ จึงจะปลดล็อกให้กลับมาแสดงสถานะ PLAY ได้ตามปกติ`;
+  } else if (primaryGate === 'PLAY' && (hitRatePercent >= STANDARD_TARGET || gatedHitRatePercent >= STANDARD_TARGET)) {
     signalAction = 'BET_STANDARD';
     signalActionLabel = isHanoiFlow
       ? '🟢 เล่นได้ตามแผน (เข้าจังหวะ Flow-Momentum C10 ≤ 4)'
@@ -1499,7 +1582,7 @@ function computeSingleDigit19DoorReport(
       : `ไม่พบเลขที่ผ่านเกณฑ์ Sweet-Spot (ตัวนำ ${primaryPick.digit} ค้าง ${primaryPick.dueGap4Pos} งวด, คะแนน ${primaryPick.score}/100${skipHotNote}${primaryPick.isDeadZone ? ', อยู่ในโซนเลขตาย' : ''}${skipFloorNote}) — ห้ามฝืนแทงเพื่อป้องกันทุนไหล`;
   }
 
-  const passesStandardFilter = signalAction === 'BET_STANDARD';
+  const passesStandardFilter = !cbActive && signalAction === 'BET_STANDARD';
   const filterSummary = `Engine V6.0 • 35 งวดเข้า ${hitRatePercent}% (เฉพาะรอบ PLAY เข้า ${gatedHitRatePercent}%) | 12 งวดล่าสุด ${last12HitDraws}/${last12Tested} (${last12HitRatePercent}%) | คุม 2 ตัวล่าสุด ${last12DualHitDraws}/${last12Tested} (${last12DualRatePercent}%) • ${signalActionLabel}`;
 
   return {
@@ -1514,6 +1597,7 @@ function computeSingleDigit19DoorReport(
     signalActionLabel,
     signalReason,
     filterSummary,
+    circuitBreaker,
     randomBaselineRate: RANDOM_BASELINE,
     breakevenRate: BREAKEVEN_RATE,
     standardTargetRate: STANDARD_TARGET,
@@ -1942,6 +2026,8 @@ export function computeComprehensiveStats(
     },
   ];
 
+  const isCoolDown = singleDigit19Door.signalAction === 'COOL_DOWN';
+
   // Dynamic V6.0 Review & Blind Spots Autopsy
   const latestReview = {
     drawDateThai: latestDraw?.drawDateThai || '-',
@@ -1951,7 +2037,9 @@ export function computeComprehensiveStats(
     actualTwoDigitsTop: latestDraw?.twoDigitsTop || '--',
     actualTwoDigitsBottom: latestDraw?.twoDigitsBottom || '--',
     actualAnimal: `${latestDraw?.animalName || '-'} (${latestDraw?.animalNumber || '--'})`,
-    previousPredicted: `V6.0 รูด "${singleDigit19Door.primaryPick.digit}" (กัน ${singleDigit19Door.backupPick.digit}) | 3 ตัว ${main3D}`,
+    previousPredicted: isCoolDown
+      ? '⏸️ COOL-DOWN (พักดูเชิง - หลุดติดกัน 2 รอบ) — ซ่อนตัวเลขแนะนำชั่วคราว'
+      : `V6.0 รูด "${singleDigit19Door.primaryPick.digit}" (กัน ${singleDigit19Door.backupPick.digit}) | 3 ตัว ${main3D}`,
     hits: [
       lotteryType === 'hanoi'
         ? `Engine V6.0 Hanoi Flow-Momentum (PrevTop Carry + Hot20 + Markov + C10≤4 Gate): 35 งวดเข้า ${singleDigit19Door.hitRatePercent}% (รอบ PLAY เข้า ${singleDigit19Door.gatedHitRatePercent}%) | 12 งวดล่าสุด ${singleDigit19Door.last12HitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12HitRatePercent}%) | คุม 2 ตัว ${singleDigit19Door.last12DualHitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12DualRatePercent}%)`
@@ -2047,8 +2135,12 @@ export function computeComprehensiveStats(
         },
       ],
       guaranteedRules: [
-        `กฎข้อ 1 (เชื่อ Signal Gate ก่อนวางเงิน): รอบ ${upcoming.drawDateThai} สถานะคือ "${singleDigit19Door.signalActionLabel}" — ถ้าเป็น 🔴 SKIP (หรือ C10 อิ่มตัว/หวยต่ำกว่า 35%) ห้ามฝืนแทงเด็ดขาด`,
-        `กฎข้อ 2 (โปร่งใส 2 ช่วงเวลา): 12 งวดล่าสุดรูดตัวเดียวเข้า ${singleDigit19Door.last12HitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12HitRatePercent}%) | คุม 2 ตัว (${singleDigit19Door.primaryPick.digit}-${singleDigit19Door.backupPick.digit}) เข้า ${singleDigit19Door.last12DualHitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12DualRatePercent}%) | 35 งวดรอบ PLAY เข้า ${singleDigit19Door.gatedHitRatePercent}%`,
+        `กฎข้อ 1 (เชื่อ Signal Gate ก่อนวางเงิน): รอบ ${upcoming.drawDateThai} สถานะคือ "${singleDigit19Door.signalActionLabel}" — ถ้าเป็น 🔴 SKIP หรือ ⏸️ COOL-DOWN ห้ามฝืนแทงเด็ดขาด`,
+        `กฎข้อ 2 (โปร่งใส 2 ช่วงเวลา): 12 งวดล่าสุดรูดตัวเดียวเข้า ${singleDigit19Door.last12HitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12HitRatePercent}%) | ${
+          isCoolDown
+            ? '⏸️ อยู่ในโหมด COOL-DOWN (ซ่อนตัวเลขแนะนำชั่วคราวระหว่างจำลองผลเบื้องหลัง)'
+            : `คุม 2 ตัว (${singleDigit19Door.primaryPick.digit}-${singleDigit19Door.backupPick.digit}) เข้า ${singleDigit19Door.last12DualHitDraws}/${singleDigit19Door.last12Tested} (${singleDigit19Door.last12DualRatePercent}%)`
+        } | 35 งวดรอบ PLAY เข้า ${singleDigit19Door.gatedHitRatePercent}%`,
         `กฎข้อ 3 (เดินเงินคงที่ Flat Bet): แม้ V6.0 จะคุม Max Miss ไว้ที่ ${singleDigit19Door.maxMissStreak} งวด แต่ห้ามทบมาร์ติงเกลเด็ดขาด ให้เดินเงินเท่ากันทุกไม้`,
       ],
     },
@@ -2103,7 +2195,9 @@ export function computeComprehensiveStats(
     totalSum: hDigit + tDigit + uDigit,
     animalLink: animalPrimary,
     animalBackup: animalSecondary,
-    strategyReason: `Engine V6.0 [${cfg.name}] (${lotteryType === 'hanoi' ? 'Hanoi Flow-Momentum + C10 Gate' : 'Sweet-Spot Gap 3–4 + Sub-Random Guard'}): รูด 19 ประตูเน้น "${singleDigit19Door.primaryPick.digit}" (กัน "${singleDigit19Door.backupPick.digit}") • ${singleDigit19Door.signalActionLabel} • 2 ตัวบน (${twoTopList.slice(0, 5).join(', ')}) • 2 ตัวล่างสูตรเฉพาะ (${twoBottomList.slice(0, 4).join(', ')}) สำหรับ${upcoming.drawDateThai}`,
+    strategyReason: isCoolDown
+      ? `⏸️ COOL-DOWN (พักดูเชิง - หลุดติดกัน 2 รอบ): ระบบ Circuit Breaker ของ ${cfg.name} สำหรับ${upcoming.drawDateThai} กำลังทำงาน จึงซ่อนตัวเลขแนะนำชั่วคราว และจำลองผลเบื้องหลังจนกว่ารอบ PLAY จะกลับมาเข้าเป้าอย่างน้อย 1 รอบ`
+      : `Engine V6.0 [${cfg.name}] (${lotteryType === 'hanoi' ? 'Hanoi Flow-Momentum + C10 Gate' : 'Sweet-Spot Gap 3–4 + Sub-Random Guard'}): รูด 19 ประตูเน้น "${singleDigit19Door.primaryPick.digit}" (กัน "${singleDigit19Door.backupPick.digit}") • ${singleDigit19Door.signalActionLabel} • 2 ตัวบน (${twoTopList.slice(0, 5).join(', ')}) • 2 ตัวล่างสูตรเฉพาะ (${twoBottomList.slice(0, 4).join(', ')}) สำหรับ${upcoming.drawDateThai}`,
   };
 
   return {
