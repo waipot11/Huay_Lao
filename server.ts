@@ -21,9 +21,11 @@ setInterval(() => {
   void runFacebookAutoPostCheck();
 }, 60000);
 
+const disableLocalTelegramCron = String(process.env.TELEGRAM_DISABLE_LOCAL_CRON || '').toLowerCase() === 'true';
+
 // Telegram Automatic Notification Checker (waits until initial live draw sync finishes so predictions never use stale seeds)
 setInterval(() => {
-  if (!initialLiveSyncReady) return;
+  if (!initialLiveSyncReady || disableLocalTelegramCron) return;
   void runTelegramAutoScheduler({ source: 'interval-30s' });
 }, 30000);
 
@@ -40,7 +42,9 @@ setTimeout(async () => {
   ]);
   markStartupLiveSyncCompleted();
   initialLiveSyncReady = true;
-  await runTelegramAutoScheduler({ source: 'startup' });
+  if (!disableLocalTelegramCron) {
+    await runTelegramAutoScheduler({ source: 'startup' });
+  }
 }, 3000);
 
 // Setup Vite middleware in dev or static files in production (non-Vercel Node server)

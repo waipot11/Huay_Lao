@@ -2,6 +2,7 @@ import express, { Request, Response } from 'express';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
+import crypto from 'crypto';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
 import { HISTORICAL_DRAWS, LAO_ANIMALS, LaoLotteryDraw } from '../data/laoLotteryHistory.ts';
@@ -1542,12 +1543,183 @@ function getTelegramSchedulerStatus() {
   };
 }
 
+// =========================================================================
+// Cross-Instance / Same-Host Telegram Deduplication & Atomic Lock Layer
+// - Priority 1: Upstash Redis / Vercel KV REST (SET ... NX EX) if configured
+// - Priority 2: OS-level atomic lock files (O_CREAT | O_EXCL) + persisted config
+// - Priority 3: In-memory claim map & short-window message-hash dedup
+// =========================================================================
+interface TelegramSendClaim {
+  key: string;
+  lockPath: string;
+  usedRedis: boolean;
+  acquired: boolean;
+  reason?: string;
+}
+
+const CLAIM_SENDING_TTL_SEC = 300; // 5 minutes while sending
+const CLAIM_SENT_TTL_SEC = 90000; // 25 hours after successful send
+const MEMORY_DEDUP_MS = 25 * 60 * 60 * 1000;
+const MANUAL_DEDUP_MS = 15 * 1000; // Prevent accidental double-clicks on test-send
+const inFlightOrSentClaims = new Map<string, { status: 'sending' | 'sent'; expiresAt: number }>();
+const recentDispatchHashes = new Map<string, number>();
+
+function getRedisRestConfig(): { url: string; token: string } | null {
+  const url = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
+  const token = (process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+  if (!url || !token) return null;
+  return { url, token };
+}
+
+async function execRedisRestCommand(args: Array<string | number>): Promise<any | null> {
+  const cfg = getRedisRestConfig();
+  if (!cfg) return null;
+  try {
+    const res = await fetch(cfg.url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${cfg.token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(args),
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => null);
+    return data && 'result' in data ? data.result : null;
+  } catch {
+    return null;
+  }
+}
+
+function buildTelegramClaimKey(chatIds: string[], lotteryType: LotteryType, todayStr: string): string {
+  const sortedChats = [...chatIds].sort().join(',');
+  const chatHash = crypto.createHash('sha256').update(sortedChats || 'default').digest('hex').slice(0, 12);
+  return `tg_alert_claim:${chatHash}:${lotteryType}:${todayStr}`;
+}
+
+function syncTelegramConfigFlagsFromDisk() {
+  const disk = readJsonFile<Partial<TelegramNotificationConfig>>(TELEGRAM_CONFIG_FILENAME);
+  if (!disk) return;
+
+  const mergeNewerDates = (
+    diskMap?: Partial<Record<LotteryType, string>>,
+    memMap?: Partial<Record<LotteryType, string>>
+  ): Partial<Record<LotteryType, string>> => {
+    const out: Partial<Record<LotteryType, string>> = { ...(memMap || {}) };
+    for (const [k, v] of Object.entries(diskMap || {})) {
+      const key = k as LotteryType;
+      if (v && (!out[key] || v > out[key]!)) {
+        out[key] = v;
+      }
+    }
+    return out;
+  };
+
+  telegramConfig.lastNotifiedByType = mergeNewerDates(
+    disk.lastNotifiedByType,
+    telegramConfig.lastNotifiedByType
+  );
+  telegramConfig.lastAttemptByType = mergeNewerDates(
+    disk.lastAttemptByType,
+    telegramConfig.lastAttemptByType
+  );
+  if (
+    disk.lastNotifiedDate &&
+    (!telegramConfig.lastNotifiedDate || disk.lastNotifiedDate > telegramConfig.lastNotifiedDate)
+  ) {
+    telegramConfig.lastNotifiedDate = disk.lastNotifiedDate;
+  }
+}
+
+async function acquireTelegramSendClaim(key: string): Promise<TelegramSendClaim> {
+  const safeName = key.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const lockPath = path.join(RUNTIME_DIR, `.${safeName}.lock`);
+  const now = Date.now();
+
+  // 1. In-memory fast check
+  const mem = inFlightOrSentClaims.get(key);
+  if (mem && mem.expiresAt > now) {
+    return { key, lockPath, usedRedis: false, acquired: false, reason: `memory:${mem.status}` };
+  }
+
+  // 2. Distributed Redis/KV atomic lock (cross-container & cross-deployment on Vercel)
+  let usedRedis = false;
+  if (getRedisRestConfig()) {
+    const res = await execRedisRestCommand(['SET', key, `sending:${now}`, 'EX', CLAIM_SENDING_TTL_SEC, 'NX']);
+    if (res === 'OK') {
+      usedRedis = true;
+    } else if (res !== null) {
+      // Redis answered definitively that another instance already claimed/sent this key
+      inFlightOrSentClaims.set(key, { status: 'sent', expiresAt: now + CLAIM_SENDING_TTL_SEC * 1000 });
+      return { key, lockPath, usedRedis: false, acquired: false, reason: 'redis:already-claimed' };
+    }
+  }
+
+  // 3. OS-level atomic lock file (prevents overlapping sends on the same host)
+  try {
+    const fd = fs.openSync(lockPath, 'wx');
+    fs.writeFileSync(fd, JSON.stringify({ status: 'sending', ts: now }), 'utf-8');
+    fs.closeSync(fd);
+  } catch (err: any) {
+    if (err?.code === 'EEXIST') {
+      try {
+        const existing = JSON.parse(fs.readFileSync(lockPath, 'utf-8'));
+        const isSent = existing?.status === 'sent' && now - (existing?.ts || 0) < MEMORY_DEDUP_MS;
+        const isActiveSending = existing?.status === 'sending' && now - (existing?.ts || 0) < CLAIM_SENDING_TTL_SEC * 1000;
+        if (isSent || isActiveSending) {
+          if (usedRedis) await execRedisRestCommand(['DEL', key]);
+          inFlightOrSentClaims.set(key, {
+            status: isSent ? 'sent' : 'sending',
+            expiresAt: now + (isSent ? MEMORY_DEDUP_MS : CLAIM_SENDING_TTL_SEC * 1000),
+          });
+          return { key, lockPath, usedRedis: false, acquired: false, reason: `file:${existing?.status}` };
+        }
+        // Stale lock file from crashed attempt -> take over atomically
+        fs.writeFileSync(lockPath, JSON.stringify({ status: 'sending', ts: now }), 'utf-8');
+      } catch {
+        if (usedRedis) await execRedisRestCommand(['DEL', key]);
+        return { key, lockPath, usedRedis: false, acquired: false, reason: 'file:busy' };
+      }
+    }
+  }
+
+  inFlightOrSentClaims.set(key, { status: 'sending', expiresAt: now + CLAIM_SENDING_TTL_SEC * 1000 });
+  return { key, lockPath, usedRedis, acquired: true };
+}
+
+async function markTelegramSendClaimSent(claim: TelegramSendClaim) {
+  const now = Date.now();
+  inFlightOrSentClaims.set(claim.key, { status: 'sent', expiresAt: now + MEMORY_DEDUP_MS });
+  try {
+    fs.writeFileSync(claim.lockPath, JSON.stringify({ status: 'sent', ts: now }), 'utf-8');
+  } catch {}
+  if (claim.usedRedis) {
+    await execRedisRestCommand(['SET', claim.key, `sent:${now}`, 'EX', CLAIM_SENT_TTL_SEC]);
+  }
+}
+
+async function releaseTelegramSendClaimOnFailure(claim: TelegramSendClaim) {
+  inFlightOrSentClaims.delete(claim.key);
+  try {
+    if (fs.existsSync(claim.lockPath)) fs.unlinkSync(claim.lockPath);
+  } catch {}
+  if (claim.usedRedis) {
+    await execRedisRestCommand(['DEL', claim.key]);
+  }
+}
+
 async function dispatchTelegramNotification(
   message: string,
   overrideChatId?: string,
   overrideToken?: string,
-  options?: { topicThreadId?: string; pinMessage?: boolean; disableNotification?: boolean }
-): Promise<{ success: boolean; message: string; isSimulated?: boolean; details?: any }> {
+  options?: {
+    topicThreadId?: string;
+    pinMessage?: boolean;
+    disableNotification?: boolean;
+    dedupWindowMs?: number;
+  }
+): Promise<{ success: boolean; message: string; isSimulated?: boolean; skippedDuplicate?: boolean; details?: any }> {
   const token = getEffectiveTelegramToken(overrideToken);
   const rawChatId = getEffectiveTelegramChatId(overrideChatId);
   const chatIds = parseTelegramChatIds(rawChatId);
@@ -1560,6 +1732,32 @@ async function dispatchTelegramNotification(
         isSimulated: false,
       };
     }
+
+    // Content-hash dedup inside same process to stop rapid double-triggers / double-clicks
+    const dedupWindowMs = options?.dedupWindowMs ?? MANUAL_DEDUP_MS;
+    const msgHash = crypto
+      .createHash('sha256')
+      .update(`${[...chatIds].sort().join(',')}|${message.trim()}`)
+      .digest('hex')
+      .slice(0, 24);
+    const nowMs = Date.now();
+    const lastSentAt = recentDispatchHashes.get(msgHash);
+    if (dedupWindowMs > 0 && lastSentAt && nowMs - lastSentAt < dedupWindowMs) {
+      return {
+        success: true,
+        skippedDuplicate: true,
+        message: 'ข้ามการส่งซ้ำอัตโนมัติ (ข้อความเดียวกันเพิ่งถูกส่งไปแล้ว)',
+        isSimulated: false,
+      };
+    }
+    // Prune stale hashes
+    if (recentDispatchHashes.size > 200) {
+      for (const [h, ts] of recentDispatchHashes.entries()) {
+        if (nowMs - ts > MEMORY_DEDUP_MS) recentDispatchHashes.delete(h);
+      }
+    }
+    // Reserve immediately before awaiting network
+    recentDispatchHashes.set(msgHash, nowMs);
 
     const threadIdStr = (options?.topicThreadId ?? telegramConfig.topicThreadId ?? '').trim();
     const threadId = threadIdStr && /^\d+$/.test(threadIdStr) ? parseInt(threadIdStr, 10) : undefined;
@@ -1585,6 +1783,7 @@ async function dispatchTelegramNotification(
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(10000),
         });
         const data = await response.json().catch(() => ({}));
 
@@ -1615,6 +1814,7 @@ async function dispatchTelegramNotification(
               message_id: data.result.message_id,
               disable_notification: true,
             }),
+            signal: AbortSignal.timeout(5000),
           }).catch(() => {});
         }
       } catch (err: any) {
@@ -1641,6 +1841,7 @@ async function dispatchTelegramNotification(
       };
     }
 
+    recentDispatchHashes.delete(msgHash);
     return {
       success: false,
       message: failures.join(' | '),
@@ -1663,12 +1864,14 @@ export async function runTelegramAutoScheduler(options?: {
   lotteryType?: LotteryType;
   slot?: 'morning' | 'thai' | 'predraw' | 'early' | 'lao';
   allowCronHourGrace?: boolean;
+  skipInternalSync?: boolean;
 }) {
   if (isTelegramSchedulerRunning) {
     return { triggered: false, reason: 'กำลังประมวลผลรอบส่ง Telegram อยู่' };
   }
   isTelegramSchedulerRunning = true;
   try {
+    syncTelegramConfigFlagsFromDisk();
     if (!telegramConfig.enabled && !options?.force) {
       return { triggered: false, reason: 'ระบบแจ้งเตือนกลุ่ม Telegram ถูกปิดอยู่' };
     }
@@ -1751,46 +1954,77 @@ export async function runTelegramAutoScheduler(options?: {
     }
 
     // Guarantee live historical results for due lotteries are synced BEFORE computing predictions & sending Telegram
-    await Promise.race([
-      Promise.all(
-        dueTypes.map((lt) => {
-          const st = liveSyncState[lt];
-          const needsFreshSync =
-            !st.lastSyncedAt ||
-            Boolean(inFlightSyncPromises[lt]) ||
-            Date.now() - new Date(st.lastSyncedAt).getTime() > LIVE_CHECK_COOLDOWN_MS;
-          return needsFreshSync ? syncLotteryFromLiveSource(lt, { force: !st.lastSyncedAt }) : Promise.resolve();
-        })
-      ),
-      new Promise((resolve) => setTimeout(resolve, 7500)),
-    ]);
+    if (!options?.skipInternalSync) {
+      await Promise.race([
+        Promise.all(
+          dueTypes.map((lt) => {
+            const st = liveSyncState[lt];
+            const needsFreshSync =
+              !st.lastSyncedAt ||
+              Boolean(inFlightSyncPromises[lt]) ||
+              Date.now() - new Date(st.lastSyncedAt).getTime() > LIVE_CHECK_COOLDOWN_MS;
+            return needsFreshSync ? syncLotteryFromLiveSource(lt, { force: !st.lastSyncedAt }) : Promise.resolve();
+          })
+        ),
+        new Promise((resolve) => setTimeout(resolve, 6000)),
+      ]);
+    }
 
     const dispatchedResults: any[] = [];
+    const targetChatIds = parseTelegramChatIds(getEffectiveTelegramChatId());
     telegramConfig.lastNotifiedByType = telegramConfig.lastNotifiedByType || {};
     telegramConfig.lastAttemptByType = telegramConfig.lastAttemptByType || {};
 
     for (const lt of dueTypes) {
+      syncTelegramConfigFlagsFromDisk();
       // Re-check persisted flag after async live-sync wait to eliminate overlapping duplicate sends
       if (!options?.force && telegramConfig.lastNotifiedByType?.[lt] === todayStr) {
+        skipReasons.push(`${LOTTERY_CONFIGS[lt].shortName}: ส่งแล้ววันนี้`);
         continue;
       }
 
       const cfg = LOTTERY_CONFIGS[lt];
+      let claim: TelegramSendClaim | null = null;
+      if (!options?.force) {
+        const claimKey = buildTelegramClaimKey(targetChatIds, lt, todayStr);
+        claim = await acquireTelegramSendClaim(claimKey);
+        if (!claim.acquired) {
+          skipReasons.push(`${cfg.shortName}: ป้องกันส่งซ้ำ (${claim.reason || 'locked'})`);
+          continue;
+        }
+      }
+
       const draws = getAllDraws(lt);
       const stats = computeComprehensiveStats(draws, new Date(), lt);
       const upcoming = getUpcomingLaoDraw(new Date(), cfg.defaultDaysAheadPost, draws, lt);
       const conv3D = stats.threeDigitConviction;
       const autoMsg = buildDefaultTelegramMessage(upcoming, stats, lt);
 
-      const res = await dispatchTelegramNotification(autoMsg);
+      const res = await dispatchTelegramNotification(autoMsg, undefined, undefined, {
+        dedupWindowMs: options?.force ? MANUAL_DEDUP_MS : CLAIM_SENT_TTL_SEC * 1000,
+      });
       telegramConfig.lastSyncTime = new Date().toISOString();
 
       if (res.success && !res.isSimulated) {
         telegramConfig.lastNotifiedByType[lt] = todayStr;
         if (lt === 'lao') telegramConfig.lastNotifiedDate = todayStr;
         delete telegramConfig.lastAttemptByType[lt];
+        if (claim) await markTelegramSendClaimSent(claim);
+        // Persist immediately after each successful send so crashes/restarts never re-send
+        saveTelegramConfig(telegramConfig);
+      } else if (res.isSimulated) {
+        telegramConfig.lastAttemptByType[lt] = todayStr;
+        if (claim) await markTelegramSendClaimSent(claim);
+        saveTelegramConfig(telegramConfig);
       } else {
         telegramConfig.lastAttemptByType[lt] = todayStr;
+        if (claim) await releaseTelegramSendClaimOnFailure(claim);
+        saveTelegramConfig(telegramConfig);
+      }
+
+      if (res.skippedDuplicate) {
+        skipReasons.push(`${cfg.shortName}: ข้ามข้อความซ้ำอัตโนมัติ`);
+        continue;
       }
 
       const targetRecipient = getEffectiveTelegramChatId() || (res.isSimulated ? 'จำลอง' : 'Telegram Group');
@@ -1819,6 +2053,7 @@ export async function runTelegramAutoScheduler(options?: {
 
     return {
       triggered: dispatchedResults.length > 0,
+      reason: dispatchedResults.length === 0 && skipReasons.length > 0 ? skipReasons.join(' | ') : undefined,
       dispatched: dispatchedResults,
       result: dispatchedResults[0]?.result,
       log: dispatchedResults[0]?.log,
@@ -1837,18 +2072,14 @@ app.get('/api/telegram/config', (_req: Request, res: Response) => {
 });
 
 app.get('/api/telegram/status', async (_req: Request, res: Response) => {
-  // On Vercel serverless (/tmp is ephemeral per container) or before startup live sync finishes,
-  // keep status polling strictly read-only so browser refreshes never fire stale/duplicate Telegram alerts.
-  const check =
-    isVercelRuntime || !startupLiveSyncCompleted
-      ? { triggered: false, reason: isVercelRuntime ? 'vercel-readonly-status' : 'waiting-initial-live-sync' }
-      : await runTelegramAutoScheduler({ source: 'heartbeat' });
+  // Keep status polling strictly read-only everywhere so open browser tabs or refreshes never race with the scheduler or fire duplicate alerts.
+  syncTelegramConfigFlagsFromDisk();
   res.json({
     success: true,
     schedulerStatus: getTelegramSchedulerStatus(),
     config: telegramConfig,
     logs: telegramLogs,
-    check,
+    check: { triggered: false, reason: 'readonly-status' },
   });
 });
 
@@ -2090,7 +2321,7 @@ app.all('/api/telegram/cron-trigger', async (req: Request, res: Response) => {
 
   await Promise.race([
     syncAllLotteriesFromLive({ force: false, types: syncTargetTypes }),
-    new Promise((resolve) => setTimeout(resolve, 8000)),
+    new Promise((resolve) => setTimeout(resolve, 5000)),
   ]);
 
   const outcome = await runTelegramAutoScheduler({
@@ -2099,6 +2330,7 @@ app.all('/api/telegram/cron-trigger', async (req: Request, res: Response) => {
     lotteryType,
     slot,
     allowCronHourGrace: isVercelCron || Boolean(slot),
+    skipInternalSync: true,
   });
 
   res.json({
