@@ -30,6 +30,7 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var app_exports = {};
 __export(app_exports, {
   app: () => app,
+  buildDefaultTelegramMessage: () => buildDefaultTelegramMessage,
   fbConfig: () => fbConfig,
   isVercelRuntime: () => isVercelRuntime,
   markStartupLiveSyncCompleted: () => markStartupLiveSyncCompleted,
@@ -45,6 +46,7 @@ var import_express = __toESM(require("express"), 1);
 var import_path = __toESM(require("path"), 1);
 var import_fs = __toESM(require("fs"), 1);
 var import_os = __toESM(require("os"), 1);
+var import_crypto = __toESM(require("crypto"), 1);
 var import_dotenv = __toESM(require("dotenv"), 1);
 var import_genai = require("@google/genai");
 
@@ -1627,10 +1629,11171 @@ var GSB_HISTORICAL_DRAWS = GSB_TUPLES.map(([drawDate, rank1, rank2]) => {
   };
 });
 
+// src/data/stockLotteryHistory.ts
+var STOCK_HISTORICAL_DRAWS = {
+  "stock_nikkei_m": [
+    {
+      "id": "stock_nikkei_m-2026-12-24",
+      "drawDate": "2026-12-24",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 24 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "051711",
+      "fourDigits": "1711",
+      "threeDigitsTop": "711",
+      "twoDigitsTop": "11",
+      "twoDigitsBottom": "48"
+    },
+    {
+      "id": "stock_nikkei_m-2026-12-23",
+      "drawDate": "2026-12-23",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 23 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "034197",
+      "fourDigits": "4197",
+      "threeDigitsTop": "197",
+      "twoDigitsTop": "97",
+      "twoDigitsBottom": "63"
+    },
+    {
+      "id": "stock_nikkei_m-2026-12-22",
+      "drawDate": "2026-12-22",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 22 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "148932",
+      "fourDigits": "8932",
+      "threeDigitsTop": "932",
+      "twoDigitsTop": "32",
+      "twoDigitsBottom": "56"
+    },
+    {
+      "id": "stock_nikkei_m-2026-12-21",
+      "drawDate": "2026-12-21",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 21 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "123637",
+      "fourDigits": "3637",
+      "threeDigitsTop": "637",
+      "twoDigitsTop": "37",
+      "twoDigitsBottom": "02"
+    },
+    {
+      "id": "stock_nikkei_m-2026-12-18",
+      "drawDate": "2026-12-18",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 18 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "035219",
+      "fourDigits": "5219",
+      "threeDigitsTop": "219",
+      "twoDigitsTop": "19",
+      "twoDigitsBottom": "23"
+    },
+    {
+      "id": "stock_nikkei_m-2026-12-17",
+      "drawDate": "2026-12-17",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 17 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "952508",
+      "fourDigits": "2508",
+      "threeDigitsTop": "508",
+      "twoDigitsTop": "08",
+      "twoDigitsBottom": "97"
+    },
+    {
+      "id": "stock_nikkei_m-2026-12-16",
+      "drawDate": "2026-12-16",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 16 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "748478",
+      "fourDigits": "8478",
+      "threeDigitsTop": "478",
+      "twoDigitsTop": "78",
+      "twoDigitsBottom": "43"
+    },
+    {
+      "id": "stock_nikkei_m-2026-12-15",
+      "drawDate": "2026-12-15",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 15 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "830068",
+      "fourDigits": "0068",
+      "threeDigitsTop": "068",
+      "twoDigitsTop": "68",
+      "twoDigitsBottom": "88"
+    },
+    {
+      "id": "stock_nikkei_m-2026-12-14",
+      "drawDate": "2026-12-14",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 14 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "877165",
+      "fourDigits": "7165",
+      "threeDigitsTop": "165",
+      "twoDigitsTop": "65",
+      "twoDigitsBottom": "04"
+    },
+    {
+      "id": "stock_nikkei_m-2026-12-11",
+      "drawDate": "2026-12-11",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 11 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "788812",
+      "fourDigits": "8812",
+      "threeDigitsTop": "812",
+      "twoDigitsTop": "12",
+      "twoDigitsBottom": "92"
+    },
+    {
+      "id": "stock_nikkei_m-2026-12-10",
+      "drawDate": "2026-12-10",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 10 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "963677",
+      "fourDigits": "3677",
+      "threeDigitsTop": "677",
+      "twoDigitsTop": "77",
+      "twoDigitsBottom": "78"
+    },
+    {
+      "id": "stock_nikkei_m-2026-12-09",
+      "drawDate": "2026-12-09",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 9 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "943866",
+      "fourDigits": "3866",
+      "threeDigitsTop": "866",
+      "twoDigitsTop": "66",
+      "twoDigitsBottom": "67"
+    },
+    {
+      "id": "stock_nikkei_m-2026-12-08",
+      "drawDate": "2026-12-08",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 8 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "935721",
+      "fourDigits": "5721",
+      "threeDigitsTop": "721",
+      "twoDigitsTop": "21",
+      "twoDigitsBottom": "15"
+    },
+    {
+      "id": "stock_nikkei_m-2026-12-07",
+      "drawDate": "2026-12-07",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 7 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "991848",
+      "fourDigits": "1848",
+      "threeDigitsTop": "848",
+      "twoDigitsTop": "48",
+      "twoDigitsBottom": "25"
+    },
+    {
+      "id": "stock_nikkei_m-2026-12-04",
+      "drawDate": "2026-12-04",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 4 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "125745",
+      "fourDigits": "5745",
+      "threeDigitsTop": "745",
+      "twoDigitsTop": "45",
+      "twoDigitsBottom": "45"
+    },
+    {
+      "id": "stock_nikkei_m-2026-12-03",
+      "drawDate": "2026-12-03",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 3 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "146849",
+      "fourDigits": "6849",
+      "threeDigitsTop": "849",
+      "twoDigitsTop": "49",
+      "twoDigitsBottom": "76"
+    },
+    {
+      "id": "stock_nikkei_m-2026-12-02",
+      "drawDate": "2026-12-02",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 2 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "135752",
+      "fourDigits": "5752",
+      "threeDigitsTop": "752",
+      "twoDigitsTop": "52",
+      "twoDigitsBottom": "67"
+    },
+    {
+      "id": "stock_nikkei_m-2026-12-01",
+      "drawDate": "2026-12-01",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "045441",
+      "fourDigits": "5441",
+      "threeDigitsTop": "441",
+      "twoDigitsTop": "41",
+      "twoDigitsBottom": "66"
+    },
+    {
+      "id": "stock_nikkei_m-2026-11-30",
+      "drawDate": "2026-11-30",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "946529",
+      "fourDigits": "6529",
+      "threeDigitsTop": "529",
+      "twoDigitsTop": "29",
+      "twoDigitsBottom": "18"
+    },
+    {
+      "id": "stock_nikkei_m-2026-11-27",
+      "drawDate": "2026-11-27",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 27 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "817204",
+      "fourDigits": "7204",
+      "threeDigitsTop": "204",
+      "twoDigitsTop": "04",
+      "twoDigitsBottom": "88"
+    },
+    {
+      "id": "stock_nikkei_m-2026-11-26",
+      "drawDate": "2026-11-26",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 26 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "788695",
+      "fourDigits": "8695",
+      "threeDigitsTop": "695",
+      "twoDigitsTop": "95",
+      "twoDigitsBottom": "33"
+    },
+    {
+      "id": "stock_nikkei_m-2026-11-25",
+      "drawDate": "2026-11-25",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 25 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "671043",
+      "fourDigits": "1043",
+      "threeDigitsTop": "043",
+      "twoDigitsTop": "43",
+      "twoDigitsBottom": "20"
+    },
+    {
+      "id": "stock_nikkei_m-2026-11-24",
+      "drawDate": "2026-11-24",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 24 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "867579",
+      "fourDigits": "7579",
+      "threeDigitsTop": "579",
+      "twoDigitsTop": "79",
+      "twoDigitsBottom": "14"
+    },
+    {
+      "id": "stock_nikkei_m-2026-11-20",
+      "drawDate": "2026-11-20",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 20 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "677504",
+      "fourDigits": "7504",
+      "threeDigitsTop": "504",
+      "twoDigitsTop": "04",
+      "twoDigitsBottom": "17"
+    },
+    {
+      "id": "stock_nikkei_m-2026-11-19",
+      "drawDate": "2026-11-19",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 19 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "914087",
+      "fourDigits": "4087",
+      "threeDigitsTop": "087",
+      "twoDigitsTop": "87",
+      "twoDigitsBottom": "59"
+    },
+    {
+      "id": "stock_nikkei_m-2026-11-18",
+      "drawDate": "2026-11-18",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 18 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "869654",
+      "fourDigits": "9654",
+      "threeDigitsTop": "654",
+      "twoDigitsTop": "54",
+      "twoDigitsBottom": "89"
+    },
+    {
+      "id": "stock_nikkei_m-2026-11-17",
+      "drawDate": "2026-11-17",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 17 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "895667",
+      "fourDigits": "5667",
+      "threeDigitsTop": "667",
+      "twoDigitsTop": "67",
+      "twoDigitsBottom": "35"
+    },
+    {
+      "id": "stock_nikkei_m-2026-11-16",
+      "drawDate": "2026-11-16",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 16 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "018250",
+      "fourDigits": "8250",
+      "threeDigitsTop": "250",
+      "twoDigitsTop": "50",
+      "twoDigitsBottom": "85"
+    },
+    {
+      "id": "stock_nikkei_m-2026-11-13",
+      "drawDate": "2026-11-13",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 13 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "181672",
+      "fourDigits": "1672",
+      "threeDigitsTop": "672",
+      "twoDigitsTop": "72",
+      "twoDigitsBottom": "36"
+    },
+    {
+      "id": "stock_nikkei_m-2026-11-12",
+      "drawDate": "2026-11-12",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 12 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "171416",
+      "fourDigits": "1416",
+      "threeDigitsTop": "416",
+      "twoDigitsTop": "16",
+      "twoDigitsBottom": "57"
+    },
+    {
+      "id": "stock_nikkei_m-2026-11-11",
+      "drawDate": "2026-11-11",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 11 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "094248",
+      "fourDigits": "4248",
+      "threeDigitsTop": "248",
+      "twoDigitsTop": "48",
+      "twoDigitsBottom": "90"
+    },
+    {
+      "id": "stock_nikkei_m-2026-11-10",
+      "drawDate": "2026-11-10",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 10 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "047578",
+      "fourDigits": "7578",
+      "threeDigitsTop": "578",
+      "twoDigitsTop": "78",
+      "twoDigitsBottom": "28"
+    },
+    {
+      "id": "stock_nikkei_m-2026-11-09",
+      "drawDate": "2026-11-09",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 9 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "941134",
+      "fourDigits": "1134",
+      "threeDigitsTop": "134",
+      "twoDigitsTop": "34",
+      "twoDigitsBottom": "57"
+    },
+    {
+      "id": "stock_nikkei_m-2026-11-06",
+      "drawDate": "2026-11-06",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 6 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "785861",
+      "fourDigits": "5861",
+      "threeDigitsTop": "861",
+      "twoDigitsTop": "61",
+      "twoDigitsBottom": "29"
+    },
+    {
+      "id": "stock_nikkei_m-2026-11-05",
+      "drawDate": "2026-11-05",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 5 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "191351",
+      "fourDigits": "1351",
+      "threeDigitsTop": "351",
+      "twoDigitsTop": "51",
+      "twoDigitsBottom": "12"
+    },
+    {
+      "id": "stock_nikkei_m-2026-11-04",
+      "drawDate": "2026-11-04",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 4 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "083536",
+      "fourDigits": "3536",
+      "threeDigitsTop": "536",
+      "twoDigitsTop": "36",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_nikkei_m-2026-11-02",
+      "drawDate": "2026-11-02",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 2 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "309511",
+      "fourDigits": "9511",
+      "threeDigitsTop": "511",
+      "twoDigitsTop": "11",
+      "twoDigitsBottom": "00"
+    },
+    {
+      "id": "stock_nikkei_m-2026-10-30",
+      "drawDate": "2026-10-30",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 30 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "301978",
+      "fourDigits": "1978",
+      "threeDigitsTop": "978",
+      "twoDigitsTop": "78",
+      "twoDigitsBottom": "69"
+    },
+    {
+      "id": "stock_nikkei_m-2026-10-29",
+      "drawDate": "2026-10-29",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 29 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "413128",
+      "fourDigits": "3128",
+      "threeDigitsTop": "128",
+      "twoDigitsTop": "28",
+      "twoDigitsBottom": "09"
+    },
+    {
+      "id": "stock_nikkei_m-2026-10-28",
+      "drawDate": "2026-10-28",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 28 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "406710",
+      "fourDigits": "6710",
+      "threeDigitsTop": "710",
+      "twoDigitsTop": "10",
+      "twoDigitsBottom": "73"
+    },
+    {
+      "id": "stock_nikkei_m-2026-10-27",
+      "drawDate": "2026-10-27",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 27 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "338129",
+      "fourDigits": "8129",
+      "threeDigitsTop": "129",
+      "twoDigitsTop": "29",
+      "twoDigitsBottom": "64"
+    },
+    {
+      "id": "stock_nikkei_m-2026-10-26",
+      "drawDate": "2026-10-26",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 26 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "221466",
+      "fourDigits": "1466",
+      "threeDigitsTop": "466",
+      "twoDigitsTop": "66",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_nikkei_m-2026-10-23",
+      "drawDate": "2026-10-23",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 23 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "182526",
+      "fourDigits": "2526",
+      "threeDigitsTop": "526",
+      "twoDigitsTop": "26",
+      "twoDigitsBottom": "58"
+    },
+    {
+      "id": "stock_nikkei_m-2026-10-22",
+      "drawDate": "2026-10-22",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 22 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "391743",
+      "fourDigits": "1743",
+      "threeDigitsTop": "743",
+      "twoDigitsTop": "43",
+      "twoDigitsBottom": "81"
+    },
+    {
+      "id": "stock_nikkei_m-2026-10-21",
+      "drawDate": "2026-10-21",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 21 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "482355",
+      "fourDigits": "2355",
+      "threeDigitsTop": "355",
+      "twoDigitsTop": "55",
+      "twoDigitsBottom": "13"
+    },
+    {
+      "id": "stock_nikkei_m-2026-10-20",
+      "drawDate": "2026-10-20",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 20 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "451235",
+      "fourDigits": "1235",
+      "threeDigitsTop": "235",
+      "twoDigitsTop": "35",
+      "twoDigitsBottom": "35"
+    },
+    {
+      "id": "stock_nikkei_m-2026-10-19",
+      "drawDate": "2026-10-19",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 19 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "453403",
+      "fourDigits": "3403",
+      "threeDigitsTop": "403",
+      "twoDigitsTop": "03",
+      "twoDigitsBottom": "26"
+    },
+    {
+      "id": "stock_nikkei_m-2026-10-16",
+      "drawDate": "2026-10-16",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 16 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "555068",
+      "fourDigits": "5068",
+      "threeDigitsTop": "068",
+      "twoDigitsTop": "68",
+      "twoDigitsBottom": "73"
+    },
+    {
+      "id": "stock_nikkei_m-2026-10-15",
+      "drawDate": "2026-10-15",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 15 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "448906",
+      "fourDigits": "8906",
+      "threeDigitsTop": "906",
+      "twoDigitsTop": "06",
+      "twoDigitsBottom": "23"
+    },
+    {
+      "id": "stock_nikkei_m-2026-10-14",
+      "drawDate": "2026-10-14",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 14 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "819313",
+      "fourDigits": "9313",
+      "threeDigitsTop": "313",
+      "twoDigitsTop": "13",
+      "twoDigitsBottom": "61"
+    },
+    {
+      "id": "stock_nikkei_m-2026-10-13",
+      "drawDate": "2026-10-13",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 13 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "729239",
+      "fourDigits": "9239",
+      "threeDigitsTop": "239",
+      "twoDigitsTop": "39",
+      "twoDigitsBottom": "53"
+    },
+    {
+      "id": "stock_nikkei_m-2026-10-09",
+      "drawDate": "2026-10-09",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 9 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "851230",
+      "fourDigits": "1230",
+      "threeDigitsTop": "230",
+      "twoDigitsTop": "30",
+      "twoDigitsBottom": "81"
+    },
+    {
+      "id": "stock_nikkei_m-2026-10-08",
+      "drawDate": "2026-10-08",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 8 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "937340",
+      "fourDigits": "7340",
+      "threeDigitsTop": "340",
+      "twoDigitsTop": "40",
+      "twoDigitsBottom": "31"
+    },
+    {
+      "id": "stock_nikkei_m-2026-10-07",
+      "drawDate": "2026-10-07",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 7 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "007413",
+      "fourDigits": "7413",
+      "threeDigitsTop": "413",
+      "twoDigitsTop": "13",
+      "twoDigitsBottom": "84"
+    },
+    {
+      "id": "stock_nikkei_m-2026-10-06",
+      "drawDate": "2026-10-06",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 6 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "008153",
+      "fourDigits": "8153",
+      "threeDigitsTop": "153",
+      "twoDigitsTop": "53",
+      "twoDigitsBottom": "67"
+    },
+    {
+      "id": "stock_nikkei_m-2026-10-05",
+      "drawDate": "2026-10-05",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 5 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "003761",
+      "fourDigits": "3761",
+      "threeDigitsTop": "761",
+      "twoDigitsTop": "61",
+      "twoDigitsBottom": "15"
+    },
+    {
+      "id": "stock_nikkei_m-2026-10-02",
+      "drawDate": "2026-10-02",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 2 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "832672",
+      "fourDigits": "2672",
+      "threeDigitsTop": "672",
+      "twoDigitsTop": "72",
+      "twoDigitsBottom": "00"
+    },
+    {
+      "id": "stock_nikkei_m-2026-10-01",
+      "drawDate": "2026-10-01",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 1 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "835581",
+      "fourDigits": "5581",
+      "threeDigitsTop": "581",
+      "twoDigitsTop": "81",
+      "twoDigitsBottom": "09"
+    }
+  ],
+  "stock_china_m": [
+    {
+      "id": "stock_china_m-2026-12-24",
+      "drawDate": "2026-12-24",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 24 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "045879",
+      "fourDigits": "5879",
+      "threeDigitsTop": "879",
+      "twoDigitsTop": "79",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_china_m-2026-12-23",
+      "drawDate": "2026-12-23",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 23 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "054635",
+      "fourDigits": "4635",
+      "threeDigitsTop": "635",
+      "twoDigitsTop": "35",
+      "twoDigitsBottom": "02"
+    },
+    {
+      "id": "stock_china_m-2026-12-22",
+      "drawDate": "2026-12-22",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 22 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "070273",
+      "fourDigits": "0273",
+      "threeDigitsTop": "273",
+      "twoDigitsTop": "73",
+      "twoDigitsBottom": "30"
+    },
+    {
+      "id": "stock_china_m-2026-12-21",
+      "drawDate": "2026-12-21",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 21 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "086237",
+      "fourDigits": "6237",
+      "threeDigitsTop": "237",
+      "twoDigitsTop": "37",
+      "twoDigitsBottom": "82"
+    },
+    {
+      "id": "stock_china_m-2026-12-18",
+      "drawDate": "2026-12-18",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 18 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "080129",
+      "fourDigits": "0129",
+      "threeDigitsTop": "129",
+      "twoDigitsTop": "29",
+      "twoDigitsBottom": "94"
+    },
+    {
+      "id": "stock_china_m-2026-12-17",
+      "drawDate": "2026-12-17",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 17 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "082390",
+      "fourDigits": "2390",
+      "threeDigitsTop": "390",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "71"
+    },
+    {
+      "id": "stock_china_m-2026-12-16",
+      "drawDate": "2026-12-16",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 16 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "085652",
+      "fourDigits": "5652",
+      "threeDigitsTop": "652",
+      "twoDigitsTop": "52",
+      "twoDigitsBottom": "65"
+    },
+    {
+      "id": "stock_china_m-2026-12-15",
+      "drawDate": "2026-12-15",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 15 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "070492",
+      "fourDigits": "0492",
+      "threeDigitsTop": "492",
+      "twoDigitsTop": "92",
+      "twoDigitsBottom": "96"
+    },
+    {
+      "id": "stock_china_m-2026-12-14",
+      "drawDate": "2026-12-14",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 14 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "076106",
+      "fourDigits": "6106",
+      "threeDigitsTop": "106",
+      "twoDigitsTop": "06",
+      "twoDigitsBottom": "70"
+    },
+    {
+      "id": "stock_china_m-2026-12-11",
+      "drawDate": "2026-12-11",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 11 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "058913",
+      "fourDigits": "8913",
+      "threeDigitsTop": "913",
+      "twoDigitsTop": "13",
+      "twoDigitsBottom": "96"
+    },
+    {
+      "id": "stock_china_m-2026-12-10",
+      "drawDate": "2026-12-10",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 10 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "091748",
+      "fourDigits": "1748",
+      "threeDigitsTop": "748",
+      "twoDigitsTop": "48",
+      "twoDigitsBottom": "03"
+    },
+    {
+      "id": "stock_china_m-2026-12-09",
+      "drawDate": "2026-12-09",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 9 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "061893",
+      "fourDigits": "1893",
+      "threeDigitsTop": "893",
+      "twoDigitsTop": "93",
+      "twoDigitsBottom": "25"
+    },
+    {
+      "id": "stock_china_m-2026-12-08",
+      "drawDate": "2026-12-08",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 8 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "078341",
+      "fourDigits": "8341",
+      "threeDigitsTop": "341",
+      "twoDigitsTop": "41",
+      "twoDigitsBottom": "17"
+    },
+    {
+      "id": "stock_china_m-2026-12-07",
+      "drawDate": "2026-12-07",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 7 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "064495",
+      "fourDigits": "4495",
+      "threeDigitsTop": "495",
+      "twoDigitsTop": "95",
+      "twoDigitsBottom": "11"
+    },
+    {
+      "id": "stock_china_m-2026-12-04",
+      "drawDate": "2026-12-04",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 4 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "089508",
+      "fourDigits": "9508",
+      "threeDigitsTop": "508",
+      "twoDigitsTop": "08",
+      "twoDigitsBottom": "12"
+    },
+    {
+      "id": "stock_china_m-2026-12-03",
+      "drawDate": "2026-12-03",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 3 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "110634",
+      "fourDigits": "0634",
+      "threeDigitsTop": "634",
+      "twoDigitsTop": "34",
+      "twoDigitsBottom": "91"
+    },
+    {
+      "id": "stock_china_m-2026-12-02",
+      "drawDate": "2026-12-02",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 2 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "104694",
+      "fourDigits": "4694",
+      "threeDigitsTop": "694",
+      "twoDigitsTop": "94",
+      "twoDigitsBottom": "48"
+    },
+    {
+      "id": "stock_china_m-2026-12-01",
+      "drawDate": "2026-12-01",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "102122",
+      "fourDigits": "2122",
+      "threeDigitsTop": "122",
+      "twoDigitsTop": "22",
+      "twoDigitsBottom": "52"
+    },
+    {
+      "id": "stock_china_m-2026-11-30",
+      "drawDate": "2026-11-30",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "106700",
+      "fourDigits": "6700",
+      "threeDigitsTop": "700",
+      "twoDigitsTop": "00",
+      "twoDigitsBottom": "98"
+    },
+    {
+      "id": "stock_china_m-2026-11-27",
+      "drawDate": "2026-11-27",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 27 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "030140",
+      "fourDigits": "0140",
+      "threeDigitsTop": "140",
+      "twoDigitsTop": "40",
+      "twoDigitsBottom": "36"
+    },
+    {
+      "id": "stock_china_m-2026-11-26",
+      "drawDate": "2026-11-26",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 26 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "010172",
+      "fourDigits": "0172",
+      "threeDigitsTop": "172",
+      "twoDigitsTop": "72",
+      "twoDigitsBottom": "36"
+    },
+    {
+      "id": "stock_china_m-2026-11-25",
+      "drawDate": "2026-11-25",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 25 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "030000",
+      "fourDigits": "0000",
+      "threeDigitsTop": "000",
+      "twoDigitsTop": "00",
+      "twoDigitsBottom": "59"
+    },
+    {
+      "id": "stock_china_m-2026-11-24",
+      "drawDate": "2026-11-24",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 24 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "055087",
+      "fourDigits": "5087",
+      "threeDigitsTop": "087",
+      "twoDigitsTop": "87",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_china_m-2026-11-23",
+      "drawDate": "2026-11-23",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 23 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "028058",
+      "fourDigits": "8058",
+      "threeDigitsTop": "058",
+      "twoDigitsTop": "58",
+      "twoDigitsBottom": "19"
+    },
+    {
+      "id": "stock_china_m-2026-11-20",
+      "drawDate": "2026-11-20",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 20 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "036576",
+      "fourDigits": "6576",
+      "threeDigitsTop": "576",
+      "twoDigitsTop": "76",
+      "twoDigitsBottom": "44"
+    },
+    {
+      "id": "stock_china_m-2026-11-19",
+      "drawDate": "2026-11-19",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 19 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "060452",
+      "fourDigits": "0452",
+      "threeDigitsTop": "452",
+      "twoDigitsTop": "52",
+      "twoDigitsBottom": "89"
+    },
+    {
+      "id": "stock_china_m-2026-11-18",
+      "drawDate": "2026-11-18",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 18 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "055859",
+      "fourDigits": "5859",
+      "threeDigitsTop": "859",
+      "twoDigitsTop": "59",
+      "twoDigitsBottom": "93"
+    },
+    {
+      "id": "stock_china_m-2026-11-17",
+      "drawDate": "2026-11-17",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 17 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "076488",
+      "fourDigits": "6488",
+      "threeDigitsTop": "488",
+      "twoDigitsTop": "88",
+      "twoDigitsBottom": "10"
+    },
+    {
+      "id": "stock_china_m-2026-11-16",
+      "drawDate": "2026-11-16",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 16 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "082537",
+      "fourDigits": "2537",
+      "threeDigitsTop": "537",
+      "twoDigitsTop": "37",
+      "twoDigitsBottom": "42"
+    },
+    {
+      "id": "stock_china_m-2026-11-13",
+      "drawDate": "2026-11-13",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 13 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "113540",
+      "fourDigits": "3540",
+      "threeDigitsTop": "540",
+      "twoDigitsTop": "40",
+      "twoDigitsBottom": "58"
+    },
+    {
+      "id": "stock_china_m-2026-11-12",
+      "drawDate": "2026-11-12",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 12 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "139686",
+      "fourDigits": "9686",
+      "threeDigitsTop": "686",
+      "twoDigitsTop": "86",
+      "twoDigitsBottom": "12"
+    },
+    {
+      "id": "stock_china_m-2026-11-11",
+      "drawDate": "2026-11-11",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 11 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "125367",
+      "fourDigits": "5367",
+      "threeDigitsTop": "367",
+      "twoDigitsTop": "67",
+      "twoDigitsBottom": "13"
+    },
+    {
+      "id": "stock_china_m-2026-11-10",
+      "drawDate": "2026-11-10",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 10 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "122966",
+      "fourDigits": "2966",
+      "threeDigitsTop": "966",
+      "twoDigitsTop": "66",
+      "twoDigitsBottom": "17"
+    },
+    {
+      "id": "stock_china_m-2026-11-09",
+      "drawDate": "2026-11-09",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 9 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "120625",
+      "fourDigits": "0625",
+      "threeDigitsTop": "625",
+      "twoDigitsTop": "25",
+      "twoDigitsBottom": "46"
+    },
+    {
+      "id": "stock_china_m-2026-11-06",
+      "drawDate": "2026-11-06",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 6 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "121695",
+      "fourDigits": "1695",
+      "threeDigitsTop": "695",
+      "twoDigitsTop": "95",
+      "twoDigitsBottom": "14"
+    },
+    {
+      "id": "stock_china_m-2026-11-05",
+      "drawDate": "2026-11-05",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 5 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "149877",
+      "fourDigits": "9877",
+      "threeDigitsTop": "877",
+      "twoDigitsTop": "77",
+      "twoDigitsBottom": "08"
+    },
+    {
+      "id": "stock_china_m-2026-11-04",
+      "drawDate": "2026-11-04",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 4 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "089191",
+      "fourDigits": "9191",
+      "threeDigitsTop": "191",
+      "twoDigitsTop": "91",
+      "twoDigitsBottom": "92"
+    },
+    {
+      "id": "stock_china_m-2026-11-03",
+      "drawDate": "2026-11-03",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 3 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "099307",
+      "fourDigits": "9307",
+      "threeDigitsTop": "307",
+      "twoDigitsTop": "07",
+      "twoDigitsBottom": "61"
+    },
+    {
+      "id": "stock_china_m-2026-11-02",
+      "drawDate": "2026-11-02",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 2 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "109239",
+      "fourDigits": "9239",
+      "threeDigitsTop": "239",
+      "twoDigitsTop": "39",
+      "twoDigitsBottom": "61"
+    },
+    {
+      "id": "stock_china_m-2026-10-30",
+      "drawDate": "2026-10-30",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 30 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "107308",
+      "fourDigits": "7308",
+      "threeDigitsTop": "308",
+      "twoDigitsTop": "08",
+      "twoDigitsBottom": "12"
+    },
+    {
+      "id": "stock_china_m-2026-10-29",
+      "drawDate": "2026-10-29",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 29 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "118089",
+      "fourDigits": "8089",
+      "threeDigitsTop": "089",
+      "twoDigitsTop": "89",
+      "twoDigitsBottom": "29"
+    },
+    {
+      "id": "stock_china_m-2026-10-28",
+      "drawDate": "2026-10-28",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 28 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "147004",
+      "fourDigits": "7004",
+      "threeDigitsTop": "004",
+      "twoDigitsTop": "04",
+      "twoDigitsBottom": "30"
+    },
+    {
+      "id": "stock_china_m-2026-10-27",
+      "drawDate": "2026-10-27",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 27 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "149644",
+      "fourDigits": "9644",
+      "threeDigitsTop": "644",
+      "twoDigitsTop": "44",
+      "twoDigitsBottom": "94"
+    },
+    {
+      "id": "stock_china_m-2026-10-26",
+      "drawDate": "2026-10-26",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 26 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "155172",
+      "fourDigits": "5172",
+      "threeDigitsTop": "172",
+      "twoDigitsTop": "72",
+      "twoDigitsBottom": "11"
+    },
+    {
+      "id": "stock_china_m-2026-10-23",
+      "drawDate": "2026-10-23",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 23 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "117585",
+      "fourDigits": "7585",
+      "threeDigitsTop": "585",
+      "twoDigitsTop": "85",
+      "twoDigitsBottom": "47"
+    },
+    {
+      "id": "stock_china_m-2026-10-22",
+      "drawDate": "2026-10-22",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 22 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "149607",
+      "fourDigits": "9607",
+      "threeDigitsTop": "607",
+      "twoDigitsTop": "07",
+      "twoDigitsBottom": "28"
+    },
+    {
+      "id": "stock_china_m-2026-10-21",
+      "drawDate": "2026-10-21",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 21 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "176497",
+      "fourDigits": "6497",
+      "threeDigitsTop": "497",
+      "twoDigitsTop": "97",
+      "twoDigitsBottom": "32"
+    },
+    {
+      "id": "stock_china_m-2026-10-20",
+      "drawDate": "2026-10-20",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 20 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "183888",
+      "fourDigits": "3888",
+      "threeDigitsTop": "888",
+      "twoDigitsTop": "88",
+      "twoDigitsBottom": "46"
+    },
+    {
+      "id": "stock_china_m-2026-10-19",
+      "drawDate": "2026-10-19",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 19 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "178132",
+      "fourDigits": "8132",
+      "threeDigitsTop": "132",
+      "twoDigitsTop": "32",
+      "twoDigitsBottom": "14"
+    },
+    {
+      "id": "stock_china_m-2026-10-16",
+      "drawDate": "2026-10-16",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 16 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "195707",
+      "fourDigits": "5707",
+      "threeDigitsTop": "707",
+      "twoDigitsTop": "07",
+      "twoDigitsBottom": "28"
+    },
+    {
+      "id": "stock_china_m-2026-10-15",
+      "drawDate": "2026-10-15",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 15 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "177346",
+      "fourDigits": "7346",
+      "threeDigitsTop": "346",
+      "twoDigitsTop": "46",
+      "twoDigitsBottom": "13"
+    },
+    {
+      "id": "stock_china_m-2026-10-14",
+      "drawDate": "2026-10-14",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 14 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "229059",
+      "fourDigits": "9059",
+      "threeDigitsTop": "059",
+      "twoDigitsTop": "59",
+      "twoDigitsBottom": "11"
+    },
+    {
+      "id": "stock_china_m-2026-10-13",
+      "drawDate": "2026-10-13",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 13 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "228840",
+      "fourDigits": "8840",
+      "threeDigitsTop": "840",
+      "twoDigitsTop": "40",
+      "twoDigitsBottom": "47"
+    },
+    {
+      "id": "stock_china_m-2026-10-12",
+      "drawDate": "2026-10-12",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 12 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "251210",
+      "fourDigits": "1210",
+      "threeDigitsTop": "210",
+      "twoDigitsTop": "10",
+      "twoDigitsBottom": "76"
+    },
+    {
+      "id": "stock_china_m-2026-10-09",
+      "drawDate": "2026-10-09",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 9 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "235656",
+      "fourDigits": "5656",
+      "threeDigitsTop": "656",
+      "twoDigitsTop": "56",
+      "twoDigitsBottom": "34"
+    },
+    {
+      "id": "stock_china_m-2026-10-08",
+      "drawDate": "2026-10-08",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 8 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "272771",
+      "fourDigits": "2771",
+      "threeDigitsTop": "771",
+      "twoDigitsTop": "71",
+      "twoDigitsBottom": "91"
+    },
+    {
+      "id": "stock_china_m-2026-09-30",
+      "drawDate": "2026-09-30",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 30 \u0E01\u0E31\u0E19\u0E22\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "289461",
+      "fourDigits": "9461",
+      "threeDigitsTop": "461",
+      "twoDigitsTop": "61",
+      "twoDigitsBottom": "34"
+    },
+    {
+      "id": "stock_china_m-2026-09-29",
+      "drawDate": "2026-09-29",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 29 \u0E01\u0E31\u0E19\u0E22\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "291178",
+      "fourDigits": "1178",
+      "threeDigitsTop": "178",
+      "twoDigitsTop": "78",
+      "twoDigitsBottom": "03"
+    }
+  ],
+  "stock_hangseng_m": [
+    {
+      "id": "stock_hangseng_m-2026-12-24",
+      "drawDate": "2026-12-24",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 24 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "267488",
+      "fourDigits": "7488",
+      "threeDigitsTop": "488",
+      "twoDigitsTop": "88",
+      "twoDigitsBottom": "39"
+    },
+    {
+      "id": "stock_hangseng_m-2026-12-23",
+      "drawDate": "2026-12-23",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 23 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "270779",
+      "fourDigits": "0779",
+      "threeDigitsTop": "779",
+      "twoDigitsTop": "79",
+      "twoDigitsBottom": "11"
+    },
+    {
+      "id": "stock_hangseng_m-2026-12-22",
+      "drawDate": "2026-12-22",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 22 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "226257",
+      "fourDigits": "6257",
+      "threeDigitsTop": "257",
+      "twoDigitsTop": "57",
+      "twoDigitsBottom": "77"
+    },
+    {
+      "id": "stock_hangseng_m-2026-12-21",
+      "drawDate": "2026-12-21",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 21 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "220126",
+      "fourDigits": "0126",
+      "threeDigitsTop": "126",
+      "twoDigitsTop": "26",
+      "twoDigitsBottom": "62"
+    },
+    {
+      "id": "stock_hangseng_m-2026-12-18",
+      "drawDate": "2026-12-18",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 18 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "205465",
+      "fourDigits": "5465",
+      "threeDigitsTop": "465",
+      "twoDigitsTop": "65",
+      "twoDigitsBottom": "98"
+    },
+    {
+      "id": "stock_hangseng_m-2026-12-17",
+      "drawDate": "2026-12-17",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 17 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "191682",
+      "fourDigits": "1682",
+      "threeDigitsTop": "682",
+      "twoDigitsTop": "82",
+      "twoDigitsBottom": "99"
+    },
+    {
+      "id": "stock_hangseng_m-2026-12-16",
+      "drawDate": "2026-12-16",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 16 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "194349",
+      "fourDigits": "4349",
+      "threeDigitsTop": "349",
+      "twoDigitsTop": "49",
+      "twoDigitsBottom": "87"
+    },
+    {
+      "id": "stock_hangseng_m-2026-12-15",
+      "drawDate": "2026-12-15",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 15 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "205641",
+      "fourDigits": "5641",
+      "threeDigitsTop": "641",
+      "twoDigitsTop": "41",
+      "twoDigitsBottom": "96"
+    },
+    {
+      "id": "stock_hangseng_m-2026-12-14",
+      "drawDate": "2026-12-14",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 14 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "226556",
+      "fourDigits": "6556",
+      "threeDigitsTop": "556",
+      "twoDigitsTop": "56",
+      "twoDigitsBottom": "15"
+    },
+    {
+      "id": "stock_hangseng_m-2026-12-11",
+      "drawDate": "2026-12-11",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 11 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "219036",
+      "fourDigits": "9036",
+      "threeDigitsTop": "036",
+      "twoDigitsTop": "36",
+      "twoDigitsBottom": "07"
+    },
+    {
+      "id": "stock_hangseng_m-2026-12-10",
+      "drawDate": "2026-12-10",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 10 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "243960",
+      "fourDigits": "3960",
+      "threeDigitsTop": "960",
+      "twoDigitsTop": "60",
+      "twoDigitsBottom": "69"
+    },
+    {
+      "id": "stock_hangseng_m-2026-12-09",
+      "drawDate": "2026-12-09",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 9 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "232493",
+      "fourDigits": "2493",
+      "threeDigitsTop": "493",
+      "twoDigitsTop": "93",
+      "twoDigitsBottom": "85"
+    },
+    {
+      "id": "stock_hangseng_m-2026-12-08",
+      "drawDate": "2026-12-08",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 8 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "258445",
+      "fourDigits": "8445",
+      "threeDigitsTop": "445",
+      "twoDigitsTop": "45",
+      "twoDigitsBottom": "59"
+    },
+    {
+      "id": "stock_hangseng_m-2026-12-07",
+      "drawDate": "2026-12-07",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 7 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "226678",
+      "fourDigits": "6678",
+      "threeDigitsTop": "678",
+      "twoDigitsTop": "78",
+      "twoDigitsBottom": "74"
+    },
+    {
+      "id": "stock_hangseng_m-2026-12-04",
+      "drawDate": "2026-12-04",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 4 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "240008",
+      "fourDigits": "0008",
+      "threeDigitsTop": "008",
+      "twoDigitsTop": "08",
+      "twoDigitsBottom": "54"
+    },
+    {
+      "id": "stock_hangseng_m-2026-12-03",
+      "drawDate": "2026-12-03",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 3 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "247238",
+      "fourDigits": "7238",
+      "threeDigitsTop": "238",
+      "twoDigitsTop": "38",
+      "twoDigitsBottom": "97"
+    },
+    {
+      "id": "stock_hangseng_m-2026-12-02",
+      "drawDate": "2026-12-02",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 2 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "255064",
+      "fourDigits": "5064",
+      "threeDigitsTop": "064",
+      "twoDigitsTop": "64",
+      "twoDigitsBottom": "25"
+    },
+    {
+      "id": "stock_hangseng_m-2026-12-01",
+      "drawDate": "2026-12-01",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "272583",
+      "fourDigits": "2583",
+      "threeDigitsTop": "583",
+      "twoDigitsTop": "83",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_hangseng_m-2026-11-30",
+      "drawDate": "2026-11-30",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "287074",
+      "fourDigits": "7074",
+      "threeDigitsTop": "074",
+      "twoDigitsTop": "74",
+      "twoDigitsBottom": "97"
+    },
+    {
+      "id": "stock_hangseng_m-2026-11-27",
+      "drawDate": "2026-11-27",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 27 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "241644",
+      "fourDigits": "1644",
+      "threeDigitsTop": "644",
+      "twoDigitsTop": "44",
+      "twoDigitsBottom": "56"
+    },
+    {
+      "id": "stock_hangseng_m-2026-11-26",
+      "drawDate": "2026-11-26",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 26 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "237381",
+      "fourDigits": "7381",
+      "threeDigitsTop": "381",
+      "twoDigitsTop": "81",
+      "twoDigitsBottom": "80"
+    },
+    {
+      "id": "stock_hangseng_m-2026-11-25",
+      "drawDate": "2026-11-25",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 25 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "226568",
+      "fourDigits": "6568",
+      "threeDigitsTop": "568",
+      "twoDigitsTop": "68",
+      "twoDigitsBottom": "03"
+    },
+    {
+      "id": "stock_hangseng_m-2026-11-24",
+      "drawDate": "2026-11-24",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 24 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "229594",
+      "fourDigits": "9594",
+      "threeDigitsTop": "594",
+      "twoDigitsTop": "94",
+      "twoDigitsBottom": "80"
+    },
+    {
+      "id": "stock_hangseng_m-2026-11-23",
+      "drawDate": "2026-11-23",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 23 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "226710",
+      "fourDigits": "6710",
+      "threeDigitsTop": "710",
+      "twoDigitsTop": "10",
+      "twoDigitsBottom": "70"
+    },
+    {
+      "id": "stock_hangseng_m-2026-11-20",
+      "drawDate": "2026-11-20",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 20 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "245191",
+      "fourDigits": "5191",
+      "threeDigitsTop": "191",
+      "twoDigitsTop": "91",
+      "twoDigitsBottom": "71"
+    },
+    {
+      "id": "stock_hangseng_m-2026-11-19",
+      "drawDate": "2026-11-19",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 19 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "285546",
+      "fourDigits": "5546",
+      "threeDigitsTop": "546",
+      "twoDigitsTop": "46",
+      "twoDigitsBottom": "29"
+    },
+    {
+      "id": "stock_hangseng_m-2026-11-18",
+      "drawDate": "2026-11-18",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 18 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "324148",
+      "fourDigits": "4148",
+      "threeDigitsTop": "148",
+      "twoDigitsTop": "48",
+      "twoDigitsBottom": "69"
+    },
+    {
+      "id": "stock_hangseng_m-2026-11-17",
+      "drawDate": "2026-11-17",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 17 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "357161",
+      "fourDigits": "7161",
+      "threeDigitsTop": "161",
+      "twoDigitsTop": "61",
+      "twoDigitsBottom": "23"
+    },
+    {
+      "id": "stock_hangseng_m-2026-11-16",
+      "drawDate": "2026-11-16",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 16 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "383544",
+      "fourDigits": "3544",
+      "threeDigitsTop": "544",
+      "twoDigitsTop": "44",
+      "twoDigitsBottom": "84"
+    },
+    {
+      "id": "stock_hangseng_m-2026-11-13",
+      "drawDate": "2026-11-13",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 13 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "378648",
+      "fourDigits": "8648",
+      "threeDigitsTop": "648",
+      "twoDigitsTop": "48",
+      "twoDigitsBottom": "07"
+    },
+    {
+      "id": "stock_hangseng_m-2026-11-12",
+      "drawDate": "2026-11-12",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 12 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "409289",
+      "fourDigits": "9289",
+      "threeDigitsTop": "289",
+      "twoDigitsTop": "89",
+      "twoDigitsBottom": "03"
+    },
+    {
+      "id": "stock_hangseng_m-2026-11-11",
+      "drawDate": "2026-11-11",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 11 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "435269",
+      "fourDigits": "5269",
+      "threeDigitsTop": "269",
+      "twoDigitsTop": "69",
+      "twoDigitsBottom": "35"
+    },
+    {
+      "id": "stock_hangseng_m-2026-11-10",
+      "drawDate": "2026-11-10",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 10 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "451887",
+      "fourDigits": "1887",
+      "threeDigitsTop": "887",
+      "twoDigitsTop": "87",
+      "twoDigitsBottom": "92"
+    },
+    {
+      "id": "stock_hangseng_m-2026-11-09",
+      "drawDate": "2026-11-09",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 9 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "453115",
+      "fourDigits": "3115",
+      "threeDigitsTop": "115",
+      "twoDigitsTop": "15",
+      "twoDigitsBottom": "29"
+    },
+    {
+      "id": "stock_hangseng_m-2026-11-06",
+      "drawDate": "2026-11-06",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 6 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "453333",
+      "fourDigits": "3333",
+      "threeDigitsTop": "333",
+      "twoDigitsTop": "33",
+      "twoDigitsBottom": "65"
+    },
+    {
+      "id": "stock_hangseng_m-2026-11-05",
+      "drawDate": "2026-11-05",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 5 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "465903",
+      "fourDigits": "5903",
+      "threeDigitsTop": "903",
+      "twoDigitsTop": "03",
+      "twoDigitsBottom": "53"
+    },
+    {
+      "id": "stock_hangseng_m-2026-11-04",
+      "drawDate": "2026-11-04",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 4 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "352966",
+      "fourDigits": "2966",
+      "threeDigitsTop": "966",
+      "twoDigitsTop": "66",
+      "twoDigitsBottom": "69"
+    },
+    {
+      "id": "stock_hangseng_m-2026-11-03",
+      "drawDate": "2026-11-03",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 3 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "351529",
+      "fourDigits": "1529",
+      "threeDigitsTop": "529",
+      "twoDigitsTop": "29",
+      "twoDigitsBottom": "97"
+    },
+    {
+      "id": "stock_hangseng_m-2026-11-02",
+      "drawDate": "2026-11-02",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 2 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "343741",
+      "fourDigits": "3741",
+      "threeDigitsTop": "741",
+      "twoDigitsTop": "41",
+      "twoDigitsBottom": "99"
+    },
+    {
+      "id": "stock_hangseng_m-2026-10-30",
+      "drawDate": "2026-10-30",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 30 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "333566",
+      "fourDigits": "3566",
+      "threeDigitsTop": "566",
+      "twoDigitsTop": "66",
+      "twoDigitsBottom": "01"
+    },
+    {
+      "id": "stock_hangseng_m-2026-10-29",
+      "drawDate": "2026-10-29",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 29 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "310671",
+      "fourDigits": "0671",
+      "threeDigitsTop": "671",
+      "twoDigitsTop": "71",
+      "twoDigitsBottom": "88"
+    },
+    {
+      "id": "stock_hangseng_m-2026-10-28",
+      "drawDate": "2026-10-28",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 28 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "314064",
+      "fourDigits": "4064",
+      "threeDigitsTop": "064",
+      "twoDigitsTop": "64",
+      "twoDigitsBottom": "32"
+    },
+    {
+      "id": "stock_hangseng_m-2026-10-27",
+      "drawDate": "2026-10-27",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 27 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "318040",
+      "fourDigits": "8040",
+      "threeDigitsTop": "040",
+      "twoDigitsTop": "40",
+      "twoDigitsBottom": "41"
+    },
+    {
+      "id": "stock_hangseng_m-2026-10-26",
+      "drawDate": "2026-10-26",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 26 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "319394",
+      "fourDigits": "9394",
+      "threeDigitsTop": "394",
+      "twoDigitsTop": "94",
+      "twoDigitsBottom": "57"
+    },
+    {
+      "id": "stock_hangseng_m-2026-10-23",
+      "drawDate": "2026-10-23",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 23 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "306679",
+      "fourDigits": "6679",
+      "threeDigitsTop": "679",
+      "twoDigitsTop": "79",
+      "twoDigitsBottom": "11"
+    },
+    {
+      "id": "stock_hangseng_m-2026-10-22",
+      "drawDate": "2026-10-22",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 22 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "297193",
+      "fourDigits": "7193",
+      "threeDigitsTop": "193",
+      "twoDigitsTop": "93",
+      "twoDigitsBottom": "94"
+    },
+    {
+      "id": "stock_hangseng_m-2026-10-21",
+      "drawDate": "2026-10-21",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 21 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "378427",
+      "fourDigits": "8427",
+      "threeDigitsTop": "427",
+      "twoDigitsTop": "27",
+      "twoDigitsBottom": "47"
+    },
+    {
+      "id": "stock_hangseng_m-2026-10-20",
+      "drawDate": "2026-10-20",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 20 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "395693",
+      "fourDigits": "5693",
+      "threeDigitsTop": "693",
+      "twoDigitsTop": "93",
+      "twoDigitsBottom": "90"
+    },
+    {
+      "id": "stock_hangseng_m-2026-10-16",
+      "drawDate": "2026-10-16",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 16 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "435369",
+      "fourDigits": "5369",
+      "threeDigitsTop": "369",
+      "twoDigitsTop": "69",
+      "twoDigitsBottom": "97"
+    },
+    {
+      "id": "stock_hangseng_m-2026-10-15",
+      "drawDate": "2026-10-15",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 15 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "395558",
+      "fourDigits": "5558",
+      "threeDigitsTop": "558",
+      "twoDigitsTop": "58",
+      "twoDigitsBottom": "59"
+    },
+    {
+      "id": "stock_hangseng_m-2026-10-14",
+      "drawDate": "2026-10-14",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 14 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "438495",
+      "fourDigits": "8495",
+      "threeDigitsTop": "495",
+      "twoDigitsTop": "95",
+      "twoDigitsBottom": "73"
+    },
+    {
+      "id": "stock_hangseng_m-2026-10-13",
+      "drawDate": "2026-10-13",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 13 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "417605",
+      "fourDigits": "7605",
+      "threeDigitsTop": "605",
+      "twoDigitsTop": "05",
+      "twoDigitsBottom": "15"
+    },
+    {
+      "id": "stock_hangseng_m-2026-10-12",
+      "drawDate": "2026-10-12",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 12 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "425370",
+      "fourDigits": "5370",
+      "threeDigitsTop": "370",
+      "twoDigitsTop": "70",
+      "twoDigitsBottom": "35"
+    },
+    {
+      "id": "stock_hangseng_m-2026-10-09",
+      "drawDate": "2026-10-09",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 9 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "404571",
+      "fourDigits": "4571",
+      "threeDigitsTop": "571",
+      "twoDigitsTop": "71",
+      "twoDigitsBottom": "92"
+    },
+    {
+      "id": "stock_hangseng_m-2026-10-08",
+      "drawDate": "2026-10-08",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 8 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "396331",
+      "fourDigits": "6331",
+      "threeDigitsTop": "331",
+      "twoDigitsTop": "31",
+      "twoDigitsBottom": "19"
+    },
+    {
+      "id": "stock_hangseng_m-2026-10-07",
+      "drawDate": "2026-10-07",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 7 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "415190",
+      "fourDigits": "5190",
+      "threeDigitsTop": "190",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "66"
+    },
+    {
+      "id": "stock_hangseng_m-2026-10-06",
+      "drawDate": "2026-10-06",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 6 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "422847",
+      "fourDigits": "2847",
+      "threeDigitsTop": "847",
+      "twoDigitsTop": "47",
+      "twoDigitsBottom": "13"
+    },
+    {
+      "id": "stock_hangseng_m-2026-10-05",
+      "drawDate": "2026-10-05",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 5 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "395228",
+      "fourDigits": "5228",
+      "threeDigitsTop": "228",
+      "twoDigitsTop": "28",
+      "twoDigitsBottom": "01"
+    }
+  ],
+  "stock_taiwan": [
+    {
+      "id": "stock_taiwan-2026-12-24",
+      "drawDate": "2026-12-24",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 24 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "804002",
+      "fourDigits": "4002",
+      "threeDigitsTop": "002",
+      "twoDigitsTop": "02",
+      "twoDigitsBottom": "89"
+    },
+    {
+      "id": "stock_taiwan-2026-12-23",
+      "drawDate": "2026-12-23",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 23 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "727113",
+      "fourDigits": "7113",
+      "threeDigitsTop": "113",
+      "twoDigitsTop": "13",
+      "twoDigitsBottom": "36"
+    },
+    {
+      "id": "stock_taiwan-2026-12-22",
+      "drawDate": "2026-12-22",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 22 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "866749",
+      "fourDigits": "6749",
+      "threeDigitsTop": "749",
+      "twoDigitsTop": "49",
+      "twoDigitsBottom": "20"
+    },
+    {
+      "id": "stock_taiwan-2026-12-21",
+      "drawDate": "2026-12-21",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 21 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "952069",
+      "fourDigits": "2069",
+      "threeDigitsTop": "069",
+      "twoDigitsTop": "69",
+      "twoDigitsBottom": "31"
+    },
+    {
+      "id": "stock_taiwan-2026-12-18",
+      "drawDate": "2026-12-18",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 18 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "843738",
+      "fourDigits": "3738",
+      "threeDigitsTop": "738",
+      "twoDigitsTop": "38",
+      "twoDigitsBottom": "15"
+    },
+    {
+      "id": "stock_taiwan-2026-12-17",
+      "drawDate": "2026-12-17",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 17 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "826723",
+      "fourDigits": "6723",
+      "threeDigitsTop": "723",
+      "twoDigitsTop": "23",
+      "twoDigitsBottom": "71"
+    },
+    {
+      "id": "stock_taiwan-2026-12-16",
+      "drawDate": "2026-12-16",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 16 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "686652",
+      "fourDigits": "6652",
+      "threeDigitsTop": "652",
+      "twoDigitsTop": "52",
+      "twoDigitsBottom": "46"
+    },
+    {
+      "id": "stock_taiwan-2026-12-15",
+      "drawDate": "2026-12-15",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 15 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "610206",
+      "fourDigits": "0206",
+      "threeDigitsTop": "206",
+      "twoDigitsTop": "06",
+      "twoDigitsBottom": "11"
+    },
+    {
+      "id": "stock_taiwan-2026-12-14",
+      "drawDate": "2026-12-14",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 14 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "702817",
+      "fourDigits": "2817",
+      "threeDigitsTop": "817",
+      "twoDigitsTop": "17",
+      "twoDigitsBottom": "78"
+    },
+    {
+      "id": "stock_taiwan-2026-12-11",
+      "drawDate": "2026-12-11",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 11 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "681439",
+      "fourDigits": "1439",
+      "threeDigitsTop": "439",
+      "twoDigitsTop": "39",
+      "twoDigitsBottom": "73"
+    },
+    {
+      "id": "stock_taiwan-2026-12-10",
+      "drawDate": "2026-12-10",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 10 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "888012",
+      "fourDigits": "8012",
+      "threeDigitsTop": "012",
+      "twoDigitsTop": "12",
+      "twoDigitsBottom": "83"
+    },
+    {
+      "id": "stock_taiwan-2026-12-09",
+      "drawDate": "2026-12-09",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 9 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "863329",
+      "fourDigits": "3329",
+      "threeDigitsTop": "329",
+      "twoDigitsTop": "29",
+      "twoDigitsBottom": "52"
+    },
+    {
+      "id": "stock_taiwan-2026-12-08",
+      "drawDate": "2026-12-08",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 8 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "897681",
+      "fourDigits": "7681",
+      "threeDigitsTop": "681",
+      "twoDigitsTop": "81",
+      "twoDigitsBottom": "53"
+    },
+    {
+      "id": "stock_taiwan-2026-12-07",
+      "drawDate": "2026-12-07",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 7 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "888628",
+      "fourDigits": "8628",
+      "threeDigitsTop": "628",
+      "twoDigitsTop": "28",
+      "twoDigitsBottom": "18"
+    },
+    {
+      "id": "stock_taiwan-2026-12-04",
+      "drawDate": "2026-12-04",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 4 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "096346",
+      "fourDigits": "6346",
+      "threeDigitsTop": "346",
+      "twoDigitsTop": "46",
+      "twoDigitsBottom": "63"
+    },
+    {
+      "id": "stock_taiwan-2026-12-03",
+      "drawDate": "2026-12-03",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 3 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "204309",
+      "fourDigits": "4309",
+      "threeDigitsTop": "309",
+      "twoDigitsTop": "09",
+      "twoDigitsBottom": "08"
+    },
+    {
+      "id": "stock_taiwan-2026-12-02",
+      "drawDate": "2026-12-02",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 2 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "125201",
+      "fourDigits": "5201",
+      "threeDigitsTop": "201",
+      "twoDigitsTop": "01",
+      "twoDigitsBottom": "03"
+    },
+    {
+      "id": "stock_taiwan-2026-12-01",
+      "drawDate": "2026-12-01",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "154004",
+      "fourDigits": "4004",
+      "threeDigitsTop": "004",
+      "twoDigitsTop": "04",
+      "twoDigitsBottom": "49"
+    },
+    {
+      "id": "stock_taiwan-2026-11-30",
+      "drawDate": "2026-11-30",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "111955",
+      "fourDigits": "1955",
+      "threeDigitsTop": "955",
+      "twoDigitsTop": "55",
+      "twoDigitsBottom": "47"
+    },
+    {
+      "id": "stock_taiwan-2026-11-27",
+      "drawDate": "2026-11-27",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 27 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "930808",
+      "fourDigits": "0808",
+      "threeDigitsTop": "808",
+      "twoDigitsTop": "08",
+      "twoDigitsBottom": "27"
+    },
+    {
+      "id": "stock_taiwan-2026-11-26",
+      "drawDate": "2026-11-26",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 26 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "915181",
+      "fourDigits": "5181",
+      "threeDigitsTop": "181",
+      "twoDigitsTop": "81",
+      "twoDigitsBottom": "38"
+    },
+    {
+      "id": "stock_taiwan-2026-11-25",
+      "drawDate": "2026-11-25",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 25 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "819543",
+      "fourDigits": "9543",
+      "threeDigitsTop": "543",
+      "twoDigitsTop": "43",
+      "twoDigitsBottom": "92"
+    },
+    {
+      "id": "stock_taiwan-2026-11-24",
+      "drawDate": "2026-11-24",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 24 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "012235",
+      "fourDigits": "2235",
+      "threeDigitsTop": "235",
+      "twoDigitsTop": "35",
+      "twoDigitsBottom": "46"
+    },
+    {
+      "id": "stock_taiwan-2026-11-23",
+      "drawDate": "2026-11-23",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 23 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "681189",
+      "fourDigits": "1189",
+      "threeDigitsTop": "189",
+      "twoDigitsTop": "89",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_taiwan-2026-11-20",
+      "drawDate": "2026-11-20",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 20 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "603329",
+      "fourDigits": "3329",
+      "threeDigitsTop": "329",
+      "twoDigitsTop": "29",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_taiwan-2026-11-19",
+      "drawDate": "2026-11-19",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 19 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "842689",
+      "fourDigits": "2689",
+      "threeDigitsTop": "689",
+      "twoDigitsTop": "89",
+      "twoDigitsBottom": "02"
+    },
+    {
+      "id": "stock_taiwan-2026-11-18",
+      "drawDate": "2026-11-18",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 18 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "019491",
+      "fourDigits": "9491",
+      "threeDigitsTop": "491",
+      "twoDigitsTop": "91",
+      "twoDigitsBottom": "80"
+    },
+    {
+      "id": "stock_taiwan-2026-11-17",
+      "drawDate": "2026-11-17",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 17 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "009211",
+      "fourDigits": "9211",
+      "threeDigitsTop": "211",
+      "twoDigitsTop": "11",
+      "twoDigitsBottom": "97"
+    },
+    {
+      "id": "stock_taiwan-2026-11-16",
+      "drawDate": "2026-11-16",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 16 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "104008",
+      "fourDigits": "4008",
+      "threeDigitsTop": "008",
+      "twoDigitsTop": "08",
+      "twoDigitsBottom": "04"
+    },
+    {
+      "id": "stock_taiwan-2026-11-13",
+      "drawDate": "2026-11-13",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 13 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "367512",
+      "fourDigits": "7512",
+      "threeDigitsTop": "512",
+      "twoDigitsTop": "12",
+      "twoDigitsBottom": "25"
+    },
+    {
+      "id": "stock_taiwan-2026-11-12",
+      "drawDate": "2026-11-12",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 12 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "309187",
+      "fourDigits": "9187",
+      "threeDigitsTop": "187",
+      "twoDigitsTop": "87",
+      "twoDigitsBottom": "28"
+    },
+    {
+      "id": "stock_taiwan-2026-11-11",
+      "drawDate": "2026-11-11",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 11 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "425715",
+      "fourDigits": "5715",
+      "threeDigitsTop": "715",
+      "twoDigitsTop": "15",
+      "twoDigitsBottom": "23"
+    },
+    {
+      "id": "stock_taiwan-2026-11-10",
+      "drawDate": "2026-11-10",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 10 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "271192",
+      "fourDigits": "1192",
+      "threeDigitsTop": "192",
+      "twoDigitsTop": "92",
+      "twoDigitsBottom": "22"
+    },
+    {
+      "id": "stock_taiwan-2026-11-09",
+      "drawDate": "2026-11-09",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 9 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "166170",
+      "fourDigits": "6170",
+      "threeDigitsTop": "170",
+      "twoDigitsTop": "70",
+      "twoDigitsBottom": "06"
+    },
+    {
+      "id": "stock_taiwan-2026-11-06",
+      "drawDate": "2026-11-06",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 6 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "970164",
+      "fourDigits": "0164",
+      "threeDigitsTop": "164",
+      "twoDigitsTop": "64",
+      "twoDigitsBottom": "08"
+    },
+    {
+      "id": "stock_taiwan-2026-11-05",
+      "drawDate": "2026-11-05",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 5 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "157472",
+      "fourDigits": "7472",
+      "threeDigitsTop": "472",
+      "twoDigitsTop": "72",
+      "twoDigitsBottom": "19"
+    },
+    {
+      "id": "stock_taiwan-2026-11-04",
+      "drawDate": "2026-11-04",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 4 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "294891",
+      "fourDigits": "4891",
+      "threeDigitsTop": "891",
+      "twoDigitsTop": "91",
+      "twoDigitsBottom": "63"
+    },
+    {
+      "id": "stock_taiwan-2026-11-03",
+      "drawDate": "2026-11-03",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 3 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "330754",
+      "fourDigits": "0754",
+      "threeDigitsTop": "754",
+      "twoDigitsTop": "54",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_taiwan-2026-11-02",
+      "drawDate": "2026-11-02",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 2 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "492014",
+      "fourDigits": "2014",
+      "threeDigitsTop": "014",
+      "twoDigitsTop": "14",
+      "twoDigitsBottom": "69"
+    },
+    {
+      "id": "stock_taiwan-2026-10-30",
+      "drawDate": "2026-10-30",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 30 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "521183",
+      "fourDigits": "1183",
+      "threeDigitsTop": "183",
+      "twoDigitsTop": "83",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_taiwan-2026-10-29",
+      "drawDate": "2026-10-29",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 29 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "636833",
+      "fourDigits": "6833",
+      "threeDigitsTop": "833",
+      "twoDigitsTop": "33",
+      "twoDigitsBottom": "25"
+    },
+    {
+      "id": "stock_taiwan-2026-10-28",
+      "drawDate": "2026-10-28",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 28 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "703558",
+      "fourDigits": "3558",
+      "threeDigitsTop": "558",
+      "twoDigitsTop": "58",
+      "twoDigitsBottom": "35"
+    },
+    {
+      "id": "stock_taiwan-2026-10-27",
+      "drawDate": "2026-10-27",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 27 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "609623",
+      "fourDigits": "9623",
+      "threeDigitsTop": "623",
+      "twoDigitsTop": "23",
+      "twoDigitsBottom": "80"
+    },
+    {
+      "id": "stock_taiwan-2026-10-22",
+      "drawDate": "2026-10-22",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 22 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "604143",
+      "fourDigits": "4143",
+      "threeDigitsTop": "143",
+      "twoDigitsTop": "43",
+      "twoDigitsBottom": "34"
+    },
+    {
+      "id": "stock_taiwan-2026-10-21",
+      "drawDate": "2026-10-21",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 21 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "688777",
+      "fourDigits": "8777",
+      "threeDigitsTop": "777",
+      "twoDigitsTop": "77",
+      "twoDigitsBottom": "84"
+    },
+    {
+      "id": "stock_taiwan-2026-10-20",
+      "drawDate": "2026-10-20",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 20 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "629293",
+      "fourDigits": "9293",
+      "threeDigitsTop": "293",
+      "twoDigitsTop": "93",
+      "twoDigitsBottom": "15"
+    },
+    {
+      "id": "stock_taiwan-2026-10-19",
+      "drawDate": "2026-10-19",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 19 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "682208",
+      "fourDigits": "2208",
+      "threeDigitsTop": "208",
+      "twoDigitsTop": "08",
+      "twoDigitsBottom": "18"
+    },
+    {
+      "id": "stock_taiwan-2026-10-16",
+      "drawDate": "2026-10-16",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 16 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "711126",
+      "fourDigits": "1126",
+      "threeDigitsTop": "126",
+      "twoDigitsTop": "26",
+      "twoDigitsBottom": "39"
+    },
+    {
+      "id": "stock_taiwan-2026-10-15",
+      "drawDate": "2026-10-15",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 15 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "696987",
+      "fourDigits": "6987",
+      "threeDigitsTop": "987",
+      "twoDigitsTop": "87",
+      "twoDigitsBottom": "96"
+    },
+    {
+      "id": "stock_taiwan-2026-10-14",
+      "drawDate": "2026-10-14",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 14 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "862583",
+      "fourDigits": "2583",
+      "threeDigitsTop": "583",
+      "twoDigitsTop": "83",
+      "twoDigitsBottom": "52"
+    },
+    {
+      "id": "stock_taiwan-2026-10-13",
+      "drawDate": "2026-10-13",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 13 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "834131",
+      "fourDigits": "4131",
+      "threeDigitsTop": "131",
+      "twoDigitsTop": "31",
+      "twoDigitsBottom": "65"
+    },
+    {
+      "id": "stock_taiwan-2026-10-12",
+      "drawDate": "2026-10-12",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 12 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "930196",
+      "fourDigits": "0196",
+      "threeDigitsTop": "196",
+      "twoDigitsTop": "96",
+      "twoDigitsBottom": "48"
+    },
+    {
+      "id": "stock_taiwan-2026-10-08",
+      "drawDate": "2026-10-08",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 8 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "931344",
+      "fourDigits": "1344",
+      "threeDigitsTop": "344",
+      "twoDigitsTop": "44",
+      "twoDigitsBottom": "93"
+    },
+    {
+      "id": "stock_taiwan-2026-10-07",
+      "drawDate": "2026-10-07",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 7 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "980637",
+      "fourDigits": "0637",
+      "threeDigitsTop": "637",
+      "twoDigitsTop": "37",
+      "twoDigitsBottom": "18"
+    },
+    {
+      "id": "stock_taiwan-2026-10-06",
+      "drawDate": "2026-10-06",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 6 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "982255",
+      "fourDigits": "2255",
+      "threeDigitsTop": "255",
+      "twoDigitsTop": "55",
+      "twoDigitsBottom": "51"
+    },
+    {
+      "id": "stock_taiwan-2026-10-05",
+      "drawDate": "2026-10-05",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 5 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "971204",
+      "fourDigits": "1204",
+      "threeDigitsTop": "204",
+      "twoDigitsTop": "04",
+      "twoDigitsBottom": "30"
+    },
+    {
+      "id": "stock_taiwan-2026-10-02",
+      "drawDate": "2026-10-02",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 2 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "847574",
+      "fourDigits": "7574",
+      "threeDigitsTop": "574",
+      "twoDigitsTop": "74",
+      "twoDigitsBottom": "25"
+    },
+    {
+      "id": "stock_taiwan-2026-10-01",
+      "drawDate": "2026-10-01",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 1 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "835349",
+      "fourDigits": "5349",
+      "threeDigitsTop": "349",
+      "twoDigitsTop": "49",
+      "twoDigitsBottom": "36"
+    },
+    {
+      "id": "stock_taiwan-2026-09-30",
+      "drawDate": "2026-09-30",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 30 \u0E01\u0E31\u0E19\u0E22\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "794013",
+      "fourDigits": "4013",
+      "threeDigitsTop": "013",
+      "twoDigitsTop": "13",
+      "twoDigitsBottom": "17"
+    },
+    {
+      "id": "stock_taiwan-2026-09-29",
+      "drawDate": "2026-09-29",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 29 \u0E01\u0E31\u0E19\u0E22\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "763196",
+      "fourDigits": "3196",
+      "threeDigitsTop": "196",
+      "twoDigitsTop": "96",
+      "twoDigitsBottom": "64"
+    }
+  ],
+  "stock_nikkei_a": [
+    {
+      "id": "stock_nikkei_a-2026-12-24",
+      "drawDate": "2026-12-24",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 24 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "061539",
+      "fourDigits": "1539",
+      "threeDigitsTop": "539",
+      "twoDigitsTop": "39",
+      "twoDigitsBottom": "76"
+    },
+    {
+      "id": "stock_nikkei_a-2026-12-23",
+      "drawDate": "2026-12-23",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 23 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "019663",
+      "fourDigits": "9663",
+      "threeDigitsTop": "663",
+      "twoDigitsTop": "63",
+      "twoDigitsBottom": "97"
+    },
+    {
+      "id": "stock_nikkei_a-2026-12-22",
+      "drawDate": "2026-12-22",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 22 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "101360",
+      "fourDigits": "1360",
+      "threeDigitsTop": "360",
+      "twoDigitsTop": "60",
+      "twoDigitsBottom": "16"
+    },
+    {
+      "id": "stock_nikkei_a-2026-12-21",
+      "drawDate": "2026-12-21",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 21 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "143876",
+      "fourDigits": "3876",
+      "threeDigitsTop": "876",
+      "twoDigitsTop": "76",
+      "twoDigitsBottom": "41"
+    },
+    {
+      "id": "stock_nikkei_a-2026-12-18",
+      "drawDate": "2026-12-18",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 18 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "048235",
+      "fourDigits": "8235",
+      "threeDigitsTop": "235",
+      "twoDigitsTop": "35",
+      "twoDigitsBottom": "39"
+    },
+    {
+      "id": "stock_nikkei_a-2026-12-17",
+      "drawDate": "2026-12-17",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 17 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "976596",
+      "fourDigits": "6596",
+      "threeDigitsTop": "596",
+      "twoDigitsTop": "96",
+      "twoDigitsBottom": "85"
+    },
+    {
+      "id": "stock_nikkei_a-2026-12-16",
+      "drawDate": "2026-12-16",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 16 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "803311",
+      "fourDigits": "3311",
+      "threeDigitsTop": "311",
+      "twoDigitsTop": "11",
+      "twoDigitsBottom": "10"
+    },
+    {
+      "id": "stock_nikkei_a-2026-12-15",
+      "drawDate": "2026-12-15",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 15 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "819821",
+      "fourDigits": "9821",
+      "threeDigitsTop": "821",
+      "twoDigitsTop": "21",
+      "twoDigitsBottom": "35"
+    },
+    {
+      "id": "stock_nikkei_a-2026-12-14",
+      "drawDate": "2026-12-14",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 14 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "868356",
+      "fourDigits": "8356",
+      "threeDigitsTop": "356",
+      "twoDigitsTop": "56",
+      "twoDigitsBottom": "95"
+    },
+    {
+      "id": "stock_nikkei_a-2026-12-11",
+      "drawDate": "2026-12-11",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 11 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "756461",
+      "fourDigits": "6461",
+      "threeDigitsTop": "461",
+      "twoDigitsTop": "61",
+      "twoDigitsBottom": "43"
+    },
+    {
+      "id": "stock_nikkei_a-2026-12-10",
+      "drawDate": "2026-12-10",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 10 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "981404",
+      "fourDigits": "1404",
+      "threeDigitsTop": "404",
+      "twoDigitsTop": "04",
+      "twoDigitsBottom": "05"
+    },
+    {
+      "id": "stock_nikkei_a-2026-12-09",
+      "drawDate": "2026-12-09",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 9 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "935499",
+      "fourDigits": "5499",
+      "threeDigitsTop": "499",
+      "twoDigitsTop": "99",
+      "twoDigitsBottom": "34"
+    },
+    {
+      "id": "stock_nikkei_a-2026-12-08",
+      "drawDate": "2026-12-08",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 8 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "001233",
+      "fourDigits": "1233",
+      "threeDigitsTop": "233",
+      "twoDigitsTop": "33",
+      "twoDigitsBottom": "97"
+    },
+    {
+      "id": "stock_nikkei_a-2026-12-07",
+      "drawDate": "2026-12-07",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 7 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "962336",
+      "fourDigits": "2336",
+      "threeDigitsTop": "336",
+      "twoDigitsTop": "36",
+      "twoDigitsBottom": "37"
+    },
+    {
+      "id": "stock_nikkei_a-2026-12-04",
+      "drawDate": "2026-12-04",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 4 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "994473",
+      "fourDigits": "4473",
+      "threeDigitsTop": "473",
+      "twoDigitsTop": "73",
+      "twoDigitsBottom": "17"
+    },
+    {
+      "id": "stock_nikkei_a-2026-12-03",
+      "drawDate": "2026-12-03",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 3 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "160990",
+      "fourDigits": "0990",
+      "threeDigitsTop": "990",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "17"
+    },
+    {
+      "id": "stock_nikkei_a-2026-12-02",
+      "drawDate": "2026-12-02",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 2 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "063273",
+      "fourDigits": "3273",
+      "threeDigitsTop": "273",
+      "twoDigitsTop": "73",
+      "twoDigitsBottom": "88"
+    },
+    {
+      "id": "stock_nikkei_a-2026-12-01",
+      "drawDate": "2026-12-01",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "035585",
+      "fourDigits": "5585",
+      "threeDigitsTop": "585",
+      "twoDigitsTop": "85",
+      "twoDigitsBottom": "10"
+    },
+    {
+      "id": "stock_nikkei_a-2026-11-30",
+      "drawDate": "2026-11-30",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "007075",
+      "fourDigits": "7075",
+      "threeDigitsTop": "075",
+      "twoDigitsTop": "75",
+      "twoDigitsBottom": "64"
+    },
+    {
+      "id": "stock_nikkei_a-2026-11-27",
+      "drawDate": "2026-11-27",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 27 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "871111",
+      "fourDigits": "1111",
+      "threeDigitsTop": "111",
+      "twoDigitsTop": "11",
+      "twoDigitsBottom": "95"
+    },
+    {
+      "id": "stock_nikkei_a-2026-11-26",
+      "drawDate": "2026-11-26",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 26 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "749916",
+      "fourDigits": "9916",
+      "threeDigitsTop": "916",
+      "twoDigitsTop": "16",
+      "twoDigitsBottom": "54"
+    },
+    {
+      "id": "stock_nikkei_a-2026-11-25",
+      "drawDate": "2026-11-25",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 25 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "701162",
+      "fourDigits": "1162",
+      "threeDigitsTop": "162",
+      "twoDigitsTop": "62",
+      "twoDigitsBottom": "01"
+    },
+    {
+      "id": "stock_nikkei_a-2026-11-24",
+      "drawDate": "2026-11-24",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 24 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "864463",
+      "fourDigits": "4463",
+      "threeDigitsTop": "463",
+      "twoDigitsTop": "63",
+      "twoDigitsBottom": "98"
+    },
+    {
+      "id": "stock_nikkei_a-2026-11-20",
+      "drawDate": "2026-11-20",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 20 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "643665",
+      "fourDigits": "3665",
+      "threeDigitsTop": "665",
+      "twoDigitsTop": "65",
+      "twoDigitsBottom": "56"
+    },
+    {
+      "id": "stock_nikkei_a-2026-11-19",
+      "drawDate": "2026-11-19",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 19 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "944421",
+      "fourDigits": "4421",
+      "threeDigitsTop": "421",
+      "twoDigitsTop": "21",
+      "twoDigitsBottom": "93"
+    },
+    {
+      "id": "stock_nikkei_a-2026-11-18",
+      "drawDate": "2026-11-18",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 18 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "902428",
+      "fourDigits": "2428",
+      "threeDigitsTop": "428",
+      "twoDigitsTop": "28",
+      "twoDigitsBottom": "85"
+    },
+    {
+      "id": "stock_nikkei_a-2026-11-17",
+      "drawDate": "2026-11-17",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 17 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "886043",
+      "fourDigits": "6043",
+      "threeDigitsTop": "043",
+      "twoDigitsTop": "43",
+      "twoDigitsBottom": "59"
+    },
+    {
+      "id": "stock_nikkei_a-2026-11-16",
+      "drawDate": "2026-11-16",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 16 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "966202",
+      "fourDigits": "6202",
+      "threeDigitsTop": "202",
+      "twoDigitsTop": "02",
+      "twoDigitsBottom": "33"
+    },
+    {
+      "id": "stock_nikkei_a-2026-11-13",
+      "drawDate": "2026-11-13",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 13 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "114235",
+      "fourDigits": "4235",
+      "threeDigitsTop": "235",
+      "twoDigitsTop": "35",
+      "twoDigitsBottom": "99"
+    },
+    {
+      "id": "stock_nikkei_a-2026-11-12",
+      "drawDate": "2026-11-12",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 12 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "081936",
+      "fourDigits": "1936",
+      "threeDigitsTop": "936",
+      "twoDigitsTop": "36",
+      "twoDigitsBottom": "23"
+    },
+    {
+      "id": "stock_nikkei_a-2026-11-11",
+      "drawDate": "2026-11-11",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 11 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "124859",
+      "fourDigits": "4859",
+      "threeDigitsTop": "859",
+      "twoDigitsTop": "59",
+      "twoDigitsBottom": "01"
+    },
+    {
+      "id": "stock_nikkei_a-2026-11-10",
+      "drawDate": "2026-11-10",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 10 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "045958",
+      "fourDigits": "5958",
+      "threeDigitsTop": "958",
+      "twoDigitsTop": "58",
+      "twoDigitsBottom": "08"
+    },
+    {
+      "id": "stock_nikkei_a-2026-11-09",
+      "drawDate": "2026-11-09",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 9 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "877550",
+      "fourDigits": "7550",
+      "threeDigitsTop": "550",
+      "twoDigitsTop": "50",
+      "twoDigitsBottom": "73"
+    },
+    {
+      "id": "stock_nikkei_a-2026-11-06",
+      "drawDate": "2026-11-06",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 6 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "743477",
+      "fourDigits": "3477",
+      "threeDigitsTop": "477",
+      "twoDigitsTop": "77",
+      "twoDigitsBottom": "13"
+    },
+    {
+      "id": "stock_nikkei_a-2026-11-05",
+      "drawDate": "2026-11-05",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 5 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "107790",
+      "fourDigits": "7790",
+      "threeDigitsTop": "790",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "73"
+    },
+    {
+      "id": "stock_nikkei_a-2026-11-04",
+      "drawDate": "2026-11-04",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 4 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "218863",
+      "fourDigits": "8863",
+      "threeDigitsTop": "863",
+      "twoDigitsTop": "63",
+      "twoDigitsBottom": "23"
+    },
+    {
+      "id": "stock_nikkei_a-2026-11-02",
+      "drawDate": "2026-11-02",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 2 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "308186",
+      "fourDigits": "8186",
+      "threeDigitsTop": "186",
+      "twoDigitsTop": "86",
+      "twoDigitsBottom": "25"
+    },
+    {
+      "id": "stock_nikkei_a-2026-10-30",
+      "drawDate": "2026-10-30",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 30 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "329011",
+      "fourDigits": "9011",
+      "threeDigitsTop": "011",
+      "twoDigitsTop": "11",
+      "twoDigitsBottom": "36"
+    },
+    {
+      "id": "stock_nikkei_a-2026-10-29",
+      "drawDate": "2026-10-29",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 29 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "465947",
+      "fourDigits": "5947",
+      "threeDigitsTop": "947",
+      "twoDigitsTop": "47",
+      "twoDigitsBottom": "28"
+    },
+    {
+      "id": "stock_nikkei_a-2026-10-28",
+      "drawDate": "2026-10-28",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 28 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "395419",
+      "fourDigits": "5419",
+      "threeDigitsTop": "419",
+      "twoDigitsTop": "19",
+      "twoDigitsBottom": "82"
+    },
+    {
+      "id": "stock_nikkei_a-2026-10-27",
+      "drawDate": "2026-10-27",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 27 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "326837",
+      "fourDigits": "6837",
+      "threeDigitsTop": "837",
+      "twoDigitsTop": "37",
+      "twoDigitsBottom": "72"
+    },
+    {
+      "id": "stock_nikkei_a-2026-10-26",
+      "drawDate": "2026-10-26",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 26 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "218965",
+      "fourDigits": "8965",
+      "threeDigitsTop": "965",
+      "twoDigitsTop": "65",
+      "twoDigitsBottom": "51"
+    },
+    {
+      "id": "stock_nikkei_a-2026-10-23",
+      "drawDate": "2026-10-23",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 23 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "269316",
+      "fourDigits": "9316",
+      "threeDigitsTop": "316",
+      "twoDigitsTop": "16",
+      "twoDigitsBottom": "68"
+    },
+    {
+      "id": "stock_nikkei_a-2026-10-22",
+      "drawDate": "2026-10-22",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 22 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "290784",
+      "fourDigits": "0784",
+      "threeDigitsTop": "784",
+      "twoDigitsTop": "84",
+      "twoDigitsBottom": "40"
+    },
+    {
+      "id": "stock_nikkei_a-2026-10-21",
+      "drawDate": "2026-10-21",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 21 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "462124",
+      "fourDigits": "2124",
+      "threeDigitsTop": "124",
+      "twoDigitsTop": "24",
+      "twoDigitsBottom": "82"
+    },
+    {
+      "id": "stock_nikkei_a-2026-10-20",
+      "drawDate": "2026-10-20",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 20 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "407542",
+      "fourDigits": "7542",
+      "threeDigitsTop": "542",
+      "twoDigitsTop": "42",
+      "twoDigitsBottom": "28"
+    },
+    {
+      "id": "stock_nikkei_a-2026-10-19",
+      "drawDate": "2026-10-19",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 19 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "491670",
+      "fourDigits": "1670",
+      "threeDigitsTop": "670",
+      "twoDigitsTop": "70",
+      "twoDigitsBottom": "59"
+    },
+    {
+      "id": "stock_nikkei_a-2026-10-16",
+      "drawDate": "2026-10-16",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 16 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "532429",
+      "fourDigits": "2429",
+      "threeDigitsTop": "429",
+      "twoDigitsTop": "29",
+      "twoDigitsBottom": "34"
+    },
+    {
+      "id": "stock_nikkei_a-2026-10-15",
+      "drawDate": "2026-10-15",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 15 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "442595",
+      "fourDigits": "2595",
+      "threeDigitsTop": "595",
+      "twoDigitsTop": "95",
+      "twoDigitsBottom": "34"
+    },
+    {
+      "id": "stock_nikkei_a-2026-10-14",
+      "drawDate": "2026-10-14",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 14 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "774429",
+      "fourDigits": "4429",
+      "threeDigitsTop": "429",
+      "twoDigitsTop": "29",
+      "twoDigitsBottom": "23"
+    },
+    {
+      "id": "stock_nikkei_a-2026-10-13",
+      "drawDate": "2026-10-13",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 13 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "777752",
+      "fourDigits": "7752",
+      "threeDigitsTop": "752",
+      "twoDigitsTop": "52",
+      "twoDigitsBottom": "40"
+    },
+    {
+      "id": "stock_nikkei_a-2026-10-09",
+      "drawDate": "2026-10-09",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 9 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "903092",
+      "fourDigits": "3092",
+      "threeDigitsTop": "092",
+      "twoDigitsTop": "92",
+      "twoDigitsBottom": "19"
+    },
+    {
+      "id": "stock_nikkei_a-2026-10-08",
+      "drawDate": "2026-10-08",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 8 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "904211",
+      "fourDigits": "4211",
+      "threeDigitsTop": "211",
+      "twoDigitsTop": "11",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_nikkei_a-2026-10-07",
+      "drawDate": "2026-10-07",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 7 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "003571",
+      "fourDigits": "3571",
+      "threeDigitsTop": "571",
+      "twoDigitsTop": "71",
+      "twoDigitsBottom": "27"
+    },
+    {
+      "id": "stock_nikkei_a-2026-10-06",
+      "drawDate": "2026-10-06",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 6 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "068398",
+      "fourDigits": "8398",
+      "threeDigitsTop": "398",
+      "twoDigitsTop": "98",
+      "twoDigitsBottom": "12"
+    },
+    {
+      "id": "stock_nikkei_a-2026-10-05",
+      "drawDate": "2026-10-05",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 5 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "994686",
+      "fourDigits": "4686",
+      "threeDigitsTop": "686",
+      "twoDigitsTop": "86",
+      "twoDigitsBottom": "40"
+    },
+    {
+      "id": "stock_nikkei_a-2026-10-02",
+      "drawDate": "2026-10-02",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 2 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "830946",
+      "fourDigits": "0946",
+      "threeDigitsTop": "946",
+      "twoDigitsTop": "46",
+      "twoDigitsBottom": "26"
+    },
+    {
+      "id": "stock_nikkei_a-2026-10-01",
+      "drawDate": "2026-10-01",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 1 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "895672",
+      "fourDigits": "5672",
+      "threeDigitsTop": "672",
+      "twoDigitsTop": "72",
+      "twoDigitsBottom": "00"
+    },
+    {
+      "id": "stock_nikkei_a-2026-09-30",
+      "drawDate": "2026-09-30",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 30 \u0E01\u0E31\u0E19\u0E22\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "675372",
+      "fourDigits": "5372",
+      "threeDigitsTop": "372",
+      "twoDigitsTop": "72",
+      "twoDigitsBottom": "45"
+    },
+    {
+      "id": "stock_nikkei_a-2026-09-29",
+      "drawDate": "2026-09-29",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 29 \u0E01\u0E31\u0E19\u0E22\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "548127",
+      "fourDigits": "8127",
+      "threeDigitsTop": "127",
+      "twoDigitsTop": "27",
+      "twoDigitsBottom": "35"
+    }
+  ],
+  "stock_korea": [
+    {
+      "id": "stock_korea-2026-12-24",
+      "drawDate": "2026-12-24",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 24 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "524643",
+      "fourDigits": "4643",
+      "threeDigitsTop": "643",
+      "twoDigitsTop": "43",
+      "twoDigitsBottom": "99"
+    },
+    {
+      "id": "stock_korea-2026-12-23",
+      "drawDate": "2026-12-23",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 23 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "522344",
+      "fourDigits": "2344",
+      "threeDigitsTop": "344",
+      "twoDigitsTop": "44",
+      "twoDigitsBottom": "03"
+    },
+    {
+      "id": "stock_korea-2026-12-22",
+      "drawDate": "2026-12-22",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 22 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "517341",
+      "fourDigits": "7341",
+      "threeDigitsTop": "341",
+      "twoDigitsTop": "41",
+      "twoDigitsBottom": "93"
+    },
+    {
+      "id": "stock_korea-2026-12-21",
+      "drawDate": "2026-12-21",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 21 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "529034",
+      "fourDigits": "9034",
+      "threeDigitsTop": "034",
+      "twoDigitsTop": "34",
+      "twoDigitsBottom": "86"
+    },
+    {
+      "id": "stock_korea-2026-12-18",
+      "drawDate": "2026-12-18",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 18 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "515048",
+      "fourDigits": "5048",
+      "threeDigitsTop": "048",
+      "twoDigitsTop": "48",
+      "twoDigitsBottom": "18"
+    },
+    {
+      "id": "stock_korea-2026-12-17",
+      "drawDate": "2026-12-17",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 17 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "515366",
+      "fourDigits": "5366",
+      "threeDigitsTop": "366",
+      "twoDigitsTop": "66",
+      "twoDigitsBottom": "97"
+    },
+    {
+      "id": "stock_korea-2026-12-16",
+      "drawDate": "2026-12-16",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 16 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "503969",
+      "fourDigits": "3969",
+      "threeDigitsTop": "969",
+      "twoDigitsTop": "69",
+      "twoDigitsBottom": "65"
+    },
+    {
+      "id": "stock_korea-2026-12-15",
+      "drawDate": "2026-12-15",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 15 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "501004",
+      "fourDigits": "1004",
+      "threeDigitsTop": "004",
+      "twoDigitsTop": "04",
+      "twoDigitsBottom": "20"
+    },
+    {
+      "id": "stock_korea-2026-12-14",
+      "drawDate": "2026-12-14",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 14 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "513124",
+      "fourDigits": "3124",
+      "threeDigitsTop": "124",
+      "twoDigitsTop": "24",
+      "twoDigitsBottom": "92"
+    },
+    {
+      "id": "stock_korea-2026-12-11",
+      "drawDate": "2026-12-11",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 11 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "506432",
+      "fourDigits": "6432",
+      "threeDigitsTop": "432",
+      "twoDigitsTop": "32",
+      "twoDigitsBottom": "77"
+    },
+    {
+      "id": "stock_korea-2026-12-10",
+      "drawDate": "2026-12-10",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 10 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "535109",
+      "fourDigits": "5109",
+      "threeDigitsTop": "109",
+      "twoDigitsTop": "09",
+      "twoDigitsBottom": "21"
+    },
+    {
+      "id": "stock_korea-2026-12-09",
+      "drawDate": "2026-12-09",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 9 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "526088",
+      "fourDigits": "6088",
+      "threeDigitsTop": "088",
+      "twoDigitsTop": "88",
+      "twoDigitsBottom": "53"
+    },
+    {
+      "id": "stock_korea-2026-12-08",
+      "drawDate": "2026-12-08",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 8 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "532841",
+      "fourDigits": "2841",
+      "threeDigitsTop": "841",
+      "twoDigitsTop": "41",
+      "twoDigitsBottom": "47"
+    },
+    {
+      "id": "stock_korea-2026-12-07",
+      "drawDate": "2026-12-07",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 7 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "522394",
+      "fourDigits": "2394",
+      "threeDigitsTop": "394",
+      "twoDigitsTop": "94",
+      "twoDigitsBottom": "61"
+    },
+    {
+      "id": "stock_korea-2026-12-04",
+      "drawDate": "2026-12-04",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 4 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "524155",
+      "fourDigits": "4155",
+      "threeDigitsTop": "155",
+      "twoDigitsTop": "55",
+      "twoDigitsBottom": "72"
+    },
+    {
+      "id": "stock_korea-2026-12-03",
+      "drawDate": "2026-12-03",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 3 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "551827",
+      "fourDigits": "1827",
+      "threeDigitsTop": "827",
+      "twoDigitsTop": "27",
+      "twoDigitsBottom": "41"
+    },
+    {
+      "id": "stock_korea-2026-12-02",
+      "drawDate": "2026-12-02",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 2 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "534886",
+      "fourDigits": "4886",
+      "threeDigitsTop": "886",
+      "twoDigitsTop": "86",
+      "twoDigitsBottom": "28"
+    },
+    {
+      "id": "stock_korea-2026-12-01",
+      "drawDate": "2026-12-01",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "528458",
+      "fourDigits": "8458",
+      "threeDigitsTop": "458",
+      "twoDigitsTop": "58",
+      "twoDigitsBottom": "41"
+    },
+    {
+      "id": "stock_korea-2026-11-30",
+      "drawDate": "2026-11-30",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "522117",
+      "fourDigits": "2117",
+      "threeDigitsTop": "117",
+      "twoDigitsTop": "17",
+      "twoDigitsBottom": "49"
+    },
+    {
+      "id": "stock_korea-2026-11-27",
+      "drawDate": "2026-11-27",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 27 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "491568",
+      "fourDigits": "1568",
+      "threeDigitsTop": "568",
+      "twoDigitsTop": "68",
+      "twoDigitsBottom": "47"
+    },
+    {
+      "id": "stock_korea-2026-11-26",
+      "drawDate": "2026-11-26",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 26 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "471121",
+      "fourDigits": "1121",
+      "threeDigitsTop": "121",
+      "twoDigitsTop": "21",
+      "twoDigitsBottom": "70"
+    },
+    {
+      "id": "stock_korea-2026-11-25",
+      "drawDate": "2026-11-25",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 25 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "469751",
+      "fourDigits": "9751",
+      "threeDigitsTop": "751",
+      "twoDigitsTop": "51",
+      "twoDigitsBottom": "52"
+    },
+    {
+      "id": "stock_korea-2026-11-24",
+      "drawDate": "2026-11-24",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 24 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "500603",
+      "fourDigits": "0603",
+      "threeDigitsTop": "603",
+      "twoDigitsTop": "03",
+      "twoDigitsBottom": "49"
+    },
+    {
+      "id": "stock_korea-2026-11-23",
+      "drawDate": "2026-11-23",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 23 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "470854",
+      "fourDigits": "0854",
+      "threeDigitsTop": "854",
+      "twoDigitsTop": "54",
+      "twoDigitsBottom": "42"
+    },
+    {
+      "id": "stock_korea-2026-11-20",
+      "drawDate": "2026-11-20",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 20 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "486996",
+      "fourDigits": "6996",
+      "threeDigitsTop": "996",
+      "twoDigitsTop": "96",
+      "twoDigitsBottom": "93"
+    },
+    {
+      "id": "stock_korea-2026-11-19",
+      "drawDate": "2026-11-19",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 19 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "513789",
+      "fourDigits": "3789",
+      "threeDigitsTop": "789",
+      "twoDigitsTop": "89",
+      "twoDigitsBottom": "45"
+    },
+    {
+      "id": "stock_korea-2026-11-18",
+      "drawDate": "2026-11-18",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 18 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "506744",
+      "fourDigits": "6744",
+      "threeDigitsTop": "744",
+      "twoDigitsTop": "44",
+      "twoDigitsBottom": "96"
+    },
+    {
+      "id": "stock_korea-2026-11-17",
+      "drawDate": "2026-11-17",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 17 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "496848",
+      "fourDigits": "6848",
+      "threeDigitsTop": "848",
+      "twoDigitsTop": "48",
+      "twoDigitsBottom": "02"
+    },
+    {
+      "id": "stock_korea-2026-11-16",
+      "drawDate": "2026-11-16",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 16 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "510050",
+      "fourDigits": "0050",
+      "threeDigitsTop": "050",
+      "twoDigitsTop": "50",
+      "twoDigitsBottom": "03"
+    },
+    {
+      "id": "stock_korea-2026-11-13",
+      "drawDate": "2026-11-13",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 13 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "529053",
+      "fourDigits": "9053",
+      "threeDigitsTop": "053",
+      "twoDigitsTop": "53",
+      "twoDigitsBottom": "20"
+    },
+    {
+      "id": "stock_korea-2026-11-12",
+      "drawDate": "2026-11-12",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 12 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "534273",
+      "fourDigits": "4273",
+      "threeDigitsTop": "273",
+      "twoDigitsTop": "73",
+      "twoDigitsBottom": "63"
+    },
+    {
+      "id": "stock_korea-2026-11-11",
+      "drawDate": "2026-11-11",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 11 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "537536",
+      "fourDigits": "7536",
+      "threeDigitsTop": "536",
+      "twoDigitsTop": "36",
+      "twoDigitsBottom": "23"
+    },
+    {
+      "id": "stock_korea-2026-11-10",
+      "drawDate": "2026-11-10",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 10 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "523913",
+      "fourDigits": "3913",
+      "threeDigitsTop": "913",
+      "twoDigitsTop": "13",
+      "twoDigitsBottom": "28"
+    },
+    {
+      "id": "stock_korea-2026-11-09",
+      "drawDate": "2026-11-09",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 9 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "501885",
+      "fourDigits": "1885",
+      "threeDigitsTop": "885",
+      "twoDigitsTop": "85",
+      "twoDigitsBottom": "84"
+    },
+    {
+      "id": "stock_korea-2026-11-06",
+      "drawDate": "2026-11-06",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 6 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "505969",
+      "fourDigits": "5969",
+      "threeDigitsTop": "969",
+      "twoDigitsTop": "69",
+      "twoDigitsBottom": "11"
+    },
+    {
+      "id": "stock_korea-2026-11-05",
+      "drawDate": "2026-11-05",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 5 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "538380",
+      "fourDigits": "8380",
+      "threeDigitsTop": "380",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "00"
+    },
+    {
+      "id": "stock_korea-2026-11-04",
+      "drawDate": "2026-11-04",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 4 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "568380",
+      "fourDigits": "8380",
+      "threeDigitsTop": "380",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "01"
+    },
+    {
+      "id": "stock_korea-2026-11-03",
+      "drawDate": "2026-11-03",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 3 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "564879",
+      "fourDigits": "4879",
+      "threeDigitsTop": "879",
+      "twoDigitsTop": "79",
+      "twoDigitsBottom": "29"
+    },
+    {
+      "id": "stock_korea-2026-11-02",
+      "drawDate": "2026-11-02",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 2 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "585908",
+      "fourDigits": "5908",
+      "threeDigitsTop": "908",
+      "twoDigitsTop": "08",
+      "twoDigitsBottom": "34"
+    },
+    {
+      "id": "stock_korea-2026-10-30",
+      "drawDate": "2026-10-30",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 30 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "573074",
+      "fourDigits": "3074",
+      "threeDigitsTop": "074",
+      "twoDigitsTop": "74",
+      "twoDigitsBottom": "92"
+    },
+    {
+      "id": "stock_korea-2026-10-29",
+      "drawDate": "2026-10-29",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 29 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "593766",
+      "fourDigits": "3766",
+      "threeDigitsTop": "766",
+      "twoDigitsTop": "66",
+      "twoDigitsBottom": "78"
+    },
+    {
+      "id": "stock_korea-2026-10-28",
+      "drawDate": "2026-10-28",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 28 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "601244",
+      "fourDigits": "1244",
+      "threeDigitsTop": "244",
+      "twoDigitsTop": "44",
+      "twoDigitsBottom": "10"
+    },
+    {
+      "id": "stock_korea-2026-10-27",
+      "drawDate": "2026-10-27",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 27 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "563834",
+      "fourDigits": "3834",
+      "threeDigitsTop": "834",
+      "twoDigitsTop": "34",
+      "twoDigitsBottom": "87"
+    },
+    {
+      "id": "stock_korea-2026-10-26",
+      "drawDate": "2026-10-26",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 26 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "546947",
+      "fourDigits": "6947",
+      "threeDigitsTop": "947",
+      "twoDigitsTop": "47",
+      "twoDigitsBottom": "83"
+    },
+    {
+      "id": "stock_korea-2026-10-23",
+      "drawDate": "2026-10-23",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 23 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "555030",
+      "fourDigits": "5030",
+      "threeDigitsTop": "030",
+      "twoDigitsTop": "30",
+      "twoDigitsBottom": "53"
+    },
+    {
+      "id": "stock_korea-2026-10-22",
+      "drawDate": "2026-10-22",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 22 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "553377",
+      "fourDigits": "3377",
+      "threeDigitsTop": "377",
+      "twoDigitsTop": "77",
+      "twoDigitsBottom": "89"
+    },
+    {
+      "id": "stock_korea-2026-10-21",
+      "drawDate": "2026-10-21",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 21 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "573566",
+      "fourDigits": "3566",
+      "threeDigitsTop": "566",
+      "twoDigitsTop": "66",
+      "twoDigitsBottom": "92"
+    },
+    {
+      "id": "stock_korea-2026-10-20",
+      "drawDate": "2026-10-20",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 20 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "555274",
+      "fourDigits": "5274",
+      "threeDigitsTop": "274",
+      "twoDigitsTop": "74",
+      "twoDigitsBottom": "27"
+    },
+    {
+      "id": "stock_korea-2026-10-19",
+      "drawDate": "2026-10-19",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 19 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "576801",
+      "fourDigits": "6801",
+      "threeDigitsTop": "801",
+      "twoDigitsTop": "01",
+      "twoDigitsBottom": "96"
+    },
+    {
+      "id": "stock_korea-2026-10-16",
+      "drawDate": "2026-10-16",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 16 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "566805",
+      "fourDigits": "6805",
+      "threeDigitsTop": "805",
+      "twoDigitsTop": "05",
+      "twoDigitsBottom": "83"
+    },
+    {
+      "id": "stock_korea-2026-10-15",
+      "drawDate": "2026-10-15",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 15 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "555422",
+      "fourDigits": "5422",
+      "threeDigitsTop": "422",
+      "twoDigitsTop": "22",
+      "twoDigitsBottom": "59"
+    },
+    {
+      "id": "stock_korea-2026-10-14",
+      "drawDate": "2026-10-14",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 14 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "600881",
+      "fourDigits": "0881",
+      "threeDigitsTop": "881",
+      "twoDigitsTop": "81",
+      "twoDigitsBottom": "54"
+    },
+    {
+      "id": "stock_korea-2026-10-13",
+      "drawDate": "2026-10-13",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 13 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "603535",
+      "fourDigits": "3535",
+      "threeDigitsTop": "535",
+      "twoDigitsTop": "35",
+      "twoDigitsBottom": "89"
+    },
+    {
+      "id": "stock_korea-2026-10-12",
+      "drawDate": "2026-10-12",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 12 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "638424",
+      "fourDigits": "8424",
+      "threeDigitsTop": "424",
+      "twoDigitsTop": "24",
+      "twoDigitsBottom": "69"
+    },
+    {
+      "id": "stock_korea-2026-10-08",
+      "drawDate": "2026-10-08",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 8 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "662593",
+      "fourDigits": "2593",
+      "threeDigitsTop": "593",
+      "twoDigitsTop": "93",
+      "twoDigitsBottom": "97"
+    },
+    {
+      "id": "stock_korea-2026-10-07",
+      "drawDate": "2026-10-07",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 7 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "680390",
+      "fourDigits": "0390",
+      "threeDigitsTop": "390",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "49"
+    },
+    {
+      "id": "stock_korea-2026-10-06",
+      "drawDate": "2026-10-06",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 6 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "694139",
+      "fourDigits": "4139",
+      "threeDigitsTop": "139",
+      "twoDigitsTop": "39",
+      "twoDigitsBottom": "35"
+    },
+    {
+      "id": "stock_korea-2026-10-02",
+      "drawDate": "2026-10-02",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 2 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "700374",
+      "fourDigits": "0374",
+      "threeDigitsTop": "374",
+      "twoDigitsTop": "74",
+      "twoDigitsBottom": "39"
+    },
+    {
+      "id": "stock_korea-2026-10-01",
+      "drawDate": "2026-10-01",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 1 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "697135",
+      "fourDigits": "7135",
+      "threeDigitsTop": "135",
+      "twoDigitsTop": "35",
+      "twoDigitsBottom": "31"
+    },
+    {
+      "id": "stock_korea-2026-09-30",
+      "drawDate": "2026-09-30",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 30 \u0E01\u0E31\u0E19\u0E22\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "683804",
+      "fourDigits": "3804",
+      "threeDigitsTop": "804",
+      "twoDigitsTop": "04",
+      "twoDigitsBottom": "77"
+    }
+  ],
+  "stock_china_a": [
+    {
+      "id": "stock_china_a-2026-12-24",
+      "drawDate": "2026-12-24",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 24 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "047806",
+      "fourDigits": "7806",
+      "threeDigitsTop": "806",
+      "twoDigitsTop": "06",
+      "twoDigitsBottom": "77"
+    },
+    {
+      "id": "stock_china_a-2026-12-23",
+      "drawDate": "2026-12-23",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 23 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "043729",
+      "fourDigits": "3729",
+      "threeDigitsTop": "729",
+      "twoDigitsTop": "29",
+      "twoDigitsBottom": "08"
+    },
+    {
+      "id": "stock_china_a-2026-12-22",
+      "drawDate": "2026-12-22",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 22 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "062137",
+      "fourDigits": "2137",
+      "threeDigitsTop": "137",
+      "twoDigitsTop": "37",
+      "twoDigitsBottom": "66"
+    },
+    {
+      "id": "stock_china_a-2026-12-21",
+      "drawDate": "2026-12-21",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 21 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "083303",
+      "fourDigits": "3303",
+      "threeDigitsTop": "303",
+      "twoDigitsTop": "03",
+      "twoDigitsBottom": "48"
+    },
+    {
+      "id": "stock_china_a-2026-12-18",
+      "drawDate": "2026-12-18",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 18 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "072255",
+      "fourDigits": "2255",
+      "threeDigitsTop": "255",
+      "twoDigitsTop": "55",
+      "twoDigitsBottom": "68"
+    },
+    {
+      "id": "stock_china_a-2026-12-17",
+      "drawDate": "2026-12-17",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 17 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "081323",
+      "fourDigits": "1323",
+      "threeDigitsTop": "323",
+      "twoDigitsTop": "23",
+      "twoDigitsBottom": "04"
+    },
+    {
+      "id": "stock_china_a-2026-12-16",
+      "drawDate": "2026-12-16",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 16 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "080619",
+      "fourDigits": "0619",
+      "threeDigitsTop": "619",
+      "twoDigitsTop": "19",
+      "twoDigitsBottom": "32"
+    },
+    {
+      "id": "stock_china_a-2026-12-15",
+      "drawDate": "2026-12-15",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 15 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "077187",
+      "fourDigits": "7187",
+      "threeDigitsTop": "187",
+      "twoDigitsTop": "87",
+      "twoDigitsBottom": "99"
+    },
+    {
+      "id": "stock_china_a-2026-12-14",
+      "drawDate": "2026-12-14",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 14 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "074888",
+      "fourDigits": "4888",
+      "threeDigitsTop": "888",
+      "twoDigitsTop": "88",
+      "twoDigitsBottom": "52"
+    },
+    {
+      "id": "stock_china_a-2026-12-11",
+      "drawDate": "2026-12-11",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 11 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "068436",
+      "fourDigits": "8436",
+      "threeDigitsTop": "436",
+      "twoDigitsTop": "36",
+      "twoDigitsBottom": "74"
+    },
+    {
+      "id": "stock_china_a-2026-12-10",
+      "drawDate": "2026-12-10",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 10 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "079510",
+      "fourDigits": "9510",
+      "threeDigitsTop": "510",
+      "twoDigitsTop": "10",
+      "twoDigitsBottom": "65"
+    },
+    {
+      "id": "stock_china_a-2026-12-09",
+      "drawDate": "2026-12-09",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 9 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "066745",
+      "fourDigits": "6745",
+      "threeDigitsTop": "745",
+      "twoDigitsTop": "45",
+      "twoDigitsBottom": "73"
+    },
+    {
+      "id": "stock_china_a-2026-12-08",
+      "drawDate": "2026-12-08",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 8 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "076818",
+      "fourDigits": "6818",
+      "threeDigitsTop": "818",
+      "twoDigitsTop": "18",
+      "twoDigitsBottom": "94"
+    },
+    {
+      "id": "stock_china_a-2026-12-07",
+      "drawDate": "2026-12-07",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 7 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "059924",
+      "fourDigits": "9924",
+      "threeDigitsTop": "924",
+      "twoDigitsTop": "24",
+      "twoDigitsBottom": "82"
+    },
+    {
+      "id": "stock_china_a-2026-12-04",
+      "drawDate": "2026-12-04",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 4 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "070106",
+      "fourDigits": "0106",
+      "threeDigitsTop": "106",
+      "twoDigitsTop": "06",
+      "twoDigitsBottom": "14"
+    },
+    {
+      "id": "stock_china_a-2026-12-03",
+      "drawDate": "2026-12-03",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 3 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "103520",
+      "fourDigits": "3520",
+      "threeDigitsTop": "520",
+      "twoDigitsTop": "20",
+      "twoDigitsBottom": "23"
+    },
+    {
+      "id": "stock_china_a-2026-12-02",
+      "drawDate": "2026-12-02",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 2 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "106243",
+      "fourDigits": "6243",
+      "threeDigitsTop": "243",
+      "twoDigitsTop": "43",
+      "twoDigitsBottom": "97"
+    },
+    {
+      "id": "stock_china_a-2026-12-01",
+      "drawDate": "2026-12-01",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "100146",
+      "fourDigits": "0146",
+      "threeDigitsTop": "146",
+      "twoDigitsTop": "46",
+      "twoDigitsBottom": "28"
+    },
+    {
+      "id": "stock_china_a-2026-11-30",
+      "drawDate": "2026-11-30",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "115374",
+      "fourDigits": "5374",
+      "threeDigitsTop": "374",
+      "twoDigitsTop": "74",
+      "twoDigitsBottom": "72"
+    },
+    {
+      "id": "stock_china_a-2026-11-27",
+      "drawDate": "2026-11-27",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 27 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "081402",
+      "fourDigits": "1402",
+      "threeDigitsTop": "402",
+      "twoDigitsTop": "02",
+      "twoDigitsBottom": "98"
+    },
+    {
+      "id": "stock_china_a-2026-11-26",
+      "drawDate": "2026-11-26",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 26 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "008404",
+      "fourDigits": "8404",
+      "threeDigitsTop": "404",
+      "twoDigitsTop": "04",
+      "twoDigitsBottom": "32"
+    },
+    {
+      "id": "stock_china_a-2026-11-25",
+      "drawDate": "2026-11-25",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 25 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "008636",
+      "fourDigits": "8636",
+      "threeDigitsTop": "636",
+      "twoDigitsTop": "36",
+      "twoDigitsBottom": "24"
+    },
+    {
+      "id": "stock_china_a-2026-11-24",
+      "drawDate": "2026-11-24",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 24 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "042360",
+      "fourDigits": "2360",
+      "threeDigitsTop": "360",
+      "twoDigitsTop": "60",
+      "twoDigitsBottom": "77"
+    },
+    {
+      "id": "stock_china_a-2026-11-23",
+      "drawDate": "2026-11-23",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 23 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "045437",
+      "fourDigits": "5437",
+      "threeDigitsTop": "437",
+      "twoDigitsTop": "37",
+      "twoDigitsBottom": "98"
+    },
+    {
+      "id": "stock_china_a-2026-11-20",
+      "drawDate": "2026-11-20",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 20 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "025639",
+      "fourDigits": "5639",
+      "threeDigitsTop": "639",
+      "twoDigitsTop": "39",
+      "twoDigitsBottom": "81"
+    },
+    {
+      "id": "stock_china_a-2026-11-19",
+      "drawDate": "2026-11-19",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 19 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "058320",
+      "fourDigits": "8320",
+      "threeDigitsTop": "320",
+      "twoDigitsTop": "20",
+      "twoDigitsBottom": "21"
+    },
+    {
+      "id": "stock_china_a-2026-11-18",
+      "drawDate": "2026-11-18",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 18 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "065941",
+      "fourDigits": "5941",
+      "threeDigitsTop": "941",
+      "twoDigitsTop": "41",
+      "twoDigitsBottom": "89"
+    },
+    {
+      "id": "stock_china_a-2026-11-17",
+      "drawDate": "2026-11-17",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 17 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "063852",
+      "fourDigits": "3852",
+      "threeDigitsTop": "852",
+      "twoDigitsTop": "52",
+      "twoDigitsBottom": "26"
+    },
+    {
+      "id": "stock_china_a-2026-11-16",
+      "drawDate": "2026-11-16",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 16 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "069078",
+      "fourDigits": "9078",
+      "threeDigitsTop": "078",
+      "twoDigitsTop": "78",
+      "twoDigitsBottom": "01"
+    },
+    {
+      "id": "stock_china_a-2026-11-13",
+      "drawDate": "2026-11-13",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 13 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "096879",
+      "fourDigits": "6879",
+      "threeDigitsTop": "879",
+      "twoDigitsTop": "79",
+      "twoDigitsBottom": "19"
+    },
+    {
+      "id": "stock_china_a-2026-11-12",
+      "drawDate": "2026-11-12",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 12 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "119798",
+      "fourDigits": "9798",
+      "threeDigitsTop": "798",
+      "twoDigitsTop": "98",
+      "twoDigitsBottom": "76"
+    },
+    {
+      "id": "stock_china_a-2026-11-11",
+      "drawDate": "2026-11-11",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 11 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "138974",
+      "fourDigits": "8974",
+      "threeDigitsTop": "974",
+      "twoDigitsTop": "74",
+      "twoDigitsBottom": "20"
+    },
+    {
+      "id": "stock_china_a-2026-11-10",
+      "drawDate": "2026-11-10",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 10 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "124154",
+      "fourDigits": "4154",
+      "threeDigitsTop": "154",
+      "twoDigitsTop": "54",
+      "twoDigitsBottom": "05"
+    },
+    {
+      "id": "stock_china_a-2026-11-09",
+      "drawDate": "2026-11-09",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 9 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "114549",
+      "fourDigits": "4549",
+      "threeDigitsTop": "549",
+      "twoDigitsTop": "49",
+      "twoDigitsBottom": "29"
+    },
+    {
+      "id": "stock_china_a-2026-11-06",
+      "drawDate": "2026-11-06",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 6 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "117578",
+      "fourDigits": "7578",
+      "threeDigitsTop": "578",
+      "twoDigitsTop": "78",
+      "twoDigitsBottom": "31"
+    },
+    {
+      "id": "stock_china_a-2026-11-05",
+      "drawDate": "2026-11-05",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 5 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "147109",
+      "fourDigits": "7109",
+      "threeDigitsTop": "109",
+      "twoDigitsTop": "09",
+      "twoDigitsBottom": "40"
+    },
+    {
+      "id": "stock_china_a-2026-11-04",
+      "drawDate": "2026-11-04",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 4 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "133569",
+      "fourDigits": "3569",
+      "threeDigitsTop": "569",
+      "twoDigitsTop": "69",
+      "twoDigitsBottom": "70"
+    },
+    {
+      "id": "stock_china_a-2026-11-03",
+      "drawDate": "2026-11-03",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 3 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "087699",
+      "fourDigits": "7699",
+      "threeDigitsTop": "699",
+      "twoDigitsTop": "99",
+      "twoDigitsBottom": "69"
+    },
+    {
+      "id": "stock_china_a-2026-11-02",
+      "drawDate": "2026-11-02",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 2 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "101068",
+      "fourDigits": "1068",
+      "threeDigitsTop": "068",
+      "twoDigitsTop": "68",
+      "twoDigitsBottom": "90"
+    },
+    {
+      "id": "stock_china_a-2026-10-30",
+      "drawDate": "2026-10-30",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 30 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "083378",
+      "fourDigits": "3378",
+      "threeDigitsTop": "378",
+      "twoDigitsTop": "78",
+      "twoDigitsBottom": "42"
+    },
+    {
+      "id": "stock_china_a-2026-10-29",
+      "drawDate": "2026-10-29",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 29 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "113820",
+      "fourDigits": "3820",
+      "threeDigitsTop": "820",
+      "twoDigitsTop": "20",
+      "twoDigitsBottom": "98"
+    },
+    {
+      "id": "stock_china_a-2026-10-28",
+      "drawDate": "2026-10-28",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 28 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "147318",
+      "fourDigits": "7318",
+      "threeDigitsTop": "318",
+      "twoDigitsTop": "18",
+      "twoDigitsBottom": "45"
+    },
+    {
+      "id": "stock_china_a-2026-10-27",
+      "drawDate": "2026-10-27",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 27 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "124573",
+      "fourDigits": "4573",
+      "threeDigitsTop": "573",
+      "twoDigitsTop": "73",
+      "twoDigitsBottom": "65"
+    },
+    {
+      "id": "stock_china_a-2026-10-26",
+      "drawDate": "2026-10-26",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 26 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "153438",
+      "fourDigits": "3438",
+      "threeDigitsTop": "438",
+      "twoDigitsTop": "38",
+      "twoDigitsBottom": "45"
+    },
+    {
+      "id": "stock_china_a-2026-10-23",
+      "drawDate": "2026-10-23",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 23 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "167383",
+      "fourDigits": "7383",
+      "threeDigitsTop": "383",
+      "twoDigitsTop": "83",
+      "twoDigitsBottom": "51"
+    },
+    {
+      "id": "stock_china_a-2026-10-22",
+      "drawDate": "2026-10-22",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 22 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "135732",
+      "fourDigits": "5732",
+      "threeDigitsTop": "732",
+      "twoDigitsTop": "32",
+      "twoDigitsBottom": "03"
+    },
+    {
+      "id": "stock_china_a-2026-10-21",
+      "drawDate": "2026-10-21",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 21 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "170435",
+      "fourDigits": "0435",
+      "threeDigitsTop": "435",
+      "twoDigitsTop": "35",
+      "twoDigitsBottom": "94"
+    },
+    {
+      "id": "stock_china_a-2026-10-20",
+      "drawDate": "2026-10-20",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 20 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "180129",
+      "fourDigits": "0129",
+      "threeDigitsTop": "129",
+      "twoDigitsTop": "29",
+      "twoDigitsBottom": "13"
+    },
+    {
+      "id": "stock_china_a-2026-10-19",
+      "drawDate": "2026-10-19",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 19 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "181742",
+      "fourDigits": "1742",
+      "threeDigitsTop": "742",
+      "twoDigitsTop": "42",
+      "twoDigitsBottom": "96"
+    },
+    {
+      "id": "stock_china_a-2026-10-16",
+      "drawDate": "2026-10-16",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 16 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "180246",
+      "fourDigits": "0246",
+      "threeDigitsTop": "246",
+      "twoDigitsTop": "46",
+      "twoDigitsBottom": "33"
+    },
+    {
+      "id": "stock_china_a-2026-10-15",
+      "drawDate": "2026-10-15",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 15 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "181679",
+      "fourDigits": "1679",
+      "threeDigitsTop": "679",
+      "twoDigitsTop": "79",
+      "twoDigitsBottom": "80"
+    },
+    {
+      "id": "stock_china_a-2026-10-14",
+      "drawDate": "2026-10-14",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 14 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "211059",
+      "fourDigits": "1059",
+      "threeDigitsTop": "059",
+      "twoDigitsTop": "59",
+      "twoDigitsBottom": "11"
+    },
+    {
+      "id": "stock_china_a-2026-10-13",
+      "drawDate": "2026-10-13",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 13 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "235370",
+      "fourDigits": "5370",
+      "threeDigitsTop": "370",
+      "twoDigitsTop": "70",
+      "twoDigitsBottom": "17"
+    },
+    {
+      "id": "stock_china_a-2026-10-12",
+      "drawDate": "2026-10-12",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 12 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "238487",
+      "fourDigits": "8487",
+      "threeDigitsTop": "487",
+      "twoDigitsTop": "87",
+      "twoDigitsBottom": "99"
+    },
+    {
+      "id": "stock_china_a-2026-10-09",
+      "drawDate": "2026-10-09",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 9 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "264186",
+      "fourDigits": "4186",
+      "threeDigitsTop": "186",
+      "twoDigitsTop": "86",
+      "twoDigitsBottom": "96"
+    },
+    {
+      "id": "stock_china_a-2026-10-08",
+      "drawDate": "2026-10-08",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 8 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "262090",
+      "fourDigits": "2090",
+      "threeDigitsTop": "090",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "72"
+    },
+    {
+      "id": "stock_china_a-2026-09-30",
+      "drawDate": "2026-09-30",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 30 \u0E01\u0E31\u0E19\u0E22\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "288762",
+      "fourDigits": "8762",
+      "threeDigitsTop": "762",
+      "twoDigitsTop": "62",
+      "twoDigitsBottom": "33"
+    },
+    {
+      "id": "stock_china_a-2026-09-29",
+      "drawDate": "2026-09-29",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 29 \u0E01\u0E31\u0E19\u0E22\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "290195",
+      "fourDigits": "0195",
+      "threeDigitsTop": "195",
+      "twoDigitsTop": "95",
+      "twoDigitsBottom": "20"
+    },
+    {
+      "id": "stock_china_a-2026-09-28",
+      "drawDate": "2026-09-28",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 28 \u0E01\u0E31\u0E19\u0E22\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "285875",
+      "fourDigits": "5875",
+      "threeDigitsTop": "875",
+      "twoDigitsTop": "75",
+      "twoDigitsBottom": "22"
+    },
+    {
+      "id": "stock_china_a-2026-09-24",
+      "drawDate": "2026-09-24",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 24 \u0E01\u0E31\u0E19\u0E22\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "331697",
+      "fourDigits": "1697",
+      "threeDigitsTop": "697",
+      "twoDigitsTop": "97",
+      "twoDigitsBottom": "10"
+    }
+  ],
+  "stock_hangseng_a": [
+    {
+      "id": "stock_hangseng_a-2026-12-24",
+      "drawDate": "2026-12-24",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 24 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "269741",
+      "fourDigits": "9741",
+      "threeDigitsTop": "741",
+      "twoDigitsTop": "41",
+      "twoDigitsBottom": "92"
+    },
+    {
+      "id": "stock_hangseng_a-2026-12-23",
+      "drawDate": "2026-12-23",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 23 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "259349",
+      "fourDigits": "9349",
+      "threeDigitsTop": "349",
+      "twoDigitsTop": "49",
+      "twoDigitsBottom": "81"
+    },
+    {
+      "id": "stock_hangseng_a-2026-12-22",
+      "drawDate": "2026-12-22",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 22 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "223068",
+      "fourDigits": "3068",
+      "threeDigitsTop": "068",
+      "twoDigitsTop": "68",
+      "twoDigitsBottom": "88"
+    },
+    {
+      "id": "stock_hangseng_a-2026-12-21",
+      "drawDate": "2026-12-21",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 21 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "221480",
+      "fourDigits": "1480",
+      "threeDigitsTop": "480",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "16"
+    },
+    {
+      "id": "stock_hangseng_a-2026-12-18",
+      "drawDate": "2026-12-18",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 18 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "200664",
+      "fourDigits": "0664",
+      "threeDigitsTop": "664",
+      "twoDigitsTop": "64",
+      "twoDigitsBottom": "97"
+    },
+    {
+      "id": "stock_hangseng_a-2026-12-17",
+      "drawDate": "2026-12-17",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 17 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "187267",
+      "fourDigits": "7267",
+      "threeDigitsTop": "267",
+      "twoDigitsTop": "67",
+      "twoDigitsBottom": "14"
+    },
+    {
+      "id": "stock_hangseng_a-2026-12-16",
+      "drawDate": "2026-12-16",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 16 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "195681",
+      "fourDigits": "5681",
+      "threeDigitsTop": "681",
+      "twoDigitsTop": "81",
+      "twoDigitsBottom": "55"
+    },
+    {
+      "id": "stock_hangseng_a-2026-12-15",
+      "drawDate": "2026-12-15",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 15 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "212636",
+      "fourDigits": "2636",
+      "threeDigitsTop": "636",
+      "twoDigitsTop": "36",
+      "twoDigitsBottom": "01"
+    },
+    {
+      "id": "stock_hangseng_a-2026-12-14",
+      "drawDate": "2026-12-14",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 14 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "233237",
+      "fourDigits": "3237",
+      "threeDigitsTop": "237",
+      "twoDigitsTop": "37",
+      "twoDigitsBottom": "96"
+    },
+    {
+      "id": "stock_hangseng_a-2026-12-11",
+      "drawDate": "2026-12-11",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 11 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "222741",
+      "fourDigits": "2741",
+      "threeDigitsTop": "741",
+      "twoDigitsTop": "41",
+      "twoDigitsBottom": "02"
+    },
+    {
+      "id": "stock_hangseng_a-2026-12-10",
+      "drawDate": "2026-12-10",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 10 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "242443",
+      "fourDigits": "2443",
+      "threeDigitsTop": "443",
+      "twoDigitsTop": "43",
+      "twoDigitsBottom": "86"
+    },
+    {
+      "id": "stock_hangseng_a-2026-12-09",
+      "drawDate": "2026-12-09",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 9 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "244329",
+      "fourDigits": "4329",
+      "threeDigitsTop": "329",
+      "twoDigitsTop": "29",
+      "twoDigitsBottom": "49"
+    },
+    {
+      "id": "stock_hangseng_a-2026-12-08",
+      "drawDate": "2026-12-08",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 8 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "255278",
+      "fourDigits": "5278",
+      "threeDigitsTop": "278",
+      "twoDigitsTop": "78",
+      "twoDigitsBottom": "92"
+    },
+    {
+      "id": "stock_hangseng_a-2026-12-07",
+      "drawDate": "2026-12-07",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 7 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "235186",
+      "fourDigits": "5186",
+      "threeDigitsTop": "186",
+      "twoDigitsTop": "86",
+      "twoDigitsBottom": "34"
+    },
+    {
+      "id": "stock_hangseng_a-2026-12-04",
+      "drawDate": "2026-12-04",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 4 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "227252",
+      "fourDigits": "7252",
+      "threeDigitsTop": "252",
+      "twoDigitsTop": "52",
+      "twoDigitsBottom": "10"
+    },
+    {
+      "id": "stock_hangseng_a-2026-12-03",
+      "drawDate": "2026-12-03",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 3 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "253662",
+      "fourDigits": "3662",
+      "threeDigitsTop": "662",
+      "twoDigitsTop": "62",
+      "twoDigitsBottom": "73"
+    },
+    {
+      "id": "stock_hangseng_a-2026-12-02",
+      "drawDate": "2026-12-02",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 2 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "266335",
+      "fourDigits": "6335",
+      "threeDigitsTop": "335",
+      "twoDigitsTop": "35",
+      "twoDigitsBottom": "54"
+    },
+    {
+      "id": "stock_hangseng_a-2026-12-01",
+      "drawDate": "2026-12-01",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "280089",
+      "fourDigits": "0089",
+      "threeDigitsTop": "089",
+      "twoDigitsTop": "89",
+      "twoDigitsBottom": "54"
+    },
+    {
+      "id": "stock_hangseng_a-2026-11-30",
+      "drawDate": "2026-11-30",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "290243",
+      "fourDigits": "0243",
+      "threeDigitsTop": "243",
+      "twoDigitsTop": "43",
+      "twoDigitsBottom": "66"
+    },
+    {
+      "id": "stock_hangseng_a-2026-11-27",
+      "drawDate": "2026-11-27",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 27 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "269477",
+      "fourDigits": "9477",
+      "threeDigitsTop": "477",
+      "twoDigitsTop": "77",
+      "twoDigitsBottom": "89"
+    },
+    {
+      "id": "stock_hangseng_a-2026-11-26",
+      "drawDate": "2026-11-26",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 26 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "222688",
+      "fourDigits": "2688",
+      "threeDigitsTop": "688",
+      "twoDigitsTop": "88",
+      "twoDigitsBottom": "87"
+    },
+    {
+      "id": "stock_hangseng_a-2026-11-25",
+      "drawDate": "2026-11-25",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 25 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "196601",
+      "fourDigits": "6601",
+      "threeDigitsTop": "601",
+      "twoDigitsTop": "01",
+      "twoDigitsBottom": "64"
+    },
+    {
+      "id": "stock_hangseng_a-2026-11-24",
+      "drawDate": "2026-11-24",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 24 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "221965",
+      "fourDigits": "1965",
+      "threeDigitsTop": "965",
+      "twoDigitsTop": "65",
+      "twoDigitsBottom": "09"
+    },
+    {
+      "id": "stock_hangseng_a-2026-11-23",
+      "drawDate": "2026-11-23",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 23 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "238374",
+      "fourDigits": "8374",
+      "threeDigitsTop": "374",
+      "twoDigitsTop": "74",
+      "twoDigitsBottom": "06"
+    },
+    {
+      "id": "stock_hangseng_a-2026-11-20",
+      "drawDate": "2026-11-20",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 20 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "241080",
+      "fourDigits": "1080",
+      "threeDigitsTop": "080",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "82"
+    },
+    {
+      "id": "stock_hangseng_a-2026-11-19",
+      "drawDate": "2026-11-19",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 19 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "284162",
+      "fourDigits": "4162",
+      "threeDigitsTop": "162",
+      "twoDigitsTop": "62",
+      "twoDigitsBottom": "13"
+    },
+    {
+      "id": "stock_hangseng_a-2026-11-18",
+      "drawDate": "2026-11-18",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 18 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "329475",
+      "fourDigits": "9475",
+      "threeDigitsTop": "475",
+      "twoDigitsTop": "75",
+      "twoDigitsBottom": "42"
+    },
+    {
+      "id": "stock_hangseng_a-2026-11-17",
+      "drawDate": "2026-11-17",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 17 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "350817",
+      "fourDigits": "0817",
+      "threeDigitsTop": "817",
+      "twoDigitsTop": "17",
+      "twoDigitsBottom": "67"
+    },
+    {
+      "id": "stock_hangseng_a-2026-11-16",
+      "drawDate": "2026-11-16",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 16 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "375384",
+      "fourDigits": "5384",
+      "threeDigitsTop": "384",
+      "twoDigitsTop": "84",
+      "twoDigitsBottom": "24"
+    },
+    {
+      "id": "stock_hangseng_a-2026-11-13",
+      "drawDate": "2026-11-13",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 13 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "363760",
+      "fourDigits": "3760",
+      "threeDigitsTop": "760",
+      "twoDigitsTop": "60",
+      "twoDigitsBottom": "95"
+    },
+    {
+      "id": "stock_hangseng_a-2026-11-12",
+      "drawDate": "2026-11-12",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 12 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "400855",
+      "fourDigits": "0855",
+      "threeDigitsTop": "855",
+      "twoDigitsTop": "55",
+      "twoDigitsBottom": "37"
+    },
+    {
+      "id": "stock_hangseng_a-2026-11-11",
+      "drawDate": "2026-11-11",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 11 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "431592",
+      "fourDigits": "1592",
+      "threeDigitsTop": "592",
+      "twoDigitsTop": "92",
+      "twoDigitsBottom": "12"
+    },
+    {
+      "id": "stock_hangseng_a-2026-11-10",
+      "drawDate": "2026-11-10",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 10 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "455704",
+      "fourDigits": "5704",
+      "threeDigitsTop": "704",
+      "twoDigitsTop": "04",
+      "twoDigitsBottom": "09"
+    },
+    {
+      "id": "stock_hangseng_a-2026-11-09",
+      "drawDate": "2026-11-09",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 9 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "444895",
+      "fourDigits": "4895",
+      "threeDigitsTop": "895",
+      "twoDigitsTop": "95",
+      "twoDigitsBottom": "91"
+    },
+    {
+      "id": "stock_hangseng_a-2026-11-06",
+      "drawDate": "2026-11-06",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 6 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "448186",
+      "fourDigits": "8186",
+      "threeDigitsTop": "186",
+      "twoDigitsTop": "86",
+      "twoDigitsBottom": "12"
+    },
+    {
+      "id": "stock_hangseng_a-2026-11-05",
+      "drawDate": "2026-11-05",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 5 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "479698",
+      "fourDigits": "9698",
+      "threeDigitsTop": "698",
+      "twoDigitsTop": "98",
+      "twoDigitsBottom": "48"
+    },
+    {
+      "id": "stock_hangseng_a-2026-11-04",
+      "drawDate": "2026-11-04",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 4 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "391950",
+      "fourDigits": "1950",
+      "threeDigitsTop": "950",
+      "twoDigitsTop": "50",
+      "twoDigitsBottom": "53"
+    },
+    {
+      "id": "stock_hangseng_a-2026-11-03",
+      "drawDate": "2026-11-03",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 3 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "352597",
+      "fourDigits": "2597",
+      "threeDigitsTop": "597",
+      "twoDigitsTop": "97",
+      "twoDigitsBottom": "65"
+    },
+    {
+      "id": "stock_hangseng_a-2026-11-02",
+      "drawDate": "2026-11-02",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 2 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "339332",
+      "fourDigits": "9332",
+      "threeDigitsTop": "332",
+      "twoDigitsTop": "32",
+      "twoDigitsBottom": "90"
+    },
+    {
+      "id": "stock_hangseng_a-2026-10-30",
+      "drawDate": "2026-10-30",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 30 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "329442",
+      "fourDigits": "9442",
+      "threeDigitsTop": "442",
+      "twoDigitsTop": "42",
+      "twoDigitsBottom": "77"
+    },
+    {
+      "id": "stock_hangseng_a-2026-10-29",
+      "drawDate": "2026-10-29",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 29 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "295865",
+      "fourDigits": "5865",
+      "threeDigitsTop": "865",
+      "twoDigitsTop": "65",
+      "twoDigitsBottom": "18"
+    },
+    {
+      "id": "stock_hangseng_a-2026-10-28",
+      "drawDate": "2026-10-28",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 28 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "309483",
+      "fourDigits": "9483",
+      "threeDigitsTop": "483",
+      "twoDigitsTop": "83",
+      "twoDigitsBottom": "51"
+    },
+    {
+      "id": "stock_hangseng_a-2026-10-27",
+      "drawDate": "2026-10-27",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 27 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "304132",
+      "fourDigits": "4132",
+      "threeDigitsTop": "132",
+      "twoDigitsTop": "32",
+      "twoDigitsBottom": "49"
+    },
+    {
+      "id": "stock_hangseng_a-2026-10-26",
+      "drawDate": "2026-10-26",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 26 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "321181",
+      "fourDigits": "1181",
+      "threeDigitsTop": "181",
+      "twoDigitsTop": "81",
+      "twoDigitsBottom": "44"
+    },
+    {
+      "id": "stock_hangseng_a-2026-10-23",
+      "drawDate": "2026-10-23",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 23 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "309337",
+      "fourDigits": "9337",
+      "threeDigitsTop": "337",
+      "twoDigitsTop": "37",
+      "twoDigitsBottom": "69"
+    },
+    {
+      "id": "stock_hangseng_a-2026-10-22",
+      "drawDate": "2026-10-22",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 22 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "293468",
+      "fourDigits": "3468",
+      "threeDigitsTop": "468",
+      "twoDigitsTop": "68",
+      "twoDigitsBottom": "19"
+    },
+    {
+      "id": "stock_hangseng_a-2026-10-21",
+      "drawDate": "2026-10-21",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 21 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "365187",
+      "fourDigits": "5187",
+      "threeDigitsTop": "187",
+      "twoDigitsTop": "87",
+      "twoDigitsBottom": "87"
+    },
+    {
+      "id": "stock_hangseng_a-2026-10-20",
+      "drawDate": "2026-10-20",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 20 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "386774",
+      "fourDigits": "6774",
+      "threeDigitsTop": "774",
+      "twoDigitsTop": "74",
+      "twoDigitsBottom": "09"
+    },
+    {
+      "id": "stock_hangseng_a-2026-10-16",
+      "drawDate": "2026-10-16",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 16 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "418683",
+      "fourDigits": "8683",
+      "threeDigitsTop": "683",
+      "twoDigitsTop": "83",
+      "twoDigitsBottom": "11"
+    },
+    {
+      "id": "stock_hangseng_a-2026-10-15",
+      "drawDate": "2026-10-15",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 15 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "406272",
+      "fourDigits": "6272",
+      "threeDigitsTop": "272",
+      "twoDigitsTop": "72",
+      "twoDigitsBottom": "45"
+    },
+    {
+      "id": "stock_hangseng_a-2026-10-14",
+      "drawDate": "2026-10-14",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 14 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "431417",
+      "fourDigits": "1417",
+      "threeDigitsTop": "417",
+      "twoDigitsTop": "17",
+      "twoDigitsBottom": "05"
+    },
+    {
+      "id": "stock_hangseng_a-2026-10-13",
+      "drawDate": "2026-10-13",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 13 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "434522",
+      "fourDigits": "4522",
+      "threeDigitsTop": "522",
+      "twoDigitsTop": "22",
+      "twoDigitsBottom": "02"
+    },
+    {
+      "id": "stock_hangseng_a-2026-10-12",
+      "drawDate": "2026-10-12",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 12 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "427120",
+      "fourDigits": "7120",
+      "threeDigitsTop": "120",
+      "twoDigitsTop": "20",
+      "twoDigitsBottom": "85"
+    },
+    {
+      "id": "stock_hangseng_a-2026-10-09",
+      "drawDate": "2026-10-09",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 9 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "421135",
+      "fourDigits": "1135",
+      "threeDigitsTop": "135",
+      "twoDigitsTop": "35",
+      "twoDigitsBottom": "56"
+    },
+    {
+      "id": "stock_hangseng_a-2026-10-08",
+      "drawDate": "2026-10-08",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 8 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "378579",
+      "fourDigits": "8579",
+      "threeDigitsTop": "579",
+      "twoDigitsTop": "79",
+      "twoDigitsBottom": "71"
+    },
+    {
+      "id": "stock_hangseng_a-2026-10-07",
+      "drawDate": "2026-10-07",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 7 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "413050",
+      "fourDigits": "3050",
+      "threeDigitsTop": "050",
+      "twoDigitsTop": "50",
+      "twoDigitsBottom": "06"
+    },
+    {
+      "id": "stock_hangseng_a-2026-10-06",
+      "drawDate": "2026-10-06",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 6 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "428056",
+      "fourDigits": "8056",
+      "threeDigitsTop": "056",
+      "twoDigitsTop": "56",
+      "twoDigitsBottom": "22"
+    },
+    {
+      "id": "stock_hangseng_a-2026-10-05",
+      "drawDate": "2026-10-05",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 5 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "404034",
+      "fourDigits": "4034",
+      "threeDigitsTop": "034",
+      "twoDigitsTop": "34",
+      "twoDigitsBottom": "05"
+    },
+    {
+      "id": "stock_hangseng_a-2026-10-02",
+      "drawDate": "2026-10-02",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 2 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "397229",
+      "fourDigits": "7229",
+      "threeDigitsTop": "229",
+      "twoDigitsTop": "29",
+      "twoDigitsBottom": "98"
+    },
+    {
+      "id": "stock_hangseng_a-2026-09-30",
+      "drawDate": "2026-09-30",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 30 \u0E01\u0E31\u0E19\u0E22\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "461327",
+      "fourDigits": "1327",
+      "threeDigitsTop": "327",
+      "twoDigitsTop": "27",
+      "twoDigitsBottom": "70"
+    }
+  ],
+  "stock_singapore": [
+    {
+      "id": "stock_singapore-2026-12-24",
+      "drawDate": "2026-12-24",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 24 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "482570",
+      "fourDigits": "2570",
+      "threeDigitsTop": "570",
+      "twoDigitsTop": "70",
+      "twoDigitsBottom": "58"
+    },
+    {
+      "id": "stock_singapore-2026-12-23",
+      "drawDate": "2026-12-23",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 23 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "480612",
+      "fourDigits": "0612",
+      "threeDigitsTop": "612",
+      "twoDigitsTop": "12",
+      "twoDigitsBottom": "10"
+    },
+    {
+      "id": "stock_singapore-2026-12-22",
+      "drawDate": "2026-12-22",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 22 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "478402",
+      "fourDigits": "8402",
+      "threeDigitsTop": "402",
+      "twoDigitsTop": "02",
+      "twoDigitsBottom": "63"
+    },
+    {
+      "id": "stock_singapore-2026-12-21",
+      "drawDate": "2026-12-21",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 21 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "477439",
+      "fourDigits": "7439",
+      "threeDigitsTop": "439",
+      "twoDigitsTop": "39",
+      "twoDigitsBottom": "96"
+    },
+    {
+      "id": "stock_singapore-2026-12-18",
+      "drawDate": "2026-12-18",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 18 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "470543",
+      "fourDigits": "0543",
+      "threeDigitsTop": "543",
+      "twoDigitsTop": "43",
+      "twoDigitsBottom": "58"
+    },
+    {
+      "id": "stock_singapore-2026-12-17",
+      "drawDate": "2026-12-17",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 17 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "468785",
+      "fourDigits": "8785",
+      "threeDigitsTop": "785",
+      "twoDigitsTop": "85",
+      "twoDigitsBottom": "95"
+    },
+    {
+      "id": "stock_singapore-2026-12-16",
+      "drawDate": "2026-12-16",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 16 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "475480",
+      "fourDigits": "5480",
+      "threeDigitsTop": "480",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "72"
+    },
+    {
+      "id": "stock_singapore-2026-12-15",
+      "drawDate": "2026-12-15",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 15 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "475952",
+      "fourDigits": "5952",
+      "threeDigitsTop": "952",
+      "twoDigitsTop": "52",
+      "twoDigitsBottom": "32"
+    },
+    {
+      "id": "stock_singapore-2026-12-14",
+      "drawDate": "2026-12-14",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 14 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "482184",
+      "fourDigits": "2184",
+      "threeDigitsTop": "184",
+      "twoDigitsTop": "84",
+      "twoDigitsBottom": "55"
+    },
+    {
+      "id": "stock_singapore-2026-12-11",
+      "drawDate": "2026-12-11",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 11 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "477729",
+      "fourDigits": "7729",
+      "threeDigitsTop": "729",
+      "twoDigitsTop": "29",
+      "twoDigitsBottom": "85"
+    },
+    {
+      "id": "stock_singapore-2026-12-10",
+      "drawDate": "2026-12-10",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 10 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "490914",
+      "fourDigits": "0914",
+      "threeDigitsTop": "914",
+      "twoDigitsTop": "14",
+      "twoDigitsBottom": "96"
+    },
+    {
+      "id": "stock_singapore-2026-12-09",
+      "drawDate": "2026-12-09",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 9 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "490618",
+      "fourDigits": "0618",
+      "threeDigitsTop": "618",
+      "twoDigitsTop": "18",
+      "twoDigitsBottom": "25"
+    },
+    {
+      "id": "stock_singapore-2026-12-08",
+      "drawDate": "2026-12-08",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 8 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "494043",
+      "fourDigits": "4043",
+      "threeDigitsTop": "043",
+      "twoDigitsTop": "43",
+      "twoDigitsBottom": "86"
+    },
+    {
+      "id": "stock_singapore-2026-12-07",
+      "drawDate": "2026-12-07",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 7 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "494229",
+      "fourDigits": "4229",
+      "threeDigitsTop": "229",
+      "twoDigitsTop": "29",
+      "twoDigitsBottom": "12"
+    },
+    {
+      "id": "stock_singapore-2026-12-04",
+      "drawDate": "2026-12-04",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 4 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "500841",
+      "fourDigits": "0841",
+      "threeDigitsTop": "841",
+      "twoDigitsTop": "41",
+      "twoDigitsBottom": "43"
+    },
+    {
+      "id": "stock_singapore-2026-12-03",
+      "drawDate": "2026-12-03",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 3 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "501484",
+      "fourDigits": "1484",
+      "threeDigitsTop": "484",
+      "twoDigitsTop": "84",
+      "twoDigitsBottom": "09"
+    },
+    {
+      "id": "stock_singapore-2026-12-02",
+      "drawDate": "2026-12-02",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 2 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "497275",
+      "fourDigits": "7275",
+      "threeDigitsTop": "275",
+      "twoDigitsTop": "75",
+      "twoDigitsBottom": "94"
+    },
+    {
+      "id": "stock_singapore-2026-12-01",
+      "drawDate": "2026-12-01",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "499869",
+      "fourDigits": "9869",
+      "threeDigitsTop": "869",
+      "twoDigitsTop": "69",
+      "twoDigitsBottom": "13"
+    },
+    {
+      "id": "stock_singapore-2026-11-30",
+      "drawDate": "2026-11-30",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "498856",
+      "fourDigits": "8856",
+      "threeDigitsTop": "856",
+      "twoDigitsTop": "56",
+      "twoDigitsBottom": "67"
+    },
+    {
+      "id": "stock_singapore-2026-11-27",
+      "drawDate": "2026-11-27",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 27 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "499523",
+      "fourDigits": "9523",
+      "threeDigitsTop": "523",
+      "twoDigitsTop": "23",
+      "twoDigitsBottom": "59"
+    },
+    {
+      "id": "stock_singapore-2026-11-26",
+      "drawDate": "2026-11-26",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 26 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "496264",
+      "fourDigits": "6264",
+      "threeDigitsTop": "264",
+      "twoDigitsTop": "64",
+      "twoDigitsBottom": "81"
+    },
+    {
+      "id": "stock_singapore-2026-11-25",
+      "drawDate": "2026-11-25",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 25 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "493083",
+      "fourDigits": "3083",
+      "threeDigitsTop": "083",
+      "twoDigitsTop": "83",
+      "twoDigitsBottom": "04"
+    },
+    {
+      "id": "stock_singapore-2026-11-24",
+      "drawDate": "2026-11-24",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 24 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "495887",
+      "fourDigits": "5887",
+      "threeDigitsTop": "887",
+      "twoDigitsTop": "87",
+      "twoDigitsBottom": "06"
+    },
+    {
+      "id": "stock_singapore-2026-11-23",
+      "drawDate": "2026-11-23",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 23 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "495381",
+      "fourDigits": "5381",
+      "threeDigitsTop": "381",
+      "twoDigitsTop": "81",
+      "twoDigitsBottom": "36"
+    },
+    {
+      "id": "stock_singapore-2026-11-20",
+      "drawDate": "2026-11-20",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 20 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "497517",
+      "fourDigits": "7517",
+      "threeDigitsTop": "517",
+      "twoDigitsTop": "17",
+      "twoDigitsBottom": "32"
+    },
+    {
+      "id": "stock_singapore-2026-11-19",
+      "drawDate": "2026-11-19",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 19 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "507949",
+      "fourDigits": "7949",
+      "threeDigitsTop": "949",
+      "twoDigitsTop": "49",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_singapore-2026-11-18",
+      "drawDate": "2026-11-18",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 18 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "505489",
+      "fourDigits": "5489",
+      "threeDigitsTop": "489",
+      "twoDigitsTop": "89",
+      "twoDigitsBottom": "24"
+    },
+    {
+      "id": "stock_singapore-2026-11-17",
+      "drawDate": "2026-11-17",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 17 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "510913",
+      "fourDigits": "0913",
+      "threeDigitsTop": "913",
+      "twoDigitsTop": "13",
+      "twoDigitsBottom": "05"
+    },
+    {
+      "id": "stock_singapore-2026-11-16",
+      "drawDate": "2026-11-16",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 16 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "518318",
+      "fourDigits": "8318",
+      "threeDigitsTop": "318",
+      "twoDigitsTop": "18",
+      "twoDigitsBottom": "66"
+    },
+    {
+      "id": "stock_singapore-2026-11-13",
+      "drawDate": "2026-11-13",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 13 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "523184",
+      "fourDigits": "3184",
+      "threeDigitsTop": "184",
+      "twoDigitsTop": "84",
+      "twoDigitsBottom": "86"
+    },
+    {
+      "id": "stock_singapore-2026-11-12",
+      "drawDate": "2026-11-12",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 12 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "528270",
+      "fourDigits": "8270",
+      "threeDigitsTop": "270",
+      "twoDigitsTop": "70",
+      "twoDigitsBottom": "96"
+    },
+    {
+      "id": "stock_singapore-2026-11-11",
+      "drawDate": "2026-11-11",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 11 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "528966",
+      "fourDigits": "8966",
+      "threeDigitsTop": "966",
+      "twoDigitsTop": "66",
+      "twoDigitsBottom": "07"
+    },
+    {
+      "id": "stock_singapore-2026-11-10",
+      "drawDate": "2026-11-10",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 10 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "525859",
+      "fourDigits": "5859",
+      "threeDigitsTop": "859",
+      "twoDigitsTop": "59",
+      "twoDigitsBottom": "42"
+    },
+    {
+      "id": "stock_singapore-2026-11-06",
+      "drawDate": "2026-11-06",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 6 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "517917",
+      "fourDigits": "7917",
+      "threeDigitsTop": "917",
+      "twoDigitsTop": "17",
+      "twoDigitsBottom": "08"
+    },
+    {
+      "id": "stock_singapore-2026-11-05",
+      "drawDate": "2026-11-05",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 5 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "529625",
+      "fourDigits": "9625",
+      "threeDigitsTop": "625",
+      "twoDigitsTop": "25",
+      "twoDigitsBottom": "62"
+    },
+    {
+      "id": "stock_singapore-2026-11-04",
+      "drawDate": "2026-11-04",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 4 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "526863",
+      "fourDigits": "6863",
+      "threeDigitsTop": "863",
+      "twoDigitsTop": "63",
+      "twoDigitsBottom": "66"
+    },
+    {
+      "id": "stock_singapore-2026-11-03",
+      "drawDate": "2026-11-03",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 3 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "526929",
+      "fourDigits": "6929",
+      "threeDigitsTop": "929",
+      "twoDigitsTop": "29",
+      "twoDigitsBottom": "54"
+    },
+    {
+      "id": "stock_singapore-2026-11-02",
+      "drawDate": "2026-11-02",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 2 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "530383",
+      "fourDigits": "0383",
+      "threeDigitsTop": "383",
+      "twoDigitsTop": "83",
+      "twoDigitsBottom": "91"
+    },
+    {
+      "id": "stock_singapore-2026-10-30",
+      "drawDate": "2026-10-30",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 30 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "537674",
+      "fourDigits": "7674",
+      "threeDigitsTop": "674",
+      "twoDigitsTop": "74",
+      "twoDigitsBottom": "29"
+    },
+    {
+      "id": "stock_singapore-2026-10-29",
+      "drawDate": "2026-10-29",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 29 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "539603",
+      "fourDigits": "9603",
+      "threeDigitsTop": "603",
+      "twoDigitsTop": "03",
+      "twoDigitsBottom": "88"
+    },
+    {
+      "id": "stock_singapore-2026-10-28",
+      "drawDate": "2026-10-28",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 28 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "539791",
+      "fourDigits": "9791",
+      "threeDigitsTop": "791",
+      "twoDigitsTop": "91",
+      "twoDigitsBottom": "88"
+    },
+    {
+      "id": "stock_singapore-2026-10-27",
+      "drawDate": "2026-10-27",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 27 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "539703",
+      "fourDigits": "9703",
+      "threeDigitsTop": "703",
+      "twoDigitsTop": "03",
+      "twoDigitsBottom": "88"
+    },
+    {
+      "id": "stock_singapore-2026-10-26",
+      "drawDate": "2026-10-26",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 26 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "541591",
+      "fourDigits": "1591",
+      "threeDigitsTop": "591",
+      "twoDigitsTop": "91",
+      "twoDigitsBottom": "25"
+    },
+    {
+      "id": "stock_singapore-2026-10-23",
+      "drawDate": "2026-10-23",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 23 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "542216",
+      "fourDigits": "2216",
+      "threeDigitsTop": "216",
+      "twoDigitsTop": "16",
+      "twoDigitsBottom": "02"
+    },
+    {
+      "id": "stock_singapore-2026-10-22",
+      "drawDate": "2026-10-22",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 22 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "541514",
+      "fourDigits": "1514",
+      "threeDigitsTop": "514",
+      "twoDigitsTop": "14",
+      "twoDigitsBottom": "85"
+    },
+    {
+      "id": "stock_singapore-2026-10-21",
+      "drawDate": "2026-10-21",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 21 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "543799",
+      "fourDigits": "3799",
+      "threeDigitsTop": "799",
+      "twoDigitsTop": "99",
+      "twoDigitsBottom": "97"
+    },
+    {
+      "id": "stock_singapore-2026-10-20",
+      "drawDate": "2026-10-20",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 20 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "540402",
+      "fourDigits": "0402",
+      "threeDigitsTop": "402",
+      "twoDigitsTop": "02",
+      "twoDigitsBottom": "98"
+    },
+    {
+      "id": "stock_singapore-2026-10-19",
+      "drawDate": "2026-10-19",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 19 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "541200",
+      "fourDigits": "1200",
+      "threeDigitsTop": "200",
+      "twoDigitsTop": "00",
+      "twoDigitsBottom": "53"
+    },
+    {
+      "id": "stock_singapore-2026-10-16",
+      "drawDate": "2026-10-16",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 16 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "541553",
+      "fourDigits": "1553",
+      "threeDigitsTop": "553",
+      "twoDigitsTop": "53",
+      "twoDigitsBottom": "03"
+    },
+    {
+      "id": "stock_singapore-2026-10-15",
+      "drawDate": "2026-10-15",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 15 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "540350",
+      "fourDigits": "0350",
+      "threeDigitsTop": "350",
+      "twoDigitsTop": "50",
+      "twoDigitsBottom": "83"
+    },
+    {
+      "id": "stock_singapore-2026-10-14",
+      "drawDate": "2026-10-14",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 14 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "542333",
+      "fourDigits": "2333",
+      "threeDigitsTop": "333",
+      "twoDigitsTop": "33",
+      "twoDigitsBottom": "17"
+    },
+    {
+      "id": "stock_singapore-2026-10-13",
+      "drawDate": "2026-10-13",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 13 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "543050",
+      "fourDigits": "3050",
+      "threeDigitsTop": "050",
+      "twoDigitsTop": "50",
+      "twoDigitsBottom": "02"
+    },
+    {
+      "id": "stock_singapore-2026-10-12",
+      "drawDate": "2026-10-12",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 12 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "541548",
+      "fourDigits": "1548",
+      "threeDigitsTop": "548",
+      "twoDigitsTop": "48",
+      "twoDigitsBottom": "59"
+    },
+    {
+      "id": "stock_singapore-2026-10-09",
+      "drawDate": "2026-10-09",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 9 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "540189",
+      "fourDigits": "0189",
+      "threeDigitsTop": "189",
+      "twoDigitsTop": "89",
+      "twoDigitsBottom": "07"
+    },
+    {
+      "id": "stock_singapore-2026-10-08",
+      "drawDate": "2026-10-08",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 8 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "541296",
+      "fourDigits": "1296",
+      "threeDigitsTop": "296",
+      "twoDigitsTop": "96",
+      "twoDigitsBottom": "48"
+    },
+    {
+      "id": "stock_singapore-2026-10-07",
+      "drawDate": "2026-10-07",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 7 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "560844",
+      "fourDigits": "0844",
+      "threeDigitsTop": "844",
+      "twoDigitsTop": "44",
+      "twoDigitsBottom": "10"
+    },
+    {
+      "id": "stock_singapore-2026-10-06",
+      "drawDate": "2026-10-06",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 6 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "570154",
+      "fourDigits": "0154",
+      "threeDigitsTop": "154",
+      "twoDigitsTop": "54",
+      "twoDigitsBottom": "21"
+    },
+    {
+      "id": "stock_singapore-2026-10-05",
+      "drawDate": "2026-10-05",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 5 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "566433",
+      "fourDigits": "6433",
+      "threeDigitsTop": "433",
+      "twoDigitsTop": "33",
+      "twoDigitsBottom": "51"
+    },
+    {
+      "id": "stock_singapore-2026-10-02",
+      "drawDate": "2026-10-02",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 2 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "563482",
+      "fourDigits": "3482",
+      "threeDigitsTop": "482",
+      "twoDigitsTop": "82",
+      "twoDigitsBottom": "85"
+    },
+    {
+      "id": "stock_singapore-2026-10-01",
+      "drawDate": "2026-10-01",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 1 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "566767",
+      "fourDigits": "6767",
+      "threeDigitsTop": "767",
+      "twoDigitsTop": "67",
+      "twoDigitsBottom": "21"
+    }
+  ],
+  "stock_thai": [
+    {
+      "id": "stock_thai-2026-12-24",
+      "drawDate": "2026-12-24",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 24 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "146437",
+      "fourDigits": "6437",
+      "threeDigitsTop": "437",
+      "twoDigitsTop": "37",
+      "twoDigitsBottom": "94"
+    },
+    {
+      "id": "stock_thai-2026-12-23",
+      "drawDate": "2026-12-23",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 23 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "145343",
+      "fourDigits": "5343",
+      "threeDigitsTop": "343",
+      "twoDigitsTop": "43",
+      "twoDigitsBottom": "23"
+    },
+    {
+      "id": "stock_thai-2026-12-22",
+      "drawDate": "2026-12-22",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 22 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "145466",
+      "fourDigits": "5466",
+      "threeDigitsTop": "466",
+      "twoDigitsTop": "66",
+      "twoDigitsBottom": "92"
+    },
+    {
+      "id": "stock_thai-2026-12-21",
+      "drawDate": "2026-12-21",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 21 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "145174",
+      "fourDigits": "5174",
+      "threeDigitsTop": "174",
+      "twoDigitsTop": "74",
+      "twoDigitsBottom": "53"
+    },
+    {
+      "id": "stock_thai-2026-12-18",
+      "drawDate": "2026-12-18",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 18 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "144121",
+      "fourDigits": "4121",
+      "threeDigitsTop": "121",
+      "twoDigitsTop": "21",
+      "twoDigitsBottom": "41"
+    },
+    {
+      "id": "stock_thai-2026-12-17",
+      "drawDate": "2026-12-17",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 17 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "143980",
+      "fourDigits": "3980",
+      "threeDigitsTop": "980",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "69"
+    },
+    {
+      "id": "stock_thai-2026-12-15",
+      "drawDate": "2026-12-15",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 15 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "144149",
+      "fourDigits": "4149",
+      "threeDigitsTop": "149",
+      "twoDigitsTop": "49",
+      "twoDigitsBottom": "94"
+    },
+    {
+      "id": "stock_thai-2026-12-14",
+      "drawDate": "2026-12-14",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 14 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "145043",
+      "fourDigits": "5043",
+      "threeDigitsTop": "043",
+      "twoDigitsTop": "43",
+      "twoDigitsBottom": "40"
+    },
+    {
+      "id": "stock_thai-2026-12-11",
+      "drawDate": "2026-12-11",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 11 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "143603",
+      "fourDigits": "3603",
+      "threeDigitsTop": "603",
+      "twoDigitsTop": "03",
+      "twoDigitsBottom": "41"
+    },
+    {
+      "id": "stock_thai-2026-12-09",
+      "drawDate": "2026-12-09",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 9 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "145544",
+      "fourDigits": "5544",
+      "threeDigitsTop": "544",
+      "twoDigitsTop": "44",
+      "twoDigitsBottom": "13"
+    },
+    {
+      "id": "stock_thai-2026-12-08",
+      "drawDate": "2026-12-08",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 8 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "146757",
+      "fourDigits": "6757",
+      "threeDigitsTop": "757",
+      "twoDigitsTop": "57",
+      "twoDigitsBottom": "35"
+    },
+    {
+      "id": "stock_thai-2026-12-04",
+      "drawDate": "2026-12-04",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 4 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "146722",
+      "fourDigits": "6722",
+      "threeDigitsTop": "722",
+      "twoDigitsTop": "22",
+      "twoDigitsBottom": "85"
+    },
+    {
+      "id": "stock_thai-2026-12-03",
+      "drawDate": "2026-12-03",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 3 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "147707",
+      "fourDigits": "7707",
+      "threeDigitsTop": "707",
+      "twoDigitsTop": "07",
+      "twoDigitsBottom": "03"
+    },
+    {
+      "id": "stock_thai-2026-12-02",
+      "drawDate": "2026-12-02",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 2 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "145704",
+      "fourDigits": "5704",
+      "threeDigitsTop": "704",
+      "twoDigitsTop": "04",
+      "twoDigitsBottom": "47"
+    },
+    {
+      "id": "stock_thai-2026-12-01",
+      "drawDate": "2026-12-01",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "146751",
+      "fourDigits": "6751",
+      "threeDigitsTop": "751",
+      "twoDigitsTop": "51",
+      "twoDigitsBottom": "16"
+    },
+    {
+      "id": "stock_thai-2026-11-30",
+      "drawDate": "2026-11-30",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "147067",
+      "fourDigits": "7067",
+      "threeDigitsTop": "067",
+      "twoDigitsTop": "67",
+      "twoDigitsBottom": "38"
+    },
+    {
+      "id": "stock_thai-2026-11-27",
+      "drawDate": "2026-11-27",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 27 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "144029",
+      "fourDigits": "4029",
+      "threeDigitsTop": "029",
+      "twoDigitsTop": "29",
+      "twoDigitsBottom": "85"
+    },
+    {
+      "id": "stock_thai-2026-11-26",
+      "drawDate": "2026-11-26",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 26 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "141444",
+      "fourDigits": "1444",
+      "threeDigitsTop": "444",
+      "twoDigitsTop": "44",
+      "twoDigitsBottom": "06"
+    },
+    {
+      "id": "stock_thai-2026-11-25",
+      "drawDate": "2026-11-25",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 25 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "142850",
+      "fourDigits": "2850",
+      "threeDigitsTop": "850",
+      "twoDigitsTop": "50",
+      "twoDigitsBottom": "15"
+    },
+    {
+      "id": "stock_thai-2026-11-24",
+      "drawDate": "2026-11-24",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 24 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "145165",
+      "fourDigits": "5165",
+      "threeDigitsTop": "165",
+      "twoDigitsTop": "65",
+      "twoDigitsBottom": "84"
+    },
+    {
+      "id": "stock_thai-2026-11-23",
+      "drawDate": "2026-11-23",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 23 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "145449",
+      "fourDigits": "5449",
+      "threeDigitsTop": "449",
+      "twoDigitsTop": "49",
+      "twoDigitsBottom": "21"
+    },
+    {
+      "id": "stock_thai-2026-11-20",
+      "drawDate": "2026-11-20",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 20 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "145328",
+      "fourDigits": "5328",
+      "threeDigitsTop": "328",
+      "twoDigitsTop": "28",
+      "twoDigitsBottom": "86"
+    },
+    {
+      "id": "stock_thai-2026-11-19",
+      "drawDate": "2026-11-19",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 19 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "147014",
+      "fourDigits": "7014",
+      "threeDigitsTop": "014",
+      "twoDigitsTop": "14",
+      "twoDigitsBottom": "24"
+    },
+    {
+      "id": "stock_thai-2026-11-18",
+      "drawDate": "2026-11-18",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 18 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "147138",
+      "fourDigits": "7138",
+      "threeDigitsTop": "138",
+      "twoDigitsTop": "38",
+      "twoDigitsBottom": "12"
+    },
+    {
+      "id": "stock_thai-2026-11-17",
+      "drawDate": "2026-11-17",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 17 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "147450",
+      "fourDigits": "7450",
+      "threeDigitsTop": "450",
+      "twoDigitsTop": "50",
+      "twoDigitsBottom": "40"
+    },
+    {
+      "id": "stock_thai-2026-11-16",
+      "drawDate": "2026-11-16",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 16 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "149890",
+      "fourDigits": "9890",
+      "threeDigitsTop": "890",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "19"
+    },
+    {
+      "id": "stock_thai-2026-11-13",
+      "drawDate": "2026-11-13",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 13 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "150509",
+      "fourDigits": "0509",
+      "threeDigitsTop": "509",
+      "twoDigitsTop": "09",
+      "twoDigitsBottom": "17"
+    },
+    {
+      "id": "stock_thai-2026-11-12",
+      "drawDate": "2026-11-12",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 12 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "149992",
+      "fourDigits": "9992",
+      "threeDigitsTop": "992",
+      "twoDigitsTop": "92",
+      "twoDigitsBottom": "82"
+    },
+    {
+      "id": "stock_thai-2026-11-11",
+      "drawDate": "2026-11-11",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 11 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "150274",
+      "fourDigits": "0274",
+      "threeDigitsTop": "274",
+      "twoDigitsTop": "74",
+      "twoDigitsBottom": "37"
+    },
+    {
+      "id": "stock_thai-2026-11-10",
+      "drawDate": "2026-11-10",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 10 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "149537",
+      "fourDigits": "9537",
+      "threeDigitsTop": "537",
+      "twoDigitsTop": "37",
+      "twoDigitsBottom": "38"
+    },
+    {
+      "id": "stock_thai-2026-11-09",
+      "drawDate": "2026-11-09",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 9 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "147299",
+      "fourDigits": "7299",
+      "threeDigitsTop": "299",
+      "twoDigitsTop": "99",
+      "twoDigitsBottom": "81"
+    },
+    {
+      "id": "stock_thai-2026-11-06",
+      "drawDate": "2026-11-06",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 6 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "146518",
+      "fourDigits": "6518",
+      "threeDigitsTop": "518",
+      "twoDigitsTop": "18",
+      "twoDigitsBottom": "16"
+    },
+    {
+      "id": "stock_thai-2026-11-05",
+      "drawDate": "2026-11-05",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 5 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "149734",
+      "fourDigits": "9734",
+      "threeDigitsTop": "734",
+      "twoDigitsTop": "34",
+      "twoDigitsBottom": "75"
+    },
+    {
+      "id": "stock_thai-2026-11-04",
+      "drawDate": "2026-11-04",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 4 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "150309",
+      "fourDigits": "0309",
+      "threeDigitsTop": "309",
+      "twoDigitsTop": "09",
+      "twoDigitsBottom": "85"
+    },
+    {
+      "id": "stock_thai-2026-11-03",
+      "drawDate": "2026-11-03",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 3 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "149124",
+      "fourDigits": "9124",
+      "threeDigitsTop": "124",
+      "twoDigitsTop": "24",
+      "twoDigitsBottom": "44"
+    },
+    {
+      "id": "stock_thai-2026-11-02",
+      "drawDate": "2026-11-02",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 2 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "150868",
+      "fourDigits": "0868",
+      "threeDigitsTop": "868",
+      "twoDigitsTop": "68",
+      "twoDigitsBottom": "34"
+    },
+    {
+      "id": "stock_thai-2026-10-30",
+      "drawDate": "2026-10-30",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 30 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "151502",
+      "fourDigits": "1502",
+      "threeDigitsTop": "502",
+      "twoDigitsTop": "02",
+      "twoDigitsBottom": "19"
+    },
+    {
+      "id": "stock_thai-2026-10-29",
+      "drawDate": "2026-10-29",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 29 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "154721",
+      "fourDigits": "4721",
+      "threeDigitsTop": "721",
+      "twoDigitsTop": "21",
+      "twoDigitsBottom": "49"
+    },
+    {
+      "id": "stock_thai-2026-10-28",
+      "drawDate": "2026-10-28",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 28 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "156670",
+      "fourDigits": "6670",
+      "threeDigitsTop": "670",
+      "twoDigitsTop": "70",
+      "twoDigitsBottom": "99"
+    },
+    {
+      "id": "stock_thai-2026-10-27",
+      "drawDate": "2026-10-27",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 27 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "157569",
+      "fourDigits": "7569",
+      "threeDigitsTop": "569",
+      "twoDigitsTop": "69",
+      "twoDigitsBottom": "88"
+    },
+    {
+      "id": "stock_thai-2026-10-26",
+      "drawDate": "2026-10-26",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 26 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "157857",
+      "fourDigits": "7857",
+      "threeDigitsTop": "857",
+      "twoDigitsTop": "57",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_thai-2026-10-22",
+      "drawDate": "2026-10-22",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 22 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "156397",
+      "fourDigits": "6397",
+      "threeDigitsTop": "397",
+      "twoDigitsTop": "97",
+      "twoDigitsBottom": "82"
+    },
+    {
+      "id": "stock_thai-2026-10-21",
+      "drawDate": "2026-10-21",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 21 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "155315",
+      "fourDigits": "5315",
+      "threeDigitsTop": "315",
+      "twoDigitsTop": "15",
+      "twoDigitsBottom": "98"
+    },
+    {
+      "id": "stock_thai-2026-10-20",
+      "drawDate": "2026-10-20",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 20 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "155713",
+      "fourDigits": "5713",
+      "threeDigitsTop": "713",
+      "twoDigitsTop": "13",
+      "twoDigitsBottom": "73"
+    },
+    {
+      "id": "stock_thai-2026-10-19",
+      "drawDate": "2026-10-19",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 19 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "157286",
+      "fourDigits": "7286",
+      "threeDigitsTop": "286",
+      "twoDigitsTop": "86",
+      "twoDigitsBottom": "93"
+    },
+    {
+      "id": "stock_thai-2026-10-15",
+      "drawDate": "2026-10-15",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 15 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "156993",
+      "fourDigits": "6993",
+      "threeDigitsTop": "993",
+      "twoDigitsTop": "93",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_thai-2026-10-14",
+      "drawDate": "2026-10-14",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 14 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "157753",
+      "fourDigits": "7753",
+      "threeDigitsTop": "753",
+      "twoDigitsTop": "53",
+      "twoDigitsBottom": "24"
+    },
+    {
+      "id": "stock_thai-2026-10-12",
+      "drawDate": "2026-10-12",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 12 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "157029",
+      "fourDigits": "7029",
+      "threeDigitsTop": "029",
+      "twoDigitsTop": "29",
+      "twoDigitsBottom": "11"
+    },
+    {
+      "id": "stock_thai-2026-10-09",
+      "drawDate": "2026-10-09",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 9 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "157440",
+      "fourDigits": "7440",
+      "threeDigitsTop": "440",
+      "twoDigitsTop": "40",
+      "twoDigitsBottom": "17"
+    },
+    {
+      "id": "stock_thai-2026-10-08",
+      "drawDate": "2026-10-08",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 8 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "157023",
+      "fourDigits": "7023",
+      "threeDigitsTop": "023",
+      "twoDigitsTop": "23",
+      "twoDigitsBottom": "90"
+    },
+    {
+      "id": "stock_thai-2026-10-07",
+      "drawDate": "2026-10-07",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 7 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "158713",
+      "fourDigits": "8713",
+      "threeDigitsTop": "713",
+      "twoDigitsTop": "13",
+      "twoDigitsBottom": "48"
+    },
+    {
+      "id": "stock_thai-2026-10-06",
+      "drawDate": "2026-10-06",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 6 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "158065",
+      "fourDigits": "8065",
+      "threeDigitsTop": "065",
+      "twoDigitsTop": "65",
+      "twoDigitsBottom": "99"
+    },
+    {
+      "id": "stock_thai-2026-10-05",
+      "drawDate": "2026-10-05",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 5 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "157366",
+      "fourDigits": "7366",
+      "threeDigitsTop": "366",
+      "twoDigitsTop": "66",
+      "twoDigitsBottom": "76"
+    },
+    {
+      "id": "stock_thai-2026-10-02",
+      "drawDate": "2026-10-02",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 2 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "156990",
+      "fourDigits": "6990",
+      "threeDigitsTop": "990",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "93"
+    },
+    {
+      "id": "stock_thai-2026-10-01",
+      "drawDate": "2026-10-01",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 1 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "156197",
+      "fourDigits": "6197",
+      "threeDigitsTop": "197",
+      "twoDigitsTop": "97",
+      "twoDigitsBottom": "81"
+    },
+    {
+      "id": "stock_thai-2026-09-30",
+      "drawDate": "2026-09-30",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 30 \u0E01\u0E31\u0E19\u0E22\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "155716",
+      "fourDigits": "5716",
+      "threeDigitsTop": "716",
+      "twoDigitsTop": "16",
+      "twoDigitsBottom": "32"
+    },
+    {
+      "id": "stock_thai-2026-09-29",
+      "drawDate": "2026-09-29",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 29 \u0E01\u0E31\u0E19\u0E22\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "159748",
+      "fourDigits": "9748",
+      "threeDigitsTop": "748",
+      "twoDigitsTop": "48",
+      "twoDigitsBottom": "19"
+    }
+  ],
+  "stock_india": [
+    {
+      "id": "stock_india-2026-12-24",
+      "drawDate": "2026-12-24",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 24 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "217920",
+      "fourDigits": "7920",
+      "threeDigitsTop": "920",
+      "twoDigitsTop": "20",
+      "twoDigitsBottom": "13"
+    },
+    {
+      "id": "stock_india-2026-12-23",
+      "drawDate": "2026-12-23",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 23 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "296533",
+      "fourDigits": "6533",
+      "threeDigitsTop": "533",
+      "twoDigitsTop": "33",
+      "twoDigitsBottom": "77"
+    },
+    {
+      "id": "stock_india-2026-12-22",
+      "drawDate": "2026-12-22",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 22 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "283156",
+      "fourDigits": "3156",
+      "threeDigitsTop": "156",
+      "twoDigitsTop": "56",
+      "twoDigitsBottom": "26"
+    },
+    {
+      "id": "stock_india-2026-12-21",
+      "drawDate": "2026-12-21",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 21 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "327782",
+      "fourDigits": "7782",
+      "threeDigitsTop": "782",
+      "twoDigitsTop": "82",
+      "twoDigitsBottom": "58"
+    },
+    {
+      "id": "stock_india-2026-12-18",
+      "drawDate": "2026-12-18",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 18 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "365440",
+      "fourDigits": "5440",
+      "threeDigitsTop": "440",
+      "twoDigitsTop": "40",
+      "twoDigitsBottom": "85"
+    },
+    {
+      "id": "stock_india-2026-12-17",
+      "drawDate": "2026-12-17",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 17 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "358655",
+      "fourDigits": "8655",
+      "threeDigitsTop": "655",
+      "twoDigitsTop": "55",
+      "twoDigitsBottom": "23"
+    },
+    {
+      "id": "stock_india-2026-12-16",
+      "drawDate": "2026-12-16",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 16 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "353732",
+      "fourDigits": "3732",
+      "threeDigitsTop": "732",
+      "twoDigitsTop": "32",
+      "twoDigitsBottom": "59"
+    },
+    {
+      "id": "stock_india-2026-12-15",
+      "drawDate": "2026-12-15",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 15 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "445991",
+      "fourDigits": "5991",
+      "threeDigitsTop": "991",
+      "twoDigitsTop": "91",
+      "twoDigitsBottom": "64"
+    },
+    {
+      "id": "stock_india-2026-12-14",
+      "drawDate": "2026-12-14",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 14 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "460255",
+      "fourDigits": "0255",
+      "threeDigitsTop": "255",
+      "twoDigitsTop": "55",
+      "twoDigitsBottom": "64"
+    },
+    {
+      "id": "stock_india-2026-12-11",
+      "drawDate": "2026-12-11",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 11 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "460519",
+      "fourDigits": "0519",
+      "threeDigitsTop": "519",
+      "twoDigitsTop": "19",
+      "twoDigitsBottom": "41"
+    },
+    {
+      "id": "stock_india-2026-12-10",
+      "drawDate": "2026-12-10",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 10 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "383977",
+      "fourDigits": "3977",
+      "threeDigitsTop": "977",
+      "twoDigitsTop": "77",
+      "twoDigitsBottom": "68"
+    },
+    {
+      "id": "stock_india-2026-12-09",
+      "drawDate": "2026-12-09",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 9 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "451245",
+      "fourDigits": "1245",
+      "threeDigitsTop": "245",
+      "twoDigitsTop": "45",
+      "twoDigitsBottom": "52"
+    },
+    {
+      "id": "stock_india-2026-12-08",
+      "drawDate": "2026-12-08",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 8 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "440694",
+      "fourDigits": "0694",
+      "threeDigitsTop": "694",
+      "twoDigitsTop": "94",
+      "twoDigitsBottom": "20"
+    },
+    {
+      "id": "stock_india-2026-12-07",
+      "drawDate": "2026-12-07",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 7 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "447813",
+      "fourDigits": "7813",
+      "threeDigitsTop": "813",
+      "twoDigitsTop": "13",
+      "twoDigitsBottom": "20"
+    },
+    {
+      "id": "stock_india-2026-12-04",
+      "drawDate": "2026-12-04",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 4 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "379694",
+      "fourDigits": "9694",
+      "threeDigitsTop": "694",
+      "twoDigitsTop": "94",
+      "twoDigitsBottom": "57"
+    },
+    {
+      "id": "stock_india-2026-12-03",
+      "drawDate": "2026-12-03",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 3 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "336737",
+      "fourDigits": "6737",
+      "threeDigitsTop": "737",
+      "twoDigitsTop": "37",
+      "twoDigitsBottom": "32"
+    },
+    {
+      "id": "stock_india-2026-12-02",
+      "drawDate": "2026-12-02",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 2 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "363069",
+      "fourDigits": "3069",
+      "threeDigitsTop": "069",
+      "twoDigitsTop": "69",
+      "twoDigitsBottom": "39"
+    },
+    {
+      "id": "stock_india-2026-12-01",
+      "drawDate": "2026-12-01",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "448308",
+      "fourDigits": "8308",
+      "threeDigitsTop": "308",
+      "twoDigitsTop": "08",
+      "twoDigitsBottom": "95"
+    },
+    {
+      "id": "stock_india-2026-11-30",
+      "drawDate": "2026-11-30",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "502102",
+      "fourDigits": "2102",
+      "threeDigitsTop": "102",
+      "twoDigitsTop": "02",
+      "twoDigitsBottom": "77"
+    },
+    {
+      "id": "stock_india-2026-11-27",
+      "drawDate": "2026-11-27",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 27 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "333926",
+      "fourDigits": "3926",
+      "threeDigitsTop": "926",
+      "twoDigitsTop": "26",
+      "twoDigitsBottom": "34"
+    },
+    {
+      "id": "stock_india-2026-11-26",
+      "drawDate": "2026-11-26",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 26 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "432859",
+      "fourDigits": "2859",
+      "threeDigitsTop": "859",
+      "twoDigitsTop": "59",
+      "twoDigitsBottom": "31"
+    },
+    {
+      "id": "stock_india-2026-11-25",
+      "drawDate": "2026-11-25",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 25 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "393828",
+      "fourDigits": "3828",
+      "threeDigitsTop": "828",
+      "twoDigitsTop": "28",
+      "twoDigitsBottom": "29"
+    },
+    {
+      "id": "stock_india-2026-11-23",
+      "drawDate": "2026-11-23",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 23 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "243599",
+      "fourDigits": "3599",
+      "threeDigitsTop": "599",
+      "twoDigitsTop": "99",
+      "twoDigitsBottom": "72"
+    },
+    {
+      "id": "stock_india-2026-11-20",
+      "drawDate": "2026-11-20",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 20 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "391971",
+      "fourDigits": "1971",
+      "threeDigitsTop": "971",
+      "twoDigitsTop": "71",
+      "twoDigitsBottom": "96"
+    },
+    {
+      "id": "stock_india-2026-11-19",
+      "drawDate": "2026-11-19",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 19 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "302175",
+      "fourDigits": "2175",
+      "threeDigitsTop": "175",
+      "twoDigitsTop": "75",
+      "twoDigitsBottom": "94"
+    },
+    {
+      "id": "stock_india-2026-11-18",
+      "drawDate": "2026-11-18",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 18 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "203181",
+      "fourDigits": "3181",
+      "threeDigitsTop": "181",
+      "twoDigitsTop": "81",
+      "twoDigitsBottom": "38"
+    },
+    {
+      "id": "stock_india-2026-11-17",
+      "drawDate": "2026-11-17",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 17 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "253219",
+      "fourDigits": "3219",
+      "threeDigitsTop": "219",
+      "twoDigitsTop": "19",
+      "twoDigitsBottom": "40"
+    },
+    {
+      "id": "stock_india-2026-11-16",
+      "drawDate": "2026-11-16",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 16 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "210479",
+      "fourDigits": "0479",
+      "threeDigitsTop": "479",
+      "twoDigitsTop": "79",
+      "twoDigitsBottom": "34"
+    },
+    {
+      "id": "stock_india-2026-11-13",
+      "drawDate": "2026-11-13",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 13 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "159245",
+      "fourDigits": "9245",
+      "threeDigitsTop": "245",
+      "twoDigitsTop": "45",
+      "twoDigitsBottom": "55"
+    },
+    {
+      "id": "stock_india-2026-11-12",
+      "drawDate": "2026-11-12",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 12 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "191101",
+      "fourDigits": "1101",
+      "threeDigitsTop": "101",
+      "twoDigitsTop": "01",
+      "twoDigitsBottom": "61"
+    },
+    {
+      "id": "stock_india-2026-11-11",
+      "drawDate": "2026-11-11",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 11 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "187940",
+      "fourDigits": "7940",
+      "threeDigitsTop": "940",
+      "twoDigitsTop": "40",
+      "twoDigitsBottom": "75"
+    },
+    {
+      "id": "stock_india-2026-11-09",
+      "drawDate": "2026-11-09",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 9 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "110665",
+      "fourDigits": "0665",
+      "threeDigitsTop": "665",
+      "twoDigitsTop": "65",
+      "twoDigitsBottom": "63"
+    },
+    {
+      "id": "stock_india-2026-11-06",
+      "drawDate": "2026-11-06",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 6 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "102802",
+      "fourDigits": "2802",
+      "threeDigitsTop": "802",
+      "twoDigitsTop": "02",
+      "twoDigitsBottom": "02"
+    },
+    {
+      "id": "stock_india-2026-11-05",
+      "drawDate": "2026-11-05",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 5 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "931001",
+      "fourDigits": "1001",
+      "threeDigitsTop": "001",
+      "twoDigitsTop": "01",
+      "twoDigitsBottom": "61"
+    },
+    {
+      "id": "stock_india-2026-11-04",
+      "drawDate": "2026-11-04",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 4 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "730140",
+      "fourDigits": "0140",
+      "threeDigitsTop": "140",
+      "twoDigitsTop": "40",
+      "twoDigitsBottom": "55"
+    },
+    {
+      "id": "stock_india-2026-11-03",
+      "drawDate": "2026-11-03",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 3 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "691785",
+      "fourDigits": "1785",
+      "threeDigitsTop": "785",
+      "twoDigitsTop": "85",
+      "twoDigitsBottom": "07"
+    },
+    {
+      "id": "stock_india-2026-11-02",
+      "drawDate": "2026-11-02",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 2 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "569278",
+      "fourDigits": "9278",
+      "threeDigitsTop": "278",
+      "twoDigitsTop": "78",
+      "twoDigitsBottom": "25"
+    },
+    {
+      "id": "stock_india-2026-10-30",
+      "drawDate": "2026-10-30",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 30 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "445953",
+      "fourDigits": "5953",
+      "threeDigitsTop": "953",
+      "twoDigitsTop": "53",
+      "twoDigitsBottom": "49"
+    },
+    {
+      "id": "stock_india-2026-10-29",
+      "drawDate": "2026-10-29",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 29 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "415104",
+      "fourDigits": "5104",
+      "threeDigitsTop": "104",
+      "twoDigitsTop": "04",
+      "twoDigitsBottom": "01"
+    },
+    {
+      "id": "stock_india-2026-10-28",
+      "drawDate": "2026-10-28",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 28 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "324603",
+      "fourDigits": "4603",
+      "threeDigitsTop": "603",
+      "twoDigitsTop": "03",
+      "twoDigitsBottom": "64"
+    },
+    {
+      "id": "stock_india-2026-10-27",
+      "drawDate": "2026-10-27",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 27 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "359867",
+      "fourDigits": "9867",
+      "threeDigitsTop": "867",
+      "twoDigitsTop": "67",
+      "twoDigitsBottom": "08"
+    },
+    {
+      "id": "stock_india-2026-10-26",
+      "drawDate": "2026-10-26",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 26 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "360675",
+      "fourDigits": "0675",
+      "threeDigitsTop": "675",
+      "twoDigitsTop": "75",
+      "twoDigitsBottom": "92"
+    },
+    {
+      "id": "stock_india-2026-10-23",
+      "drawDate": "2026-10-23",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 23 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "312383",
+      "fourDigits": "2383",
+      "threeDigitsTop": "383",
+      "twoDigitsTop": "83",
+      "twoDigitsBottom": "56"
+    },
+    {
+      "id": "stock_india-2026-10-22",
+      "drawDate": "2026-10-22",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 22 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "324939",
+      "fourDigits": "4939",
+      "threeDigitsTop": "939",
+      "twoDigitsTop": "39",
+      "twoDigitsBottom": "30"
+    },
+    {
+      "id": "stock_india-2026-10-21",
+      "drawDate": "2026-10-21",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 21 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "370969",
+      "fourDigits": "0969",
+      "threeDigitsTop": "969",
+      "twoDigitsTop": "69",
+      "twoDigitsBottom": "21"
+    },
+    {
+      "id": "stock_india-2026-10-19",
+      "drawDate": "2026-10-19",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 19 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "385290",
+      "fourDigits": "5290",
+      "threeDigitsTop": "290",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "38"
+    },
+    {
+      "id": "stock_india-2026-10-16",
+      "drawDate": "2026-10-16",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 16 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "472927",
+      "fourDigits": "2927",
+      "threeDigitsTop": "927",
+      "twoDigitsTop": "27",
+      "twoDigitsBottom": "66"
+    },
+    {
+      "id": "stock_india-2026-10-15",
+      "drawDate": "2026-10-15",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 15 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "431561",
+      "fourDigits": "1561",
+      "threeDigitsTop": "561",
+      "twoDigitsTop": "61",
+      "twoDigitsBottom": "72"
+    },
+    {
+      "id": "stock_india-2026-10-14",
+      "drawDate": "2026-10-14",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 14 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "278189",
+      "fourDigits": "8189",
+      "threeDigitsTop": "189",
+      "twoDigitsTop": "89",
+      "twoDigitsBottom": "89"
+    },
+    {
+      "id": "stock_india-2026-10-13",
+      "drawDate": "2026-10-13",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 13 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "303378",
+      "fourDigits": "3378",
+      "threeDigitsTop": "378",
+      "twoDigitsTop": "78",
+      "twoDigitsBottom": "10"
+    },
+    {
+      "id": "stock_india-2026-10-12",
+      "drawDate": "2026-10-12",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 12 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "192468",
+      "fourDigits": "2468",
+      "threeDigitsTop": "468",
+      "twoDigitsTop": "68",
+      "twoDigitsBottom": "65"
+    },
+    {
+      "id": "stock_india-2026-10-09",
+      "drawDate": "2026-10-09",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 9 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "247233",
+      "fourDigits": "7233",
+      "threeDigitsTop": "233",
+      "twoDigitsTop": "33",
+      "twoDigitsBottom": "09"
+    },
+    {
+      "id": "stock_india-2026-10-08",
+      "drawDate": "2026-10-08",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 8 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "159324",
+      "fourDigits": "9324",
+      "threeDigitsTop": "324",
+      "twoDigitsTop": "24",
+      "twoDigitsBottom": "46"
+    },
+    {
+      "id": "stock_india-2026-10-07",
+      "drawDate": "2026-10-07",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 7 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "263870",
+      "fourDigits": "3870",
+      "threeDigitsTop": "870",
+      "twoDigitsTop": "70",
+      "twoDigitsBottom": "11"
+    },
+    {
+      "id": "stock_india-2026-10-06",
+      "drawDate": "2026-10-06",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 6 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "306781",
+      "fourDigits": "6781",
+      "threeDigitsTop": "781",
+      "twoDigitsTop": "81",
+      "twoDigitsBottom": "34"
+    },
+    {
+      "id": "stock_india-2026-10-05",
+      "drawDate": "2026-10-05",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 5 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "238247",
+      "fourDigits": "8247",
+      "threeDigitsTop": "247",
+      "twoDigitsTop": "47",
+      "twoDigitsBottom": "77"
+    },
+    {
+      "id": "stock_india-2026-10-01",
+      "drawDate": "2026-10-01",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 1 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "190970",
+      "fourDigits": "0970",
+      "threeDigitsTop": "970",
+      "twoDigitsTop": "70",
+      "twoDigitsBottom": "59"
+    },
+    {
+      "id": "stock_india-2026-09-30",
+      "drawDate": "2026-09-30",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 30 \u0E01\u0E31\u0E19\u0E22\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "248029",
+      "fourDigits": "8029",
+      "threeDigitsTop": "029",
+      "twoDigitsTop": "29",
+      "twoDigitsBottom": "78"
+    },
+    {
+      "id": "stock_india-2026-09-29",
+      "drawDate": "2026-09-29",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 29 \u0E01\u0E31\u0E19\u0E22\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "252907",
+      "fourDigits": "2907",
+      "threeDigitsTop": "907",
+      "twoDigitsTop": "07",
+      "twoDigitsBottom": "65"
+    },
+    {
+      "id": "stock_india-2026-09-28",
+      "drawDate": "2026-09-28",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 28 \u0E01\u0E31\u0E19\u0E22\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "277172",
+      "fourDigits": "7172",
+      "threeDigitsTop": "172",
+      "twoDigitsTop": "72",
+      "twoDigitsBottom": "02"
+    }
+  ],
+  "stock_egypt": [
+    {
+      "id": "stock_egypt-2026-12-24",
+      "drawDate": "2026-12-24",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 24 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "076080",
+      "fourDigits": "6080",
+      "threeDigitsTop": "080",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "30"
+    },
+    {
+      "id": "stock_egypt-2026-12-23",
+      "drawDate": "2026-12-23",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 23 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "080610",
+      "fourDigits": "0610",
+      "threeDigitsTop": "610",
+      "twoDigitsTop": "10",
+      "twoDigitsBottom": "80"
+    },
+    {
+      "id": "stock_egypt-2026-12-22",
+      "drawDate": "2026-12-22",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 22 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "060930",
+      "fourDigits": "0930",
+      "threeDigitsTop": "930",
+      "twoDigitsTop": "30",
+      "twoDigitsBottom": "30"
+    },
+    {
+      "id": "stock_egypt-2026-12-21",
+      "drawDate": "2026-12-21",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 21 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "041400",
+      "fourDigits": "1400",
+      "threeDigitsTop": "400",
+      "twoDigitsTop": "00",
+      "twoDigitsBottom": "10"
+    },
+    {
+      "id": "stock_egypt-2026-12-20",
+      "drawDate": "2026-12-20",
+      "drawDateThai": "\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C 20 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Sunday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C",
+      "sixDigits": "030290",
+      "fourDigits": "0290",
+      "threeDigitsTop": "290",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_egypt-2026-12-17",
+      "drawDate": "2026-12-17",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 17 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "002940",
+      "fourDigits": "2940",
+      "threeDigitsTop": "940",
+      "twoDigitsTop": "40",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_egypt-2026-12-16",
+      "drawDate": "2026-12-16",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 16 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "900580",
+      "fourDigits": "0580",
+      "threeDigitsTop": "580",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "70"
+    },
+    {
+      "id": "stock_egypt-2026-12-15",
+      "drawDate": "2026-12-15",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 15 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "965150",
+      "fourDigits": "5150",
+      "threeDigitsTop": "150",
+      "twoDigitsTop": "50",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_egypt-2026-12-14",
+      "drawDate": "2026-12-14",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 14 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "966710",
+      "fourDigits": "6710",
+      "threeDigitsTop": "710",
+      "twoDigitsTop": "10",
+      "twoDigitsBottom": "40"
+    },
+    {
+      "id": "stock_egypt-2026-12-13",
+      "drawDate": "2026-12-13",
+      "drawDateThai": "\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C 13 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Sunday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C",
+      "sixDigits": "011650",
+      "fourDigits": "1650",
+      "threeDigitsTop": "650",
+      "twoDigitsTop": "50",
+      "twoDigitsBottom": "70"
+    },
+    {
+      "id": "stock_egypt-2026-12-10",
+      "drawDate": "2026-12-10",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 10 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "072520",
+      "fourDigits": "2520",
+      "threeDigitsTop": "520",
+      "twoDigitsTop": "20",
+      "twoDigitsBottom": "30"
+    },
+    {
+      "id": "stock_egypt-2026-12-09",
+      "drawDate": "2026-12-09",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 9 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "094750",
+      "fourDigits": "4750",
+      "threeDigitsTop": "750",
+      "twoDigitsTop": "50",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_egypt-2026-12-08",
+      "drawDate": "2026-12-08",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 8 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "123010",
+      "fourDigits": "3010",
+      "threeDigitsTop": "010",
+      "twoDigitsTop": "10",
+      "twoDigitsBottom": "20"
+    },
+    {
+      "id": "stock_egypt-2026-12-07",
+      "drawDate": "2026-12-07",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 7 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "132530",
+      "fourDigits": "2530",
+      "threeDigitsTop": "530",
+      "twoDigitsTop": "30",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_egypt-2026-12-06",
+      "drawDate": "2026-12-06",
+      "drawDateThai": "\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C 6 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Sunday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C",
+      "sixDigits": "081080",
+      "fourDigits": "1080",
+      "threeDigitsTop": "080",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "10"
+    },
+    {
+      "id": "stock_egypt-2026-12-03",
+      "drawDate": "2026-12-03",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 3 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "090990",
+      "fourDigits": "0990",
+      "threeDigitsTop": "990",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_egypt-2026-12-02",
+      "drawDate": "2026-12-02",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 2 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "110850",
+      "fourDigits": "0850",
+      "threeDigitsTop": "850",
+      "twoDigitsTop": "50",
+      "twoDigitsBottom": "00"
+    },
+    {
+      "id": "stock_egypt-2026-12-01",
+      "drawDate": "2026-12-01",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "143950",
+      "fourDigits": "3950",
+      "threeDigitsTop": "950",
+      "twoDigitsTop": "50",
+      "twoDigitsBottom": "70"
+    },
+    {
+      "id": "stock_egypt-2026-11-30",
+      "drawDate": "2026-11-30",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "115180",
+      "fourDigits": "5180",
+      "threeDigitsTop": "180",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "80"
+    },
+    {
+      "id": "stock_egypt-2026-11-29",
+      "drawDate": "2026-11-29",
+      "drawDateThai": "\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C 29 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Sunday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C",
+      "sixDigits": "074700",
+      "fourDigits": "4700",
+      "threeDigitsTop": "700",
+      "twoDigitsTop": "00",
+      "twoDigitsBottom": "20"
+    },
+    {
+      "id": "stock_egypt-2026-11-26",
+      "drawDate": "2026-11-26",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 26 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "031180",
+      "fourDigits": "1180",
+      "threeDigitsTop": "180",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "90"
+    },
+    {
+      "id": "stock_egypt-2026-11-25",
+      "drawDate": "2026-11-25",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 25 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "053870",
+      "fourDigits": "3870",
+      "threeDigitsTop": "870",
+      "twoDigitsTop": "70",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_egypt-2026-11-24",
+      "drawDate": "2026-11-24",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 24 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "088530",
+      "fourDigits": "8530",
+      "threeDigitsTop": "530",
+      "twoDigitsTop": "30",
+      "twoDigitsBottom": "30"
+    },
+    {
+      "id": "stock_egypt-2026-11-23",
+      "drawDate": "2026-11-23",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 23 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "071200",
+      "fourDigits": "1200",
+      "threeDigitsTop": "200",
+      "twoDigitsTop": "00",
+      "twoDigitsBottom": "20"
+    },
+    {
+      "id": "stock_egypt-2026-11-22",
+      "drawDate": "2026-11-22",
+      "drawDateThai": "\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C 22 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Sunday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C",
+      "sixDigits": "998980",
+      "fourDigits": "8980",
+      "threeDigitsTop": "980",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "20"
+    },
+    {
+      "id": "stock_egypt-2026-11-19",
+      "drawDate": "2026-11-19",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 19 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "145800",
+      "fourDigits": "5800",
+      "threeDigitsTop": "800",
+      "twoDigitsTop": "00",
+      "twoDigitsBottom": "80"
+    },
+    {
+      "id": "stock_egypt-2026-11-18",
+      "drawDate": "2026-11-18",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 18 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "154480",
+      "fourDigits": "4480",
+      "threeDigitsTop": "480",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "80"
+    },
+    {
+      "id": "stock_egypt-2026-11-17",
+      "drawDate": "2026-11-17",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 17 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "168160",
+      "fourDigits": "8160",
+      "threeDigitsTop": "160",
+      "twoDigitsTop": "60",
+      "twoDigitsBottom": "20"
+    },
+    {
+      "id": "stock_egypt-2026-11-16",
+      "drawDate": "2026-11-16",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 16 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "219980",
+      "fourDigits": "9980",
+      "threeDigitsTop": "980",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_egypt-2026-11-15",
+      "drawDate": "2026-11-15",
+      "drawDateThai": "\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C 15 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Sunday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C",
+      "sixDigits": "218720",
+      "fourDigits": "8720",
+      "threeDigitsTop": "720",
+      "twoDigitsTop": "20",
+      "twoDigitsBottom": "80"
+    },
+    {
+      "id": "stock_egypt-2026-11-12",
+      "drawDate": "2026-11-12",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 12 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "202340",
+      "fourDigits": "2340",
+      "threeDigitsTop": "340",
+      "twoDigitsTop": "40",
+      "twoDigitsBottom": "10"
+    },
+    {
+      "id": "stock_egypt-2026-11-11",
+      "drawDate": "2026-11-11",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 11 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "250050",
+      "fourDigits": "0050",
+      "threeDigitsTop": "050",
+      "twoDigitsTop": "50",
+      "twoDigitsBottom": "00"
+    },
+    {
+      "id": "stock_egypt-2026-11-10",
+      "drawDate": "2026-11-10",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 10 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "248350",
+      "fourDigits": "8350",
+      "threeDigitsTop": "350",
+      "twoDigitsTop": "50",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_egypt-2026-11-09",
+      "drawDate": "2026-11-09",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 9 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "141490",
+      "fourDigits": "1490",
+      "threeDigitsTop": "490",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "80"
+    },
+    {
+      "id": "stock_egypt-2026-11-08",
+      "drawDate": "2026-11-08",
+      "drawDateThai": "\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C 8 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Sunday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C",
+      "sixDigits": "081210",
+      "fourDigits": "1210",
+      "threeDigitsTop": "210",
+      "twoDigitsTop": "10",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_egypt-2026-11-05",
+      "drawDate": "2026-11-05",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 5 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "115270",
+      "fourDigits": "5270",
+      "threeDigitsTop": "270",
+      "twoDigitsTop": "70",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_egypt-2026-11-04",
+      "drawDate": "2026-11-04",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 4 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "065020",
+      "fourDigits": "5020",
+      "threeDigitsTop": "020",
+      "twoDigitsTop": "20",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_egypt-2026-11-03",
+      "drawDate": "2026-11-03",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 3 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "925570",
+      "fourDigits": "5570",
+      "threeDigitsTop": "570",
+      "twoDigitsTop": "70",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_egypt-2026-11-02",
+      "drawDate": "2026-11-02",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 2 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "840310",
+      "fourDigits": "0310",
+      "threeDigitsTop": "310",
+      "twoDigitsTop": "10",
+      "twoDigitsBottom": "90"
+    },
+    {
+      "id": "stock_egypt-2026-11-01",
+      "drawDate": "2026-11-01",
+      "drawDateThai": "\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C 1 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Sunday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C",
+      "sixDigits": "874400",
+      "fourDigits": "4400",
+      "threeDigitsTop": "400",
+      "twoDigitsTop": "00",
+      "twoDigitsBottom": "10"
+    },
+    {
+      "id": "stock_egypt-2026-10-29",
+      "drawDate": "2026-10-29",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 29 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "959610",
+      "fourDigits": "9610",
+      "threeDigitsTop": "610",
+      "twoDigitsTop": "10",
+      "twoDigitsBottom": "90"
+    },
+    {
+      "id": "stock_egypt-2026-10-28",
+      "drawDate": "2026-10-28",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 28 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "928120",
+      "fourDigits": "8120",
+      "threeDigitsTop": "120",
+      "twoDigitsTop": "20",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_egypt-2026-10-27",
+      "drawDate": "2026-10-27",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 27 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "010480",
+      "fourDigits": "0480",
+      "threeDigitsTop": "480",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "90"
+    },
+    {
+      "id": "stock_egypt-2026-10-26",
+      "drawDate": "2026-10-26",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 26 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "841690",
+      "fourDigits": "1690",
+      "threeDigitsTop": "690",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "40"
+    },
+    {
+      "id": "stock_egypt-2026-10-25",
+      "drawDate": "2026-10-25",
+      "drawDateThai": "\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C 25 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Sunday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C",
+      "sixDigits": "923430",
+      "fourDigits": "3430",
+      "threeDigitsTop": "430",
+      "twoDigitsTop": "30",
+      "twoDigitsBottom": "00"
+    },
+    {
+      "id": "stock_egypt-2026-10-22",
+      "drawDate": "2026-10-22",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 22 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "105230",
+      "fourDigits": "5230",
+      "threeDigitsTop": "230",
+      "twoDigitsTop": "30",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_egypt-2026-10-21",
+      "drawDate": "2026-10-21",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 21 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "285490",
+      "fourDigits": "5490",
+      "threeDigitsTop": "490",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "90"
+    },
+    {
+      "id": "stock_egypt-2026-10-20",
+      "drawDate": "2026-10-20",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 20 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "208900",
+      "fourDigits": "8900",
+      "threeDigitsTop": "900",
+      "twoDigitsTop": "00",
+      "twoDigitsBottom": "20"
+    },
+    {
+      "id": "stock_egypt-2026-10-19",
+      "drawDate": "2026-10-19",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 19 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "109880",
+      "fourDigits": "9880",
+      "threeDigitsTop": "880",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_egypt-2026-10-18",
+      "drawDate": "2026-10-18",
+      "drawDateThai": "\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C 18 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Sunday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C",
+      "sixDigits": "089620",
+      "fourDigits": "9620",
+      "threeDigitsTop": "620",
+      "twoDigitsTop": "20",
+      "twoDigitsBottom": "10"
+    },
+    {
+      "id": "stock_egypt-2026-10-15",
+      "drawDate": "2026-10-15",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 15 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "227330",
+      "fourDigits": "7330",
+      "threeDigitsTop": "330",
+      "twoDigitsTop": "30",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_egypt-2026-10-14",
+      "drawDate": "2026-10-14",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 14 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "149280",
+      "fourDigits": "9280",
+      "threeDigitsTop": "280",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_egypt-2026-10-13",
+      "drawDate": "2026-10-13",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 13 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "126530",
+      "fourDigits": "6530",
+      "threeDigitsTop": "530",
+      "twoDigitsTop": "30",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_egypt-2026-10-12",
+      "drawDate": "2026-10-12",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 12 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "161390",
+      "fourDigits": "1390",
+      "threeDigitsTop": "390",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "80"
+    },
+    {
+      "id": "stock_egypt-2026-10-11",
+      "drawDate": "2026-10-11",
+      "drawDateThai": "\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C 11 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Sunday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C",
+      "sixDigits": "220670",
+      "fourDigits": "0670",
+      "threeDigitsTop": "670",
+      "twoDigitsTop": "70",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_egypt-2026-10-07",
+      "drawDate": "2026-10-07",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 7 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "326520",
+      "fourDigits": "6520",
+      "threeDigitsTop": "520",
+      "twoDigitsTop": "20",
+      "twoDigitsBottom": "90"
+    },
+    {
+      "id": "stock_egypt-2026-10-06",
+      "drawDate": "2026-10-06",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 6 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "329810",
+      "fourDigits": "9810",
+      "threeDigitsTop": "810",
+      "twoDigitsTop": "10",
+      "twoDigitsBottom": "30"
+    },
+    {
+      "id": "stock_egypt-2026-10-05",
+      "drawDate": "2026-10-05",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 5 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "355340",
+      "fourDigits": "5340",
+      "threeDigitsTop": "340",
+      "twoDigitsTop": "40",
+      "twoDigitsBottom": "70"
+    }
+  ],
+  "stock_russia": [
+    {
+      "id": "stock_russia-2026-12-24",
+      "drawDate": "2026-12-24",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 24 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "218147",
+      "fourDigits": "8147",
+      "threeDigitsTop": "147",
+      "twoDigitsTop": "47",
+      "twoDigitsBottom": "01"
+    },
+    {
+      "id": "stock_russia-2026-12-23",
+      "drawDate": "2026-12-23",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 23 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "219248",
+      "fourDigits": "9248",
+      "threeDigitsTop": "248",
+      "twoDigitsTop": "48",
+      "twoDigitsBottom": "06"
+    },
+    {
+      "id": "stock_russia-2026-12-22",
+      "drawDate": "2026-12-22",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 22 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "216342",
+      "fourDigits": "6342",
+      "threeDigitsTop": "342",
+      "twoDigitsTop": "42",
+      "twoDigitsBottom": "68"
+    },
+    {
+      "id": "stock_russia-2026-12-21",
+      "drawDate": "2026-12-21",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 21 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "212774",
+      "fourDigits": "2774",
+      "threeDigitsTop": "774",
+      "twoDigitsTop": "74",
+      "twoDigitsBottom": "30"
+    },
+    {
+      "id": "stock_russia-2026-12-18",
+      "drawDate": "2026-12-18",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 18 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "217604",
+      "fourDigits": "7604",
+      "threeDigitsTop": "604",
+      "twoDigitsTop": "04",
+      "twoDigitsBottom": "04"
+    },
+    {
+      "id": "stock_russia-2026-12-17",
+      "drawDate": "2026-12-17",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 17 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "219608",
+      "fourDigits": "9608",
+      "threeDigitsTop": "608",
+      "twoDigitsTop": "08",
+      "twoDigitsBottom": "74"
+    },
+    {
+      "id": "stock_russia-2026-12-16",
+      "drawDate": "2026-12-16",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 16 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "222782",
+      "fourDigits": "2782",
+      "threeDigitsTop": "782",
+      "twoDigitsTop": "82",
+      "twoDigitsBottom": "65"
+    },
+    {
+      "id": "stock_russia-2026-12-15",
+      "drawDate": "2026-12-15",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 15 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "222017",
+      "fourDigits": "2017",
+      "threeDigitsTop": "017",
+      "twoDigitsTop": "17",
+      "twoDigitsBottom": "28"
+    },
+    {
+      "id": "stock_russia-2026-12-14",
+      "drawDate": "2026-12-14",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 14 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "222545",
+      "fourDigits": "2545",
+      "threeDigitsTop": "545",
+      "twoDigitsTop": "45",
+      "twoDigitsBottom": "73"
+    },
+    {
+      "id": "stock_russia-2026-12-11",
+      "drawDate": "2026-12-11",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 11 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "221972",
+      "fourDigits": "1972",
+      "threeDigitsTop": "972",
+      "twoDigitsTop": "72",
+      "twoDigitsBottom": "55"
+    },
+    {
+      "id": "stock_russia-2026-12-10",
+      "drawDate": "2026-12-10",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 10 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "224327",
+      "fourDigits": "4327",
+      "threeDigitsTop": "327",
+      "twoDigitsTop": "27",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_russia-2026-12-09",
+      "drawDate": "2026-12-09",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 9 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "223677",
+      "fourDigits": "3677",
+      "threeDigitsTop": "677",
+      "twoDigitsTop": "77",
+      "twoDigitsBottom": "07"
+    },
+    {
+      "id": "stock_russia-2026-12-08",
+      "drawDate": "2026-12-08",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 8 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "224984",
+      "fourDigits": "4984",
+      "threeDigitsTop": "984",
+      "twoDigitsTop": "84",
+      "twoDigitsBottom": "95"
+    },
+    {
+      "id": "stock_russia-2026-12-07",
+      "drawDate": "2026-12-07",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 7 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "224889",
+      "fourDigits": "4889",
+      "threeDigitsTop": "889",
+      "twoDigitsTop": "89",
+      "twoDigitsBottom": "92"
+    },
+    {
+      "id": "stock_russia-2026-12-04",
+      "drawDate": "2026-12-04",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 4 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "226981",
+      "fourDigits": "6981",
+      "threeDigitsTop": "981",
+      "twoDigitsTop": "81",
+      "twoDigitsBottom": "23"
+    },
+    {
+      "id": "stock_russia-2026-12-03",
+      "drawDate": "2026-12-03",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 3 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "230304",
+      "fourDigits": "0304",
+      "threeDigitsTop": "304",
+      "twoDigitsTop": "04",
+      "twoDigitsBottom": "23"
+    },
+    {
+      "id": "stock_russia-2026-12-02",
+      "drawDate": "2026-12-02",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 2 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "229481",
+      "fourDigits": "9481",
+      "threeDigitsTop": "481",
+      "twoDigitsTop": "81",
+      "twoDigitsBottom": "39"
+    },
+    {
+      "id": "stock_russia-2026-12-01",
+      "drawDate": "2026-12-01",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "229720",
+      "fourDigits": "9720",
+      "threeDigitsTop": "720",
+      "twoDigitsTop": "20",
+      "twoDigitsBottom": "61"
+    },
+    {
+      "id": "stock_russia-2026-11-30",
+      "drawDate": "2026-11-30",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "233881",
+      "fourDigits": "3881",
+      "threeDigitsTop": "881",
+      "twoDigitsTop": "81",
+      "twoDigitsBottom": "12"
+    },
+    {
+      "id": "stock_russia-2026-11-27",
+      "drawDate": "2026-11-27",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 27 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "236493",
+      "fourDigits": "6493",
+      "threeDigitsTop": "493",
+      "twoDigitsTop": "93",
+      "twoDigitsBottom": "17"
+    },
+    {
+      "id": "stock_russia-2026-11-26",
+      "drawDate": "2026-11-26",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 26 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "233176",
+      "fourDigits": "3176",
+      "threeDigitsTop": "176",
+      "twoDigitsTop": "76",
+      "twoDigitsBottom": "10"
+    },
+    {
+      "id": "stock_russia-2026-11-25",
+      "drawDate": "2026-11-25",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 25 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "235686",
+      "fourDigits": "5686",
+      "threeDigitsTop": "686",
+      "twoDigitsTop": "86",
+      "twoDigitsBottom": "10"
+    },
+    {
+      "id": "stock_russia-2026-11-24",
+      "drawDate": "2026-11-24",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 24 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "233376",
+      "fourDigits": "3376",
+      "threeDigitsTop": "376",
+      "twoDigitsTop": "76",
+      "twoDigitsBottom": "22"
+    },
+    {
+      "id": "stock_russia-2026-11-23",
+      "drawDate": "2026-11-23",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 23 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "238198",
+      "fourDigits": "8198",
+      "threeDigitsTop": "198",
+      "twoDigitsTop": "98",
+      "twoDigitsBottom": "58"
+    },
+    {
+      "id": "stock_russia-2026-11-20",
+      "drawDate": "2026-11-20",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 20 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "235440",
+      "fourDigits": "5440",
+      "threeDigitsTop": "440",
+      "twoDigitsTop": "40",
+      "twoDigitsBottom": "03"
+    },
+    {
+      "id": "stock_russia-2026-11-19",
+      "drawDate": "2026-11-19",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 19 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "241943",
+      "fourDigits": "1943",
+      "threeDigitsTop": "943",
+      "twoDigitsTop": "43",
+      "twoDigitsBottom": "38"
+    },
+    {
+      "id": "stock_russia-2026-11-18",
+      "drawDate": "2026-11-18",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 18 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "247081",
+      "fourDigits": "7081",
+      "threeDigitsTop": "081",
+      "twoDigitsTop": "81",
+      "twoDigitsBottom": "05"
+    },
+    {
+      "id": "stock_russia-2026-11-17",
+      "drawDate": "2026-11-17",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 17 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "249586",
+      "fourDigits": "9586",
+      "threeDigitsTop": "586",
+      "twoDigitsTop": "86",
+      "twoDigitsBottom": "16"
+    },
+    {
+      "id": "stock_russia-2026-11-16",
+      "drawDate": "2026-11-16",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 16 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "247570",
+      "fourDigits": "7570",
+      "threeDigitsTop": "570",
+      "twoDigitsTop": "70",
+      "twoDigitsBottom": "40"
+    },
+    {
+      "id": "stock_russia-2026-11-13",
+      "drawDate": "2026-11-13",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 13 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "251110",
+      "fourDigits": "1110",
+      "threeDigitsTop": "110",
+      "twoDigitsTop": "10",
+      "twoDigitsBottom": "15"
+    },
+    {
+      "id": "stock_russia-2026-11-12",
+      "drawDate": "2026-11-12",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 12 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "250595",
+      "fourDigits": "0595",
+      "threeDigitsTop": "595",
+      "twoDigitsTop": "95",
+      "twoDigitsBottom": "18"
+    },
+    {
+      "id": "stock_russia-2026-11-11",
+      "drawDate": "2026-11-11",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 11 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "249477",
+      "fourDigits": "9477",
+      "threeDigitsTop": "477",
+      "twoDigitsTop": "77",
+      "twoDigitsBottom": "17"
+    },
+    {
+      "id": "stock_russia-2026-11-10",
+      "drawDate": "2026-11-10",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 10 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "244560",
+      "fourDigits": "4560",
+      "threeDigitsTop": "560",
+      "twoDigitsTop": "60",
+      "twoDigitsBottom": "47"
+    },
+    {
+      "id": "stock_russia-2026-11-09",
+      "drawDate": "2026-11-09",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 9 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "247007",
+      "fourDigits": "7007",
+      "threeDigitsTop": "007",
+      "twoDigitsTop": "07",
+      "twoDigitsBottom": "63"
+    },
+    {
+      "id": "stock_russia-2026-11-06",
+      "drawDate": "2026-11-06",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 6 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "247670",
+      "fourDigits": "7670",
+      "threeDigitsTop": "670",
+      "twoDigitsTop": "70",
+      "twoDigitsBottom": "24"
+    },
+    {
+      "id": "stock_russia-2026-11-05",
+      "drawDate": "2026-11-05",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 5 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "245846",
+      "fourDigits": "5846",
+      "threeDigitsTop": "846",
+      "twoDigitsTop": "46",
+      "twoDigitsBottom": "82"
+    },
+    {
+      "id": "stock_russia-2026-11-03",
+      "drawDate": "2026-11-03",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 3 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "244664",
+      "fourDigits": "4664",
+      "threeDigitsTop": "664",
+      "twoDigitsTop": "64",
+      "twoDigitsBottom": "89"
+    },
+    {
+      "id": "stock_russia-2026-11-02",
+      "drawDate": "2026-11-02",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 2 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "245953",
+      "fourDigits": "5953",
+      "threeDigitsTop": "953",
+      "twoDigitsTop": "53",
+      "twoDigitsBottom": "73"
+    }
+  ],
+  "stock_germany": [
+    {
+      "id": "stock_germany-2026-12-23",
+      "drawDate": "2026-12-23",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 23 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "630562",
+      "fourDigits": "0562",
+      "threeDigitsTop": "562",
+      "twoDigitsTop": "62",
+      "twoDigitsBottom": "69"
+    },
+    {
+      "id": "stock_germany-2026-12-22",
+      "drawDate": "2026-12-22",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 22 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "593993",
+      "fourDigits": "3993",
+      "threeDigitsTop": "993",
+      "twoDigitsTop": "93",
+      "twoDigitsBottom": "96"
+    },
+    {
+      "id": "stock_germany-2026-12-21",
+      "drawDate": "2026-12-21",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 21 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "578697",
+      "fourDigits": "8697",
+      "threeDigitsTop": "697",
+      "twoDigitsTop": "97",
+      "twoDigitsBottom": "09"
+    },
+    {
+      "id": "stock_germany-2026-12-18",
+      "drawDate": "2026-12-18",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 18 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "546488",
+      "fourDigits": "6488",
+      "threeDigitsTop": "488",
+      "twoDigitsTop": "88",
+      "twoDigitsBottom": "37"
+    },
+    {
+      "id": "stock_germany-2026-12-17",
+      "drawDate": "2026-12-17",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 17 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "517551",
+      "fourDigits": "7551",
+      "threeDigitsTop": "551",
+      "twoDigitsTop": "51",
+      "twoDigitsBottom": "14"
+    },
+    {
+      "id": "stock_germany-2026-12-16",
+      "drawDate": "2026-12-16",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 16 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "482337",
+      "fourDigits": "2337",
+      "threeDigitsTop": "337",
+      "twoDigitsTop": "37",
+      "twoDigitsBottom": "40"
+    },
+    {
+      "id": "stock_germany-2026-12-15",
+      "drawDate": "2026-12-15",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 15 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "514177",
+      "fourDigits": "4177",
+      "threeDigitsTop": "177",
+      "twoDigitsTop": "77",
+      "twoDigitsBottom": "55"
+    },
+    {
+      "id": "stock_germany-2026-12-14",
+      "drawDate": "2026-12-14",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 14 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "535832",
+      "fourDigits": "5832",
+      "threeDigitsTop": "832",
+      "twoDigitsTop": "32",
+      "twoDigitsBottom": "72"
+    },
+    {
+      "id": "stock_germany-2026-12-11",
+      "drawDate": "2026-12-11",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 11 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "531560",
+      "fourDigits": "1560",
+      "threeDigitsTop": "560",
+      "twoDigitsTop": "60",
+      "twoDigitsBottom": "45"
+    },
+    {
+      "id": "stock_germany-2026-12-10",
+      "drawDate": "2026-12-10",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 10 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "560505",
+      "fourDigits": "0505",
+      "threeDigitsTop": "505",
+      "twoDigitsTop": "05",
+      "twoDigitsBottom": "21"
+    },
+    {
+      "id": "stock_germany-2026-12-09",
+      "drawDate": "2026-12-09",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 9 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "597526",
+      "fourDigits": "7526",
+      "threeDigitsTop": "526",
+      "twoDigitsTop": "26",
+      "twoDigitsBottom": "27"
+    },
+    {
+      "id": "stock_germany-2026-12-08",
+      "drawDate": "2026-12-08",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 8 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "575899",
+      "fourDigits": "5899",
+      "threeDigitsTop": "899",
+      "twoDigitsTop": "99",
+      "twoDigitsBottom": "37"
+    },
+    {
+      "id": "stock_germany-2026-12-07",
+      "drawDate": "2026-12-07",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 7 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "579936",
+      "fourDigits": "9936",
+      "threeDigitsTop": "936",
+      "twoDigitsTop": "36",
+      "twoDigitsBottom": "69"
+    },
+    {
+      "id": "stock_germany-2026-12-04",
+      "drawDate": "2026-12-04",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 4 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "591705",
+      "fourDigits": "1705",
+      "threeDigitsTop": "705",
+      "twoDigitsTop": "05",
+      "twoDigitsBottom": "37"
+    },
+    {
+      "id": "stock_germany-2026-12-03",
+      "drawDate": "2026-12-03",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 3 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "581268",
+      "fourDigits": "1268",
+      "threeDigitsTop": "268",
+      "twoDigitsTop": "68",
+      "twoDigitsBottom": "44"
+    },
+    {
+      "id": "stock_germany-2026-12-02",
+      "drawDate": "2026-12-02",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 2 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "580124",
+      "fourDigits": "0124",
+      "threeDigitsTop": "124",
+      "twoDigitsTop": "24",
+      "twoDigitsBottom": "44"
+    },
+    {
+      "id": "stock_germany-2026-12-01",
+      "drawDate": "2026-12-01",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "555880",
+      "fourDigits": "5880",
+      "threeDigitsTop": "880",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "12"
+    },
+    {
+      "id": "stock_germany-2026-11-30",
+      "drawDate": "2026-11-30",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "537368",
+      "fourDigits": "7368",
+      "threeDigitsTop": "368",
+      "twoDigitsTop": "68",
+      "twoDigitsBottom": "56"
+    },
+    {
+      "id": "stock_germany-2026-11-27",
+      "drawDate": "2026-11-27",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 27 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "544124",
+      "fourDigits": "4124",
+      "threeDigitsTop": "124",
+      "twoDigitsTop": "24",
+      "twoDigitsBottom": "72"
+    },
+    {
+      "id": "stock_germany-2026-11-26",
+      "drawDate": "2026-11-26",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 26 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "521552",
+      "fourDigits": "1552",
+      "threeDigitsTop": "552",
+      "twoDigitsTop": "52",
+      "twoDigitsBottom": "39"
+    },
+    {
+      "id": "stock_germany-2026-11-25",
+      "drawDate": "2026-11-25",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 25 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "470213",
+      "fourDigits": "0213",
+      "threeDigitsTop": "213",
+      "twoDigitsTop": "13",
+      "twoDigitsBottom": "68"
+    },
+    {
+      "id": "stock_germany-2026-11-24",
+      "drawDate": "2026-11-24",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 24 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "501781",
+      "fourDigits": "1781",
+      "threeDigitsTop": "781",
+      "twoDigitsTop": "81",
+      "twoDigitsBottom": "46"
+    },
+    {
+      "id": "stock_germany-2026-11-23",
+      "drawDate": "2026-11-23",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 23 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "533727",
+      "fourDigits": "3727",
+      "threeDigitsTop": "727",
+      "twoDigitsTop": "27",
+      "twoDigitsBottom": "49"
+    },
+    {
+      "id": "stock_germany-2026-11-20",
+      "drawDate": "2026-11-20",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 20 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "480278",
+      "fourDigits": "0278",
+      "threeDigitsTop": "278",
+      "twoDigitsTop": "78",
+      "twoDigitsBottom": "03"
+    },
+    {
+      "id": "stock_germany-2026-11-19",
+      "drawDate": "2026-11-19",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 19 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "546381",
+      "fourDigits": "6381",
+      "threeDigitsTop": "381",
+      "twoDigitsTop": "81",
+      "twoDigitsBottom": "43"
+    },
+    {
+      "id": "stock_germany-2026-11-18",
+      "drawDate": "2026-11-18",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 18 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "573624",
+      "fourDigits": "3624",
+      "threeDigitsTop": "624",
+      "twoDigitsTop": "24",
+      "twoDigitsBottom": "13"
+    },
+    {
+      "id": "stock_germany-2026-11-17",
+      "drawDate": "2026-11-17",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 17 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "604537",
+      "fourDigits": "4537",
+      "threeDigitsTop": "537",
+      "twoDigitsTop": "37",
+      "twoDigitsBottom": "27"
+    },
+    {
+      "id": "stock_germany-2026-11-16",
+      "drawDate": "2026-11-16",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 16 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "659864",
+      "fourDigits": "9864",
+      "threeDigitsTop": "864",
+      "twoDigitsTop": "64",
+      "twoDigitsBottom": "31"
+    },
+    {
+      "id": "stock_germany-2026-11-13",
+      "drawDate": "2026-11-13",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 13 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "674995",
+      "fourDigits": "4995",
+      "threeDigitsTop": "995",
+      "twoDigitsTop": "95",
+      "twoDigitsBottom": "93"
+    },
+    {
+      "id": "stock_germany-2026-11-12",
+      "drawDate": "2026-11-12",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 12 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "677188",
+      "fourDigits": "7188",
+      "threeDigitsTop": "188",
+      "twoDigitsTop": "88",
+      "twoDigitsBottom": "11"
+    },
+    {
+      "id": "stock_germany-2026-11-11",
+      "drawDate": "2026-11-11",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 11 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "666277",
+      "fourDigits": "6277",
+      "threeDigitsTop": "277",
+      "twoDigitsTop": "77",
+      "twoDigitsBottom": "32"
+    },
+    {
+      "id": "stock_germany-2026-11-10",
+      "drawDate": "2026-11-10",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 10 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "634745",
+      "fourDigits": "4745",
+      "threeDigitsTop": "745",
+      "twoDigitsTop": "45",
+      "twoDigitsBottom": "26"
+    },
+    {
+      "id": "stock_germany-2026-11-09",
+      "drawDate": "2026-11-09",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 9 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "626719",
+      "fourDigits": "6719",
+      "threeDigitsTop": "719",
+      "twoDigitsTop": "19",
+      "twoDigitsBottom": "83"
+    },
+    {
+      "id": "stock_germany-2026-11-06",
+      "drawDate": "2026-11-06",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 6 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "582036",
+      "fourDigits": "2036",
+      "threeDigitsTop": "036",
+      "twoDigitsTop": "36",
+      "twoDigitsBottom": "65"
+    },
+    {
+      "id": "stock_germany-2026-11-05",
+      "drawDate": "2026-11-05",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 5 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "632501",
+      "fourDigits": "2501",
+      "threeDigitsTop": "501",
+      "twoDigitsTop": "01",
+      "twoDigitsBottom": "66"
+    },
+    {
+      "id": "stock_germany-2026-11-04",
+      "drawDate": "2026-11-04",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 4 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "643767",
+      "fourDigits": "3767",
+      "threeDigitsTop": "767",
+      "twoDigitsTop": "67",
+      "twoDigitsBottom": "05"
+    },
+    {
+      "id": "stock_germany-2026-11-03",
+      "drawDate": "2026-11-03",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 3 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "586462",
+      "fourDigits": "6462",
+      "threeDigitsTop": "462",
+      "twoDigitsTop": "62",
+      "twoDigitsBottom": "47"
+    },
+    {
+      "id": "stock_germany-2026-11-02",
+      "drawDate": "2026-11-02",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 2 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "598109",
+      "fourDigits": "8109",
+      "threeDigitsTop": "109",
+      "twoDigitsTop": "09",
+      "twoDigitsBottom": "88"
+    },
+    {
+      "id": "stock_germany-2026-10-30",
+      "drawDate": "2026-10-30",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 30 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "581821",
+      "fourDigits": "1821",
+      "threeDigitsTop": "821",
+      "twoDigitsTop": "21",
+      "twoDigitsBottom": "47"
+    },
+    {
+      "id": "stock_germany-2026-10-29",
+      "drawDate": "2026-10-29",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 29 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "603968",
+      "fourDigits": "3968",
+      "threeDigitsTop": "968",
+      "twoDigitsTop": "68",
+      "twoDigitsBottom": "66"
+    },
+    {
+      "id": "stock_germany-2026-10-28",
+      "drawDate": "2026-10-28",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 28 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "570402",
+      "fourDigits": "0402",
+      "threeDigitsTop": "402",
+      "twoDigitsTop": "02",
+      "twoDigitsBottom": "25"
+    },
+    {
+      "id": "stock_germany-2026-10-27",
+      "drawDate": "2026-10-27",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 27 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "559077",
+      "fourDigits": "9077",
+      "threeDigitsTop": "077",
+      "twoDigitsTop": "77",
+      "twoDigitsBottom": "93"
+    },
+    {
+      "id": "stock_germany-2026-10-26",
+      "drawDate": "2026-10-26",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 26 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "541084",
+      "fourDigits": "1084",
+      "threeDigitsTop": "084",
+      "twoDigitsTop": "84",
+      "twoDigitsBottom": "19"
+    },
+    {
+      "id": "stock_germany-2026-10-23",
+      "drawDate": "2026-10-23",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 23 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "518165",
+      "fourDigits": "8165",
+      "threeDigitsTop": "165",
+      "twoDigitsTop": "65",
+      "twoDigitsBottom": "10"
+    },
+    {
+      "id": "stock_germany-2026-10-22",
+      "drawDate": "2026-10-22",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 22 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "537175",
+      "fourDigits": "7175",
+      "threeDigitsTop": "175",
+      "twoDigitsTop": "75",
+      "twoDigitsBottom": "29"
+    },
+    {
+      "id": "stock_germany-2026-10-21",
+      "drawDate": "2026-10-21",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 21 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "564504",
+      "fourDigits": "4504",
+      "threeDigitsTop": "504",
+      "twoDigitsTop": "04",
+      "twoDigitsBottom": "62"
+    },
+    {
+      "id": "stock_germany-2026-10-20",
+      "drawDate": "2026-10-20",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 20 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "530442",
+      "fourDigits": "0442",
+      "threeDigitsTop": "442",
+      "twoDigitsTop": "42",
+      "twoDigitsBottom": "35"
+    },
+    {
+      "id": "stock_germany-2026-10-19",
+      "drawDate": "2026-10-19",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 19 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "531977",
+      "fourDigits": "1977",
+      "threeDigitsTop": "977",
+      "twoDigitsTop": "77",
+      "twoDigitsBottom": "84"
+    },
+    {
+      "id": "stock_germany-2026-10-16",
+      "drawDate": "2026-10-16",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 16 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "562261",
+      "fourDigits": "2261",
+      "threeDigitsTop": "261",
+      "twoDigitsTop": "61",
+      "twoDigitsBottom": "99"
+    },
+    {
+      "id": "stock_germany-2026-10-15",
+      "drawDate": "2026-10-15",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 15 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "538262",
+      "fourDigits": "8262",
+      "threeDigitsTop": "262",
+      "twoDigitsTop": "62",
+      "twoDigitsBottom": "01"
+    },
+    {
+      "id": "stock_germany-2026-10-14",
+      "drawDate": "2026-10-14",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 14 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "529861",
+      "fourDigits": "9861",
+      "threeDigitsTop": "861",
+      "twoDigitsTop": "61",
+      "twoDigitsBottom": "71"
+    },
+    {
+      "id": "stock_germany-2026-10-13",
+      "drawDate": "2026-10-13",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 13 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "525990",
+      "fourDigits": "5990",
+      "threeDigitsTop": "990",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "78"
+    },
+    {
+      "id": "stock_germany-2026-10-12",
+      "drawDate": "2026-10-12",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 12 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "527768",
+      "fourDigits": "7768",
+      "threeDigitsTop": "768",
+      "twoDigitsTop": "68",
+      "twoDigitsBottom": "41"
+    },
+    {
+      "id": "stock_germany-2026-10-09",
+      "drawDate": "2026-10-09",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 9 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "508727",
+      "fourDigits": "8727",
+      "threeDigitsTop": "727",
+      "twoDigitsTop": "27",
+      "twoDigitsBottom": "30"
+    },
+    {
+      "id": "stock_germany-2026-10-08",
+      "drawDate": "2026-10-08",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 8 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "480697",
+      "fourDigits": "0697",
+      "threeDigitsTop": "697",
+      "twoDigitsTop": "97",
+      "twoDigitsBottom": "39"
+    },
+    {
+      "id": "stock_germany-2026-10-07",
+      "drawDate": "2026-10-07",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 7 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "510436",
+      "fourDigits": "0436",
+      "threeDigitsTop": "436",
+      "twoDigitsTop": "36",
+      "twoDigitsBottom": "83"
+    },
+    {
+      "id": "stock_germany-2026-10-06",
+      "drawDate": "2026-10-06",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 6 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "544919",
+      "fourDigits": "4919",
+      "threeDigitsTop": "919",
+      "twoDigitsTop": "19",
+      "twoDigitsBottom": "98"
+    },
+    {
+      "id": "stock_germany-2026-10-05",
+      "drawDate": "2026-10-05",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 5 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "525421",
+      "fourDigits": "5421",
+      "threeDigitsTop": "421",
+      "twoDigitsTop": "21",
+      "twoDigitsBottom": "01"
+    },
+    {
+      "id": "stock_germany-2026-10-02",
+      "drawDate": "2026-10-02",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 2 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "523120",
+      "fourDigits": "3120",
+      "threeDigitsTop": "120",
+      "twoDigitsTop": "20",
+      "twoDigitsBottom": "85"
+    },
+    {
+      "id": "stock_germany-2026-10-01",
+      "drawDate": "2026-10-01",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 1 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "493935",
+      "fourDigits": "3935",
+      "threeDigitsTop": "935",
+      "twoDigitsTop": "35",
+      "twoDigitsBottom": "84"
+    }
+  ],
+  "stock_uk": [
+    {
+      "id": "stock_uk-2026-12-24",
+      "drawDate": "2026-12-24",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 24 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "093800",
+      "fourDigits": "3800",
+      "threeDigitsTop": "800",
+      "twoDigitsTop": "00",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_uk-2026-12-23",
+      "drawDate": "2026-12-23",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 23 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "090740",
+      "fourDigits": "0740",
+      "threeDigitsTop": "740",
+      "twoDigitsTop": "40",
+      "twoDigitsBottom": "10"
+    },
+    {
+      "id": "stock_uk-2026-12-22",
+      "drawDate": "2026-12-22",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 22 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "080230",
+      "fourDigits": "0230",
+      "threeDigitsTop": "230",
+      "twoDigitsTop": "30",
+      "twoDigitsBottom": "80"
+    },
+    {
+      "id": "stock_uk-2026-12-21",
+      "drawDate": "2026-12-21",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 21 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "075350",
+      "fourDigits": "5350",
+      "threeDigitsTop": "350",
+      "twoDigitsTop": "50",
+      "twoDigitsBottom": "70"
+    },
+    {
+      "id": "stock_uk-2026-12-18",
+      "drawDate": "2026-12-18",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 18 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "068480",
+      "fourDigits": "8480",
+      "threeDigitsTop": "480",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_uk-2026-12-17",
+      "drawDate": "2026-12-17",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 17 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "059630",
+      "fourDigits": "9630",
+      "threeDigitsTop": "630",
+      "twoDigitsTop": "30",
+      "twoDigitsBottom": "70"
+    },
+    {
+      "id": "stock_uk-2026-12-16",
+      "drawDate": "2026-12-16",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 16 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "049660",
+      "fourDigits": "9660",
+      "threeDigitsTop": "660",
+      "twoDigitsTop": "60",
+      "twoDigitsBottom": "30"
+    },
+    {
+      "id": "stock_uk-2026-12-15",
+      "drawDate": "2026-12-15",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 15 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "060490",
+      "fourDigits": "0490",
+      "threeDigitsTop": "490",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "80"
+    },
+    {
+      "id": "stock_uk-2026-12-14",
+      "drawDate": "2026-12-14",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 14 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "075770",
+      "fourDigits": "5770",
+      "threeDigitsTop": "770",
+      "twoDigitsTop": "70",
+      "twoDigitsBottom": "20"
+    },
+    {
+      "id": "stock_uk-2026-12-11",
+      "drawDate": "2026-12-11",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 11 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "079090",
+      "fourDigits": "9090",
+      "threeDigitsTop": "090",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "40"
+    },
+    {
+      "id": "stock_uk-2026-12-10",
+      "drawDate": "2026-12-10",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 10 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "087730",
+      "fourDigits": "7730",
+      "threeDigitsTop": "730",
+      "twoDigitsTop": "30",
+      "twoDigitsBottom": "90"
+    },
+    {
+      "id": "stock_uk-2026-12-09",
+      "drawDate": "2026-12-09",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 9 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "097820",
+      "fourDigits": "7820",
+      "threeDigitsTop": "820",
+      "twoDigitsTop": "20",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_uk-2026-12-08",
+      "drawDate": "2026-12-08",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 8 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "095170",
+      "fourDigits": "5170",
+      "threeDigitsTop": "170",
+      "twoDigitsTop": "70",
+      "twoDigitsBottom": "20"
+    },
+    {
+      "id": "stock_uk-2026-12-07",
+      "drawDate": "2026-12-07",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 7 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "097690",
+      "fourDigits": "7690",
+      "threeDigitsTop": "690",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_uk-2026-12-04",
+      "drawDate": "2026-12-04",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 4 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "097630",
+      "fourDigits": "7630",
+      "threeDigitsTop": "630",
+      "twoDigitsTop": "30",
+      "twoDigitsBottom": "80"
+    },
+    {
+      "id": "stock_uk-2026-12-03",
+      "drawDate": "2026-12-03",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 3 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "092650",
+      "fourDigits": "2650",
+      "threeDigitsTop": "650",
+      "twoDigitsTop": "50",
+      "twoDigitsBottom": "40"
+    },
+    {
+      "id": "stock_uk-2026-12-02",
+      "drawDate": "2026-12-02",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 2 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "092410",
+      "fourDigits": "2410",
+      "threeDigitsTop": "410",
+      "twoDigitsTop": "10",
+      "twoDigitsBottom": "70"
+    },
+    {
+      "id": "stock_uk-2026-12-01",
+      "drawDate": "2026-12-01",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "078540",
+      "fourDigits": "8540",
+      "threeDigitsTop": "540",
+      "twoDigitsTop": "40",
+      "twoDigitsBottom": "20"
+    },
+    {
+      "id": "stock_uk-2026-11-30",
+      "drawDate": "2026-11-30",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "069520",
+      "fourDigits": "9520",
+      "threeDigitsTop": "520",
+      "twoDigitsTop": "20",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_uk-2026-11-27",
+      "drawDate": "2026-11-27",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 27 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "069880",
+      "fourDigits": "9880",
+      "threeDigitsTop": "880",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_uk-2026-11-26",
+      "drawDate": "2026-11-26",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 26 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "060930",
+      "fourDigits": "0930",
+      "threeDigitsTop": "930",
+      "twoDigitsTop": "30",
+      "twoDigitsBottom": "40"
+    },
+    {
+      "id": "stock_uk-2026-11-25",
+      "drawDate": "2026-11-25",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 25 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "042690",
+      "fourDigits": "2690",
+      "threeDigitsTop": "690",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "20"
+    },
+    {
+      "id": "stock_uk-2026-11-24",
+      "drawDate": "2026-11-24",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 24 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "046710",
+      "fourDigits": "6710",
+      "threeDigitsTop": "710",
+      "twoDigitsTop": "10",
+      "twoDigitsBottom": "70"
+    },
+    {
+      "id": "stock_uk-2026-11-23",
+      "drawDate": "2026-11-23",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 23 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "048080",
+      "fourDigits": "8080",
+      "threeDigitsTop": "080",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_uk-2026-11-20",
+      "drawDate": "2026-11-20",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 20 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "034630",
+      "fourDigits": "4630",
+      "threeDigitsTop": "630",
+      "twoDigitsTop": "30",
+      "twoDigitsBottom": "40"
+    },
+    {
+      "id": "stock_uk-2026-11-19",
+      "drawDate": "2026-11-19",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 19 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "045270",
+      "fourDigits": "5270",
+      "threeDigitsTop": "270",
+      "twoDigitsTop": "70",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_uk-2026-11-18",
+      "drawDate": "2026-11-18",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 18 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "055120",
+      "fourDigits": "5120",
+      "threeDigitsTop": "120",
+      "twoDigitsTop": "20",
+      "twoDigitsBottom": "70"
+    },
+    {
+      "id": "stock_uk-2026-11-17",
+      "drawDate": "2026-11-17",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 17 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "068990",
+      "fourDigits": "8990",
+      "threeDigitsTop": "990",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "70"
+    },
+    {
+      "id": "stock_uk-2026-11-16",
+      "drawDate": "2026-11-16",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 16 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "088160",
+      "fourDigits": "8160",
+      "threeDigitsTop": "160",
+      "twoDigitsTop": "60",
+      "twoDigitsBottom": "00"
+    },
+    {
+      "id": "stock_uk-2026-11-13",
+      "drawDate": "2026-11-13",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 13 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "090260",
+      "fourDigits": "0260",
+      "threeDigitsTop": "260",
+      "twoDigitsTop": "60",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_uk-2026-11-12",
+      "drawDate": "2026-11-12",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 12 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "086310",
+      "fourDigits": "6310",
+      "threeDigitsTop": "310",
+      "twoDigitsTop": "10",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_uk-2026-11-11",
+      "drawDate": "2026-11-11",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 11 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "083550",
+      "fourDigits": "3550",
+      "threeDigitsTop": "550",
+      "twoDigitsTop": "50",
+      "twoDigitsBottom": "90"
+    },
+    {
+      "id": "stock_uk-2026-11-10",
+      "drawDate": "2026-11-10",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 10 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "075160",
+      "fourDigits": "5160",
+      "threeDigitsTop": "160",
+      "twoDigitsTop": "60",
+      "twoDigitsBottom": "30"
+    },
+    {
+      "id": "stock_uk-2026-11-09",
+      "drawDate": "2026-11-09",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 9 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "078290",
+      "fourDigits": "8290",
+      "threeDigitsTop": "290",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "00"
+    },
+    {
+      "id": "stock_uk-2026-11-06",
+      "drawDate": "2026-11-06",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 6 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "067390",
+      "fourDigits": "7390",
+      "threeDigitsTop": "390",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "80"
+    },
+    {
+      "id": "stock_uk-2026-11-05",
+      "drawDate": "2026-11-05",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 5 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "078270",
+      "fourDigits": "8270",
+      "threeDigitsTop": "270",
+      "twoDigitsTop": "70",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_uk-2026-11-04",
+      "drawDate": "2026-11-04",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 4 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "082920",
+      "fourDigits": "2920",
+      "threeDigitsTop": "920",
+      "twoDigitsTop": "20",
+      "twoDigitsBottom": "80"
+    },
+    {
+      "id": "stock_uk-2026-11-03",
+      "drawDate": "2026-11-03",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 3 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "063840",
+      "fourDigits": "3840",
+      "threeDigitsTop": "840",
+      "twoDigitsTop": "40",
+      "twoDigitsBottom": "90"
+    },
+    {
+      "id": "stock_uk-2026-11-02",
+      "drawDate": "2026-11-02",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 2 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "076130",
+      "fourDigits": "6130",
+      "threeDigitsTop": "130",
+      "twoDigitsTop": "30",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_uk-2026-10-30",
+      "drawDate": "2026-10-30",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 30 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "072980",
+      "fourDigits": "2980",
+      "threeDigitsTop": "980",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "70"
+    },
+    {
+      "id": "stock_uk-2026-10-29",
+      "drawDate": "2026-10-29",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 29 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "072210",
+      "fourDigits": "2210",
+      "threeDigitsTop": "210",
+      "twoDigitsTop": "10",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_uk-2026-10-28",
+      "drawDate": "2026-10-28",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 28 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "069450",
+      "fourDigits": "9450",
+      "threeDigitsTop": "450",
+      "twoDigitsTop": "50",
+      "twoDigitsBottom": "00"
+    },
+    {
+      "id": "stock_uk-2026-10-27",
+      "drawDate": "2026-10-27",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 27 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "068650",
+      "fourDigits": "8650",
+      "threeDigitsTop": "650",
+      "twoDigitsTop": "50",
+      "twoDigitsBottom": "80"
+    },
+    {
+      "id": "stock_uk-2026-10-26",
+      "drawDate": "2026-10-26",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 26 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "076730",
+      "fourDigits": "6730",
+      "threeDigitsTop": "730",
+      "twoDigitsTop": "30",
+      "twoDigitsBottom": "90"
+    },
+    {
+      "id": "stock_uk-2026-10-23",
+      "drawDate": "2026-10-23",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 23 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "069040",
+      "fourDigits": "9040",
+      "threeDigitsTop": "040",
+      "twoDigitsTop": "40",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_uk-2026-10-22",
+      "drawDate": "2026-10-22",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 22 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "072500",
+      "fourDigits": "2500",
+      "threeDigitsTop": "500",
+      "twoDigitsTop": "00",
+      "twoDigitsBottom": "90"
+    },
+    {
+      "id": "stock_uk-2026-10-21",
+      "drawDate": "2026-10-21",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 21 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "075290",
+      "fourDigits": "5290",
+      "threeDigitsTop": "290",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "90"
+    },
+    {
+      "id": "stock_uk-2026-10-20",
+      "drawDate": "2026-10-20",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 20 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "073300",
+      "fourDigits": "3300",
+      "threeDigitsTop": "300",
+      "twoDigitsTop": "00",
+      "twoDigitsBottom": "70"
+    },
+    {
+      "id": "stock_uk-2026-10-19",
+      "drawDate": "2026-10-19",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 19 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "076470",
+      "fourDigits": "6470",
+      "threeDigitsTop": "470",
+      "twoDigitsTop": "70",
+      "twoDigitsBottom": "20"
+    },
+    {
+      "id": "stock_uk-2026-10-16",
+      "drawDate": "2026-10-16",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 16 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "088190",
+      "fourDigits": "8190",
+      "threeDigitsTop": "190",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_uk-2026-10-15",
+      "drawDate": "2026-10-15",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 15 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "084040",
+      "fourDigits": "4040",
+      "threeDigitsTop": "040",
+      "twoDigitsTop": "40",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_uk-2026-10-14",
+      "drawDate": "2026-10-14",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 14 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "072490",
+      "fourDigits": "2490",
+      "threeDigitsTop": "490",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_uk-2026-10-13",
+      "drawDate": "2026-10-13",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 13 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "065030",
+      "fourDigits": "5030",
+      "threeDigitsTop": "030",
+      "twoDigitsTop": "30",
+      "twoDigitsBottom": "00"
+    },
+    {
+      "id": "stock_uk-2026-10-12",
+      "drawDate": "2026-10-12",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 12 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "065630",
+      "fourDigits": "5630",
+      "threeDigitsTop": "630",
+      "twoDigitsTop": "30",
+      "twoDigitsBottom": "20"
+    },
+    {
+      "id": "stock_uk-2026-10-09",
+      "drawDate": "2026-10-09",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 9 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "055210",
+      "fourDigits": "5210",
+      "threeDigitsTop": "210",
+      "twoDigitsTop": "10",
+      "twoDigitsBottom": "50"
+    },
+    {
+      "id": "stock_uk-2026-10-08",
+      "drawDate": "2026-10-08",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 8 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "044160",
+      "fourDigits": "4160",
+      "threeDigitsTop": "160",
+      "twoDigitsTop": "60",
+      "twoDigitsBottom": "90"
+    },
+    {
+      "id": "stock_uk-2026-10-07",
+      "drawDate": "2026-10-07",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 7 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "045850",
+      "fourDigits": "5850",
+      "threeDigitsTop": "850",
+      "twoDigitsTop": "50",
+      "twoDigitsBottom": "20"
+    },
+    {
+      "id": "stock_uk-2026-10-06",
+      "drawDate": "2026-10-06",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 6 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "054170",
+      "fourDigits": "4170",
+      "threeDigitsTop": "170",
+      "twoDigitsTop": "70",
+      "twoDigitsBottom": "80"
+    },
+    {
+      "id": "stock_uk-2026-10-05",
+      "drawDate": "2026-10-05",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 5 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "049790",
+      "fourDigits": "9790",
+      "threeDigitsTop": "790",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "90"
+    },
+    {
+      "id": "stock_uk-2026-10-02",
+      "drawDate": "2026-10-02",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 2 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "046200",
+      "fourDigits": "6200",
+      "threeDigitsTop": "200",
+      "twoDigitsTop": "00",
+      "twoDigitsBottom": "70"
+    }
+  ],
+  "stock_dowjones": [
+    {
+      "id": "stock_dowjones-2026-12-24",
+      "drawDate": "2026-12-24",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 24 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "053910",
+      "fourDigits": "3910",
+      "threeDigitsTop": "910",
+      "twoDigitsTop": "10",
+      "twoDigitsBottom": "64"
+    },
+    {
+      "id": "stock_dowjones-2026-12-23",
+      "drawDate": "2026-12-23",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 23 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "010646",
+      "fourDigits": "0646",
+      "threeDigitsTop": "646",
+      "twoDigitsTop": "46",
+      "twoDigitsBottom": "23"
+    },
+    {
+      "id": "stock_dowjones-2026-12-22",
+      "drawDate": "2026-12-22",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 22 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "978123",
+      "fourDigits": "8123",
+      "threeDigitsTop": "123",
+      "twoDigitsTop": "23",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_dowjones-2026-12-21",
+      "drawDate": "2026-12-21",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 21 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "979983",
+      "fourDigits": "9983",
+      "threeDigitsTop": "983",
+      "twoDigitsTop": "83",
+      "twoDigitsBottom": "20"
+    },
+    {
+      "id": "stock_dowjones-2026-12-18",
+      "drawDate": "2026-12-18",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 18 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "957463",
+      "fourDigits": "7463",
+      "threeDigitsTop": "463",
+      "twoDigitsTop": "63",
+      "twoDigitsBottom": "84"
+    },
+    {
+      "id": "stock_dowjones-2026-12-17",
+      "drawDate": "2026-12-17",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 17 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "897379",
+      "fourDigits": "7379",
+      "threeDigitsTop": "379",
+      "twoDigitsTop": "79",
+      "twoDigitsBottom": "37"
+    },
+    {
+      "id": "stock_dowjones-2026-12-16",
+      "drawDate": "2026-12-16",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 16 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "791642",
+      "fourDigits": "1642",
+      "threeDigitsTop": "642",
+      "twoDigitsTop": "42",
+      "twoDigitsBottom": "91"
+    },
+    {
+      "id": "stock_dowjones-2026-12-15",
+      "drawDate": "2026-12-15",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 15 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "771351",
+      "fourDigits": "1351",
+      "threeDigitsTop": "351",
+      "twoDigitsTop": "51",
+      "twoDigitsBottom": "04"
+    },
+    {
+      "id": "stock_dowjones-2026-12-14",
+      "drawDate": "2026-12-14",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 14 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "849955",
+      "fourDigits": "9955",
+      "threeDigitsTop": "955",
+      "twoDigitsTop": "55",
+      "twoDigitsBottom": "33"
+    },
+    {
+      "id": "stock_dowjones-2026-12-11",
+      "drawDate": "2026-12-11",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 11 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "899388",
+      "fourDigits": "9388",
+      "threeDigitsTop": "388",
+      "twoDigitsTop": "88",
+      "twoDigitsBottom": "71"
+    },
+    {
+      "id": "stock_dowjones-2026-12-10",
+      "drawDate": "2026-12-10",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 10 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "914859",
+      "fourDigits": "4859",
+      "threeDigitsTop": "859",
+      "twoDigitsTop": "59",
+      "twoDigitsBottom": "58"
+    },
+    {
+      "id": "stock_dowjones-2026-12-09",
+      "drawDate": "2026-12-09",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 9 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "073517",
+      "fourDigits": "3517",
+      "threeDigitsTop": "517",
+      "twoDigitsTop": "17",
+      "twoDigitsBottom": "63"
+    },
+    {
+      "id": "stock_dowjones-2026-12-08",
+      "drawDate": "2026-12-08",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 8 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "073880",
+      "fourDigits": "3880",
+      "threeDigitsTop": "880",
+      "twoDigitsTop": "80",
+      "twoDigitsBottom": "19"
+    },
+    {
+      "id": "stock_dowjones-2026-12-07",
+      "drawDate": "2026-12-07",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 7 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "042061",
+      "fourDigits": "2061",
+      "threeDigitsTop": "061",
+      "twoDigitsTop": "61",
+      "twoDigitsBottom": "18"
+    },
+    {
+      "id": "stock_dowjones-2026-12-04",
+      "drawDate": "2026-12-04",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 4 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "076079",
+      "fourDigits": "6079",
+      "threeDigitsTop": "079",
+      "twoDigitsTop": "79",
+      "twoDigitsBottom": "08"
+    },
+    {
+      "id": "stock_dowjones-2026-12-03",
+      "drawDate": "2026-12-03",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 3 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "115687",
+      "fourDigits": "5687",
+      "threeDigitsTop": "687",
+      "twoDigitsTop": "87",
+      "twoDigitsBottom": "45"
+    },
+    {
+      "id": "stock_dowjones-2026-12-02",
+      "drawDate": "2026-12-02",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 2 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "125732",
+      "fourDigits": "5732",
+      "threeDigitsTop": "732",
+      "twoDigitsTop": "32",
+      "twoDigitsBottom": "99"
+    },
+    {
+      "id": "stock_dowjones-2026-12-01",
+      "drawDate": "2026-12-01",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 1 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "093533",
+      "fourDigits": "3533",
+      "threeDigitsTop": "533",
+      "twoDigitsTop": "33",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_dowjones-2026-11-30",
+      "drawDate": "2026-11-30",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 30 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "082373",
+      "fourDigits": "2373",
+      "threeDigitsTop": "373",
+      "twoDigitsTop": "73",
+      "twoDigitsBottom": "79"
+    },
+    {
+      "id": "stock_dowjones-2026-11-27",
+      "drawDate": "2026-11-27",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 27 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "077494",
+      "fourDigits": "7494",
+      "threeDigitsTop": "494",
+      "twoDigitsTop": "94",
+      "twoDigitsBottom": "99"
+    },
+    {
+      "id": "stock_dowjones-2026-11-25",
+      "drawDate": "2026-11-25",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 25 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "018295",
+      "fourDigits": "8295",
+      "threeDigitsTop": "295",
+      "twoDigitsTop": "95",
+      "twoDigitsBottom": "25"
+    },
+    {
+      "id": "stock_dowjones-2026-11-24",
+      "drawDate": "2026-11-24",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 24 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "001870",
+      "fourDigits": "1870",
+      "threeDigitsTop": "870",
+      "twoDigitsTop": "70",
+      "twoDigitsBottom": "39"
+    },
+    {
+      "id": "stock_dowjones-2026-11-23",
+      "drawDate": "2026-11-23",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 23 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "959531",
+      "fourDigits": "9531",
+      "threeDigitsTop": "531",
+      "twoDigitsTop": "31",
+      "twoDigitsBottom": "98"
+    },
+    {
+      "id": "stock_dowjones-2026-11-20",
+      "drawDate": "2026-11-20",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 20 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "814733",
+      "fourDigits": "4733",
+      "threeDigitsTop": "733",
+      "twoDigitsTop": "33",
+      "twoDigitsBottom": "73"
+    },
+    {
+      "id": "stock_dowjones-2026-11-19",
+      "drawDate": "2026-11-19",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 19 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "909706",
+      "fourDigits": "9706",
+      "threeDigitsTop": "706",
+      "twoDigitsTop": "06",
+      "twoDigitsBottom": "11"
+    },
+    {
+      "id": "stock_dowjones-2026-11-18",
+      "drawDate": "2026-11-18",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 18 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "019817",
+      "fourDigits": "9817",
+      "threeDigitsTop": "817",
+      "twoDigitsTop": "17",
+      "twoDigitsBottom": "25"
+    },
+    {
+      "id": "stock_dowjones-2026-11-17",
+      "drawDate": "2026-11-17",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 17 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "075942",
+      "fourDigits": "5942",
+      "threeDigitsTop": "942",
+      "twoDigitsTop": "42",
+      "twoDigitsBottom": "75"
+    },
+    {
+      "id": "stock_dowjones-2026-11-16",
+      "drawDate": "2026-11-16",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 16 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "160817",
+      "fourDigits": "0817",
+      "threeDigitsTop": "817",
+      "twoDigitsTop": "17",
+      "twoDigitsBottom": "38"
+    },
+    {
+      "id": "stock_dowjones-2026-11-13",
+      "drawDate": "2026-11-13",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 13 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "234755",
+      "fourDigits": "4755",
+      "threeDigitsTop": "755",
+      "twoDigitsTop": "55",
+      "twoDigitsBottom": "46"
+    },
+    {
+      "id": "stock_dowjones-2026-11-12",
+      "drawDate": "2026-11-12",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 12 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "229709",
+      "fourDigits": "9709",
+      "threeDigitsTop": "709",
+      "twoDigitsTop": "09",
+      "twoDigitsBottom": "40"
+    },
+    {
+      "id": "stock_dowjones-2026-11-11",
+      "drawDate": "2026-11-11",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 11 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "248649",
+      "fourDigits": "8649",
+      "threeDigitsTop": "649",
+      "twoDigitsTop": "49",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_dowjones-2026-11-10",
+      "drawDate": "2026-11-10",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 10 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "223189",
+      "fourDigits": "3189",
+      "threeDigitsTop": "189",
+      "twoDigitsTop": "89",
+      "twoDigitsBottom": "86"
+    },
+    {
+      "id": "stock_dowjones-2026-11-09",
+      "drawDate": "2026-11-09",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 9 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "238975",
+      "fourDigits": "8975",
+      "threeDigitsTop": "975",
+      "twoDigitsTop": "75",
+      "twoDigitsBottom": "02"
+    },
+    {
+      "id": "stock_dowjones-2026-11-06",
+      "drawDate": "2026-11-06",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 6 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "128573",
+      "fourDigits": "8573",
+      "threeDigitsTop": "573",
+      "twoDigitsTop": "73",
+      "twoDigitsBottom": "33"
+    },
+    {
+      "id": "stock_dowjones-2026-11-05",
+      "drawDate": "2026-11-05",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 5 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "152306",
+      "fourDigits": "2306",
+      "threeDigitsTop": "306",
+      "twoDigitsTop": "06",
+      "twoDigitsBottom": "06"
+    },
+    {
+      "id": "stock_dowjones-2026-11-04",
+      "drawDate": "2026-11-04",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 4 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "335612",
+      "fourDigits": "5612",
+      "threeDigitsTop": "612",
+      "twoDigitsTop": "12",
+      "twoDigitsBottom": "40"
+    },
+    {
+      "id": "stock_dowjones-2026-11-03",
+      "drawDate": "2026-11-03",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 3 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "178672",
+      "fourDigits": "8672",
+      "threeDigitsTop": "672",
+      "twoDigitsTop": "72",
+      "twoDigitsBottom": "26"
+    },
+    {
+      "id": "stock_dowjones-2026-11-02",
+      "drawDate": "2026-11-02",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 2 \u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "198398",
+      "fourDigits": "8398",
+      "threeDigitsTop": "398",
+      "twoDigitsTop": "98",
+      "twoDigitsBottom": "67"
+    },
+    {
+      "id": "stock_dowjones-2026-10-30",
+      "drawDate": "2026-10-30",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 30 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "177031",
+      "fourDigits": "7031",
+      "threeDigitsTop": "031",
+      "twoDigitsTop": "31",
+      "twoDigitsBottom": "25"
+    },
+    {
+      "id": "stock_dowjones-2026-10-29",
+      "drawDate": "2026-10-29",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 29 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "234256",
+      "fourDigits": "4256",
+      "threeDigitsTop": "256",
+      "twoDigitsTop": "56",
+      "twoDigitsBottom": "54"
+    },
+    {
+      "id": "stock_dowjones-2026-10-28",
+      "drawDate": "2026-10-28",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 28 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "247510",
+      "fourDigits": "7510",
+      "threeDigitsTop": "510",
+      "twoDigitsTop": "10",
+      "twoDigitsBottom": "53"
+    },
+    {
+      "id": "stock_dowjones-2026-10-27",
+      "drawDate": "2026-10-27",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 27 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "237757",
+      "fourDigits": "7757",
+      "threeDigitsTop": "757",
+      "twoDigitsTop": "57",
+      "twoDigitsBottom": "99"
+    },
+    {
+      "id": "stock_dowjones-2026-10-26",
+      "drawDate": "2026-10-26",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 26 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "236158",
+      "fourDigits": "6158",
+      "threeDigitsTop": "158",
+      "twoDigitsTop": "58",
+      "twoDigitsBottom": "42"
+    },
+    {
+      "id": "stock_dowjones-2026-10-23",
+      "drawDate": "2026-10-23",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 23 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "221516",
+      "fourDigits": "1516",
+      "threeDigitsTop": "516",
+      "twoDigitsTop": "16",
+      "twoDigitsBottom": "82"
+    },
+    {
+      "id": "stock_dowjones-2026-10-22",
+      "drawDate": "2026-10-22",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 22 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "286798",
+      "fourDigits": "6798",
+      "threeDigitsTop": "798",
+      "twoDigitsTop": "98",
+      "twoDigitsBottom": "89"
+    },
+    {
+      "id": "stock_dowjones-2026-10-21",
+      "drawDate": "2026-10-21",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 21 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "285609",
+      "fourDigits": "5609",
+      "threeDigitsTop": "609",
+      "twoDigitsTop": "09",
+      "twoDigitsBottom": "21"
+    },
+    {
+      "id": "stock_dowjones-2026-10-20",
+      "drawDate": "2026-10-20",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 20 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "249588",
+      "fourDigits": "9588",
+      "threeDigitsTop": "588",
+      "twoDigitsTop": "88",
+      "twoDigitsBottom": "85"
+    },
+    {
+      "id": "stock_dowjones-2026-10-19",
+      "drawDate": "2026-10-19",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 19 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "196603",
+      "fourDigits": "6603",
+      "threeDigitsTop": "603",
+      "twoDigitsTop": "03",
+      "twoDigitsBottom": "38"
+    },
+    {
+      "id": "stock_dowjones-2026-10-16",
+      "drawDate": "2026-10-16",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 16 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "200241",
+      "fourDigits": "0241",
+      "threeDigitsTop": "241",
+      "twoDigitsTop": "41",
+      "twoDigitsBottom": "28"
+    },
+    {
+      "id": "stock_dowjones-2026-10-15",
+      "drawDate": "2026-10-15",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 15 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "217769",
+      "fourDigits": "7769",
+      "threeDigitsTop": "769",
+      "twoDigitsTop": "69",
+      "twoDigitsBottom": "21"
+    },
+    {
+      "id": "stock_dowjones-2026-10-14",
+      "drawDate": "2026-10-14",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 14 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "162148",
+      "fourDigits": "2148",
+      "threeDigitsTop": "148",
+      "twoDigitsTop": "48",
+      "twoDigitsBottom": "62"
+    },
+    {
+      "id": "stock_dowjones-2026-10-13",
+      "drawDate": "2026-10-13",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 13 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "167010",
+      "fourDigits": "7010",
+      "threeDigitsTop": "010",
+      "twoDigitsTop": "10",
+      "twoDigitsBottom": "45"
+    },
+    {
+      "id": "stock_dowjones-2026-10-12",
+      "drawDate": "2026-10-12",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 12 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "185055",
+      "fourDigits": "5055",
+      "threeDigitsTop": "055",
+      "twoDigitsTop": "55",
+      "twoDigitsBottom": "60"
+    },
+    {
+      "id": "stock_dowjones-2026-10-09",
+      "drawDate": "2026-10-09",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 9 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "165495",
+      "fourDigits": "5495",
+      "threeDigitsTop": "495",
+      "twoDigitsTop": "95",
+      "twoDigitsBottom": "31"
+    },
+    {
+      "id": "stock_dowjones-2026-10-08",
+      "drawDate": "2026-10-08",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 8 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "123164",
+      "fourDigits": "3164",
+      "threeDigitsTop": "164",
+      "twoDigitsTop": "64",
+      "twoDigitsBottom": "77"
+    },
+    {
+      "id": "stock_dowjones-2026-10-07",
+      "drawDate": "2026-10-07",
+      "drawDateThai": "\u0E1E\u0E38\u0E18 7 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Wednesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18",
+      "sixDigits": "117987",
+      "fourDigits": "7987",
+      "threeDigitsTop": "987",
+      "twoDigitsTop": "87",
+      "twoDigitsBottom": "41"
+    },
+    {
+      "id": "stock_dowjones-2026-10-06",
+      "drawDate": "2026-10-06",
+      "drawDateThai": "\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23 6 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Tuesday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",
+      "sixDigits": "152128",
+      "fourDigits": "2128",
+      "threeDigitsTop": "128",
+      "twoDigitsTop": "28",
+      "twoDigitsBottom": "38"
+    },
+    {
+      "id": "stock_dowjones-2026-10-05",
+      "drawDate": "2026-10-05",
+      "drawDateThai": "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 5 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Monday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",
+      "sixDigits": "126790",
+      "fourDigits": "6790",
+      "threeDigitsTop": "790",
+      "twoDigitsTop": "90",
+      "twoDigitsBottom": "94"
+    },
+    {
+      "id": "stock_dowjones-2026-10-02",
+      "drawDate": "2026-10-02",
+      "drawDateThai": "\u0E28\u0E38\u0E01\u0E23\u0E4C 2 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Friday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C",
+      "sixDigits": "117696",
+      "fourDigits": "7696",
+      "threeDigitsTop": "696",
+      "twoDigitsTop": "96",
+      "twoDigitsBottom": "40"
+    },
+    {
+      "id": "stock_dowjones-2026-10-01",
+      "drawDate": "2026-10-01",
+      "drawDateThai": "\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 1 \u0E15\u0E38\u0E25\u0E32\u0E04\u0E21 2569",
+      "dayOfWeek": "Thursday",
+      "dayOfWeekThai": "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",
+      "sixDigits": "092656",
+      "fourDigits": "2656",
+      "threeDigitsTop": "656",
+      "twoDigitsTop": "56",
+      "twoDigitsBottom": "51"
+    }
+  ]
+};
+
 // src/utils/lotteryTypes.ts
 var LOTTERY_CONFIGS = {
   lao: {
     id: "lao",
+    category: "main",
     name: "\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27\u0E1E\u0E31\u0E12\u0E19\u0E32",
     shortName: "\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27",
     flag: "\u{1F1F1}\u{1F1E6}",
@@ -1648,10 +12811,11 @@ var LOTTERY_CONFIGS = {
     hasAnimals: true,
     accentColor: "amber",
     pageDefaultName: "\u0E40\u0E1E\u0E08\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27 AI \u0E21\u0E2B\u0E32\u0E40\u0E2E\u0E07",
-    hashtags: "#\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27 #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27 #\u0E27\u0E34\u0E48\u0E07\u0E23\u0E39\u0E14\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27 #2\u0E15\u0E31\u0E27\u0E1A\u0E19 #15\u0E0A\u0E38\u0E14\u0E01\u0E31\u0E19\u0E2B\u0E25\u0E38\u0E14 #\u0E2B\u0E27\u0E22\u0E1E\u0E31\u0E12\u0E19\u0E32 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27"
+    hashtags: "#\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27 #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27 #\u0E27\u0E34\u0E48\u0E07\u0E23\u0E39\u0E14\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27 #2\u0E15\u0E31\u0E27\u0E1A\u0E19 #\u0E2B\u0E27\u0E22\u0E1E\u0E31\u0E12\u0E19\u0E32 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27"
   },
   hanoi: {
     id: "hanoi",
+    category: "main",
     name: "\u0E2B\u0E27\u0E22\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21\u0E1B\u0E01\u0E15\u0E34 (\u0E2E\u0E32\u0E19\u0E2D\u0E22\u0E1B\u0E01\u0E15\u0E34)",
     shortName: "\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21/\u0E2E\u0E32\u0E19\u0E2D\u0E22",
     flag: "\u{1F1FB}\u{1F1F3}",
@@ -1669,10 +12833,11 @@ var LOTTERY_CONFIGS = {
     hasAnimals: false,
     accentColor: "rose",
     pageDefaultName: "\u0E40\u0E1E\u0E08\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21-\u0E2E\u0E32\u0E19\u0E2D\u0E22 AI \u0E21\u0E2B\u0E32\u0E40\u0E2E\u0E07",
-    hashtags: "#\u0E2B\u0E27\u0E22\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21\u0E1B\u0E01\u0E15\u0E34 #\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21\u0E1B\u0E01\u0E15\u0E34 #\u0E2B\u0E27\u0E22\u0E2E\u0E32\u0E19\u0E2D\u0E22 #\u0E2E\u0E32\u0E19\u0E2D\u0E22\u0E1B\u0E01\u0E15\u0E34 #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21 #\u0E27\u0E34\u0E48\u0E07\u0E23\u0E39\u0E14\u0E2E\u0E32\u0E19\u0E2D\u0E22 #15\u0E0A\u0E38\u0E14\u0E01\u0E31\u0E19\u0E2B\u0E25\u0E38\u0E14 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2E\u0E32\u0E19\u0E2D\u0E22"
+    hashtags: "#\u0E2B\u0E27\u0E22\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21\u0E1B\u0E01\u0E15\u0E34 #\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21\u0E1B\u0E01\u0E15\u0E34 #\u0E2B\u0E27\u0E22\u0E2E\u0E32\u0E19\u0E2D\u0E22 #\u0E2E\u0E32\u0E19\u0E2D\u0E22\u0E1B\u0E01\u0E15\u0E34 #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E40\u0E27\u0E35\u0E22\u0E14\u0E19\u0E32\u0E21 #\u0E27\u0E34\u0E48\u0E07\u0E23\u0E39\u0E14\u0E2E\u0E32\u0E19\u0E2D\u0E22 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2E\u0E32\u0E19\u0E2D\u0E22"
   },
   malay: {
     id: "malay",
+    category: "main",
     name: "\u0E2B\u0E27\u0E22\u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C (Magnum 4D)",
     shortName: "\u0E2B\u0E27\u0E22\u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C",
     flag: "\u{1F1F2}\u{1F1FE}",
@@ -1690,10 +12855,11 @@ var LOTTERY_CONFIGS = {
     hasAnimals: false,
     accentColor: "cyan",
     pageDefaultName: "\u0E40\u0E1E\u0E08\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C AI \u0E21\u0E2B\u0E32\u0E40\u0E2E\u0E07",
-    hashtags: "#\u0E2B\u0E27\u0E22\u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C #Magnum4D #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C #\u0E27\u0E34\u0E48\u0E07\u0E23\u0E39\u0E14\u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C #2\u0E15\u0E31\u0E27\u0E1A\u0E19 #15\u0E0A\u0E38\u0E14\u0E01\u0E31\u0E19\u0E2B\u0E25\u0E38\u0E14 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C"
+    hashtags: "#\u0E2B\u0E27\u0E22\u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C #Magnum4D #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C #\u0E27\u0E34\u0E48\u0E07\u0E23\u0E39\u0E14\u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C #2\u0E15\u0E31\u0E27\u0E1A\u0E19 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E21\u0E32\u0E40\u0E25\u0E22\u0E4C"
   },
   thai: {
     id: "thai",
+    category: "main",
     name: "\u0E2B\u0E27\u0E22\u0E23\u0E31\u0E10\u0E1A\u0E32\u0E25\u0E44\u0E17\u0E22 (\u0E2A\u0E25\u0E32\u0E01\u0E01\u0E34\u0E19\u0E41\u0E1A\u0E48\u0E07\u0E2F)",
     shortName: "\u0E2B\u0E27\u0E22\u0E44\u0E17\u0E22",
     flag: "\u{1F1F9}\u{1F1ED}",
@@ -1717,6 +12883,7 @@ var LOTTERY_CONFIGS = {
   },
   baac: {
     id: "baac",
+    category: "main",
     name: "\u0E2B\u0E27\u0E22 \u0E18.\u0E01.\u0E2A. (\u0E2A\u0E25\u0E32\u0E01\u0E2D\u0E2D\u0E21\u0E17\u0E23\u0E31\u0E1E\u0E22\u0E4C)",
     shortName: "\u0E2B\u0E27\u0E22 \u0E18.\u0E01.\u0E2A.",
     flag: "\u{1F33E}",
@@ -1740,6 +12907,7 @@ var LOTTERY_CONFIGS = {
   },
   gsb: {
     id: "gsb",
+    category: "main",
     name: "\u0E2A\u0E25\u0E32\u0E01\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19\u0E1E\u0E34\u0E40\u0E28\u0E29 (\u0E2B\u0E27\u0E22\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19)",
     shortName: "\u0E2B\u0E27\u0E22\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19",
     flag: "\u{1F3E6}",
@@ -1760,9 +12928,419 @@ var LOTTERY_CONFIGS = {
     accentColor: "pink",
     pageDefaultName: "\u0E40\u0E1E\u0E08\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19 AI \u0E21\u0E2B\u0E32\u0E40\u0E2E\u0E07",
     hashtags: "#\u0E2B\u0E27\u0E22\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19 #\u0E2A\u0E25\u0E32\u0E01\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19\u0E1E\u0E34\u0E40\u0E28\u0E29 #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19 #\u0E23\u0E39\u0E1419\u0E1B\u0E23\u0E30\u0E15\u0E39 #2\u0E15\u0E31\u0E27\u0E1A\u0E19 #2\u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19"
+  },
+  // === หวยหุ้น 16 ประเภท (ดัชนีตลาดหลักทรัพย์จริง) ===
+  stock_nikkei_m: {
+    id: "stock_nikkei_m",
+    category: "stock",
+    stockSymbol: "^N225",
+    stockSession: "morning",
+    stockCutoffHm: "11:30",
+    name: "\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E19\u0E34\u0E40\u0E04\u0E2D\u0E34\u0E40\u0E0A\u0E49\u0E32 (Nikkei 225)",
+    shortName: "\u0E19\u0E34\u0E40\u0E04\u0E2D\u0E34\u0E40\u0E0A\u0E49\u0E32",
+    flag: "\u{1F1EF}\u{1F1F5}",
+    drawDays: [1, 2, 3, 4, 5],
+    drawScheduleLabel: "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C\u2013\u0E28\u0E38\u0E01\u0E23\u0E4C (\u0E1B\u0E34\u0E14\u0E23\u0E2D\u0E1A\u0E40\u0E0A\u0E49\u0E32\u0E0D\u0E35\u0E48\u0E1B\u0E38\u0E48\u0E19 11:30 JST)",
+    drawHour: 9,
+    drawMinute: 30,
+    drawTimeLabel: "09:30 \u0E19.",
+    cutoffTotalMin: 9 * 60 + 35,
+    defaultAlertTime: "08:30",
+    defaultDaysAheadPost: 1,
+    fullDigitsLabel: "\u0E14\u0E31\u0E0A\u0E19\u0E35\u0E1B\u0E34\u0E14 (\u0E17\u0E49\u0E32\u0E22 6 \u0E2B\u0E25\u0E31\u0E01)",
+    fullDigitsLength: 6,
+    fourDigitsLabel: "4 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E14\u0E31\u0E0A\u0E19\u0E35",
+    hasAnimals: false,
+    accentColor: "red",
+    pageDefaultName: "\u0E40\u0E1E\u0E08\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E19\u0E34\u0E40\u0E04\u0E2D\u0E34 AI \u0E21\u0E2B\u0E32\u0E40\u0E2E\u0E07",
+    hashtags: "#\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E19\u0E34\u0E40\u0E04\u0E2D\u0E34 #\u0E19\u0E34\u0E40\u0E04\u0E2D\u0E34\u0E40\u0E0A\u0E49\u0E32 #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E19\u0E34\u0E40\u0E04\u0E2D\u0E34 #\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19"
+  },
+  stock_china_m: {
+    id: "stock_china_m",
+    category: "stock",
+    stockSymbol: "399001.SZ",
+    stockSession: "morning",
+    stockCutoffHm: "11:30",
+    name: "\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E08\u0E35\u0E19\u0E40\u0E0A\u0E49\u0E32 (Shenzhen SZSE)",
+    shortName: "\u0E08\u0E35\u0E19\u0E40\u0E0A\u0E49\u0E32",
+    flag: "\u{1F1E8}\u{1F1F3}",
+    drawDays: [1, 2, 3, 4, 5],
+    drawScheduleLabel: "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C\u2013\u0E28\u0E38\u0E01\u0E23\u0E4C (\u0E1B\u0E34\u0E14\u0E23\u0E2D\u0E1A\u0E40\u0E0A\u0E49\u0E32\u0E08\u0E35\u0E19 11:30 CST)",
+    drawHour: 10,
+    drawMinute: 30,
+    drawTimeLabel: "10:30 \u0E19.",
+    cutoffTotalMin: 10 * 60 + 35,
+    defaultAlertTime: "09:30",
+    defaultDaysAheadPost: 1,
+    fullDigitsLabel: "\u0E14\u0E31\u0E0A\u0E19\u0E35\u0E1B\u0E34\u0E14 (\u0E17\u0E49\u0E32\u0E22 6 \u0E2B\u0E25\u0E31\u0E01)",
+    fullDigitsLength: 6,
+    fourDigitsLabel: "4 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E14\u0E31\u0E0A\u0E19\u0E35",
+    hasAnimals: false,
+    accentColor: "orange",
+    pageDefaultName: "\u0E40\u0E1E\u0E08\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E08\u0E35\u0E19 AI \u0E21\u0E2B\u0E32\u0E40\u0E2E\u0E07",
+    hashtags: "#\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E08\u0E35\u0E19 #\u0E08\u0E35\u0E19\u0E40\u0E0A\u0E49\u0E32 #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E38\u0E49\u0E19\u0E08\u0E35\u0E19 #\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19"
+  },
+  stock_hangseng_m: {
+    id: "stock_hangseng_m",
+    category: "stock",
+    stockSymbol: "^HSI",
+    stockSession: "morning",
+    stockCutoffHm: "12:00",
+    name: "\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E2E\u0E31\u0E48\u0E07\u0E40\u0E2A\u0E47\u0E07\u0E40\u0E0A\u0E49\u0E32 (Hang Seng)",
+    shortName: "\u0E2E\u0E31\u0E48\u0E07\u0E40\u0E2A\u0E47\u0E07\u0E40\u0E0A\u0E49\u0E32",
+    flag: "\u{1F1ED}\u{1F1F0}",
+    drawDays: [1, 2, 3, 4, 5],
+    drawScheduleLabel: "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C\u2013\u0E28\u0E38\u0E01\u0E23\u0E4C (\u0E1B\u0E34\u0E14\u0E23\u0E2D\u0E1A\u0E40\u0E0A\u0E49\u0E32\u0E2E\u0E48\u0E2D\u0E07\u0E01\u0E07 12:00 HKT)",
+    drawHour: 11,
+    drawMinute: 0,
+    drawTimeLabel: "11:00 \u0E19.",
+    cutoffTotalMin: 11 * 60 + 5,
+    defaultAlertTime: "10:00",
+    defaultDaysAheadPost: 1,
+    fullDigitsLabel: "\u0E14\u0E31\u0E0A\u0E19\u0E35\u0E1B\u0E34\u0E14 (\u0E17\u0E49\u0E32\u0E22 6 \u0E2B\u0E25\u0E31\u0E01)",
+    fullDigitsLength: 6,
+    fourDigitsLabel: "4 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E14\u0E31\u0E0A\u0E19\u0E35",
+    hasAnimals: false,
+    accentColor: "fuchsia",
+    pageDefaultName: "\u0E40\u0E1E\u0E08\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E2E\u0E31\u0E48\u0E07\u0E40\u0E2A\u0E47\u0E07 AI \u0E21\u0E2B\u0E32\u0E40\u0E2E\u0E07",
+    hashtags: "#\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E2E\u0E31\u0E48\u0E07\u0E40\u0E2A\u0E47\u0E07 #\u0E2E\u0E31\u0E48\u0E07\u0E40\u0E2A\u0E47\u0E07\u0E40\u0E0A\u0E49\u0E32 #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2E\u0E31\u0E48\u0E07\u0E40\u0E2A\u0E47\u0E07 #\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19"
+  },
+  stock_taiwan: {
+    id: "stock_taiwan",
+    category: "stock",
+    stockSymbol: "^TWII",
+    stockSession: "daily",
+    name: "\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E44\u0E15\u0E49\u0E2B\u0E27\u0E31\u0E19 (TAIEX)",
+    shortName: "\u0E44\u0E15\u0E49\u0E2B\u0E27\u0E31\u0E19",
+    flag: "\u{1F1F9}\u{1F1FC}",
+    drawDays: [1, 2, 3, 4, 5],
+    drawScheduleLabel: "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C\u2013\u0E28\u0E38\u0E01\u0E23\u0E4C (\u0E1B\u0E34\u0E14\u0E15\u0E25\u0E32\u0E14\u0E44\u0E15\u0E49\u0E2B\u0E27\u0E31\u0E19 13:30 TST)",
+    drawHour: 12,
+    drawMinute: 30,
+    drawTimeLabel: "12:30 \u0E19.",
+    cutoffTotalMin: 12 * 60 + 35,
+    defaultAlertTime: "11:30",
+    defaultDaysAheadPost: 1,
+    fullDigitsLabel: "\u0E14\u0E31\u0E0A\u0E19\u0E35\u0E1B\u0E34\u0E14 (\u0E17\u0E49\u0E32\u0E22 6 \u0E2B\u0E25\u0E31\u0E01)",
+    fullDigitsLength: 6,
+    fourDigitsLabel: "4 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E14\u0E31\u0E0A\u0E19\u0E35",
+    hasAnimals: false,
+    accentColor: "sky",
+    pageDefaultName: "\u0E40\u0E1E\u0E08\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E44\u0E15\u0E49\u0E2B\u0E27\u0E31\u0E19 AI \u0E21\u0E2B\u0E32\u0E40\u0E2E\u0E07",
+    hashtags: "#\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E44\u0E15\u0E49\u0E2B\u0E27\u0E31\u0E19 #\u0E2B\u0E38\u0E49\u0E19\u0E44\u0E15\u0E49\u0E2B\u0E27\u0E31\u0E19 #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E44\u0E15\u0E49\u0E2B\u0E27\u0E31\u0E19 #\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19"
+  },
+  stock_nikkei_a: {
+    id: "stock_nikkei_a",
+    category: "stock",
+    stockSymbol: "^N225",
+    stockSession: "afternoon",
+    name: "\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E19\u0E34\u0E40\u0E04\u0E2D\u0E34\u0E1A\u0E48\u0E32\u0E22 (Nikkei 225)",
+    shortName: "\u0E19\u0E34\u0E40\u0E04\u0E2D\u0E34\u0E1A\u0E48\u0E32\u0E22",
+    flag: "\u{1F1EF}\u{1F1F5}",
+    drawDays: [1, 2, 3, 4, 5],
+    drawScheduleLabel: "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C\u2013\u0E28\u0E38\u0E01\u0E23\u0E4C (\u0E1B\u0E34\u0E14\u0E15\u0E25\u0E32\u0E14\u0E0D\u0E35\u0E48\u0E1B\u0E38\u0E48\u0E19 15:00/15:30 JST)",
+    drawHour: 13,
+    drawMinute: 0,
+    drawTimeLabel: "13:00 \u0E19.",
+    cutoffTotalMin: 13 * 60 + 5,
+    defaultAlertTime: "12:00",
+    defaultDaysAheadPost: 1,
+    fullDigitsLabel: "\u0E14\u0E31\u0E0A\u0E19\u0E35\u0E1B\u0E34\u0E14 (\u0E17\u0E49\u0E32\u0E22 6 \u0E2B\u0E25\u0E31\u0E01)",
+    fullDigitsLength: 6,
+    fourDigitsLabel: "4 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E14\u0E31\u0E0A\u0E19\u0E35",
+    hasAnimals: false,
+    accentColor: "red",
+    pageDefaultName: "\u0E40\u0E1E\u0E08\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E19\u0E34\u0E40\u0E04\u0E2D\u0E34 AI \u0E21\u0E2B\u0E32\u0E40\u0E2E\u0E07",
+    hashtags: "#\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E19\u0E34\u0E40\u0E04\u0E2D\u0E34 #\u0E19\u0E34\u0E40\u0E04\u0E2D\u0E34\u0E1A\u0E48\u0E32\u0E22 #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E19\u0E34\u0E40\u0E04\u0E2D\u0E34 #\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19"
+  },
+  stock_korea: {
+    id: "stock_korea",
+    category: "stock",
+    stockSymbol: "^KS11",
+    stockSession: "daily",
+    name: "\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E40\u0E01\u0E32\u0E2B\u0E25\u0E35 (KOSPI)",
+    shortName: "\u0E40\u0E01\u0E32\u0E2B\u0E25\u0E35",
+    flag: "\u{1F1F0}\u{1F1F7}",
+    drawDays: [1, 2, 3, 4, 5],
+    drawScheduleLabel: "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C\u2013\u0E28\u0E38\u0E01\u0E23\u0E4C (\u0E1B\u0E34\u0E14\u0E15\u0E25\u0E32\u0E14\u0E40\u0E01\u0E32\u0E2B\u0E25\u0E35 15:30 KST)",
+    drawHour: 13,
+    drawMinute: 30,
+    drawTimeLabel: "13:30 \u0E19.",
+    cutoffTotalMin: 13 * 60 + 35,
+    defaultAlertTime: "12:30",
+    defaultDaysAheadPost: 1,
+    fullDigitsLabel: "\u0E14\u0E31\u0E0A\u0E19\u0E35\u0E1B\u0E34\u0E14 (\u0E17\u0E49\u0E32\u0E22 6 \u0E2B\u0E25\u0E31\u0E01)",
+    fullDigitsLength: 6,
+    fourDigitsLabel: "4 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E14\u0E31\u0E0A\u0E19\u0E35",
+    hasAnimals: false,
+    accentColor: "blue",
+    pageDefaultName: "\u0E40\u0E1E\u0E08\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E40\u0E01\u0E32\u0E2B\u0E25\u0E35 AI \u0E21\u0E2B\u0E32\u0E40\u0E2E\u0E07",
+    hashtags: "#\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E40\u0E01\u0E32\u0E2B\u0E25\u0E35 #\u0E2B\u0E38\u0E49\u0E19\u0E40\u0E01\u0E32\u0E2B\u0E25\u0E35 #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E40\u0E01\u0E32\u0E2B\u0E25\u0E35 #\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19"
+  },
+  stock_china_a: {
+    id: "stock_china_a",
+    category: "stock",
+    stockSymbol: "399001.SZ",
+    stockSession: "afternoon",
+    name: "\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E08\u0E35\u0E19\u0E1A\u0E48\u0E32\u0E22 (Shenzhen SZSE)",
+    shortName: "\u0E08\u0E35\u0E19\u0E1A\u0E48\u0E32\u0E22",
+    flag: "\u{1F1E8}\u{1F1F3}",
+    drawDays: [1, 2, 3, 4, 5],
+    drawScheduleLabel: "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C\u2013\u0E28\u0E38\u0E01\u0E23\u0E4C (\u0E1B\u0E34\u0E14\u0E15\u0E25\u0E32\u0E14\u0E08\u0E35\u0E19 15:00 CST)",
+    drawHour: 14,
+    drawMinute: 0,
+    drawTimeLabel: "14:00 \u0E19.",
+    cutoffTotalMin: 14 * 60 + 5,
+    defaultAlertTime: "13:00",
+    defaultDaysAheadPost: 1,
+    fullDigitsLabel: "\u0E14\u0E31\u0E0A\u0E19\u0E35\u0E1B\u0E34\u0E14 (\u0E17\u0E49\u0E32\u0E22 6 \u0E2B\u0E25\u0E31\u0E01)",
+    fullDigitsLength: 6,
+    fourDigitsLabel: "4 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E14\u0E31\u0E0A\u0E19\u0E35",
+    hasAnimals: false,
+    accentColor: "orange",
+    pageDefaultName: "\u0E40\u0E1E\u0E08\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E08\u0E35\u0E19 AI \u0E21\u0E2B\u0E32\u0E40\u0E2E\u0E07",
+    hashtags: "#\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E08\u0E35\u0E19 #\u0E08\u0E35\u0E19\u0E1A\u0E48\u0E32\u0E22 #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E38\u0E49\u0E19\u0E08\u0E35\u0E19 #\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19"
+  },
+  stock_hangseng_a: {
+    id: "stock_hangseng_a",
+    category: "stock",
+    stockSymbol: "^HSI",
+    stockSession: "afternoon",
+    name: "\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E2E\u0E31\u0E48\u0E07\u0E40\u0E2A\u0E47\u0E07\u0E1A\u0E48\u0E32\u0E22 (Hang Seng)",
+    shortName: "\u0E2E\u0E31\u0E48\u0E07\u0E40\u0E2A\u0E47\u0E07\u0E1A\u0E48\u0E32\u0E22",
+    flag: "\u{1F1ED}\u{1F1F0}",
+    drawDays: [1, 2, 3, 4, 5],
+    drawScheduleLabel: "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C\u2013\u0E28\u0E38\u0E01\u0E23\u0E4C (\u0E1B\u0E34\u0E14\u0E15\u0E25\u0E32\u0E14\u0E2E\u0E48\u0E2D\u0E07\u0E01\u0E07 16:00 HKT)",
+    drawHour: 15,
+    drawMinute: 0,
+    drawTimeLabel: "15:00 \u0E19.",
+    cutoffTotalMin: 15 * 60 + 5,
+    defaultAlertTime: "14:00",
+    defaultDaysAheadPost: 1,
+    fullDigitsLabel: "\u0E14\u0E31\u0E0A\u0E19\u0E35\u0E1B\u0E34\u0E14 (\u0E17\u0E49\u0E32\u0E22 6 \u0E2B\u0E25\u0E31\u0E01)",
+    fullDigitsLength: 6,
+    fourDigitsLabel: "4 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E14\u0E31\u0E0A\u0E19\u0E35",
+    hasAnimals: false,
+    accentColor: "fuchsia",
+    pageDefaultName: "\u0E40\u0E1E\u0E08\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E2E\u0E31\u0E48\u0E07\u0E40\u0E2A\u0E47\u0E07 AI \u0E21\u0E2B\u0E32\u0E40\u0E2E\u0E07",
+    hashtags: "#\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E2E\u0E31\u0E48\u0E07\u0E40\u0E2A\u0E47\u0E07 #\u0E2E\u0E31\u0E48\u0E07\u0E40\u0E2A\u0E47\u0E07\u0E1A\u0E48\u0E32\u0E22 #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2E\u0E31\u0E48\u0E07\u0E40\u0E2A\u0E47\u0E07 #\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19"
+  },
+  stock_singapore: {
+    id: "stock_singapore",
+    category: "stock",
+    stockSymbol: "^STI",
+    stockSession: "daily",
+    name: "\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E2A\u0E34\u0E07\u0E04\u0E42\u0E1B\u0E23\u0E4C (STI)",
+    shortName: "\u0E2A\u0E34\u0E07\u0E04\u0E42\u0E1B\u0E23\u0E4C",
+    flag: "\u{1F1F8}\u{1F1EC}",
+    drawDays: [1, 2, 3, 4, 5],
+    drawScheduleLabel: "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C\u2013\u0E28\u0E38\u0E01\u0E23\u0E4C (\u0E1B\u0E34\u0E14\u0E15\u0E25\u0E32\u0E14\u0E2A\u0E34\u0E07\u0E04\u0E42\u0E1B\u0E23\u0E4C 17:00 SGT)",
+    drawHour: 16,
+    drawMinute: 30,
+    drawTimeLabel: "16:30 \u0E19.",
+    cutoffTotalMin: 16 * 60 + 35,
+    defaultAlertTime: "15:30",
+    defaultDaysAheadPost: 1,
+    fullDigitsLabel: "\u0E14\u0E31\u0E0A\u0E19\u0E35\u0E1B\u0E34\u0E14 (\u0E17\u0E49\u0E32\u0E22 6 \u0E2B\u0E25\u0E31\u0E01)",
+    fullDigitsLength: 6,
+    fourDigitsLabel: "4 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E14\u0E31\u0E0A\u0E19\u0E35",
+    hasAnimals: false,
+    accentColor: "teal",
+    pageDefaultName: "\u0E40\u0E1E\u0E08\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E2A\u0E34\u0E07\u0E04\u0E42\u0E1B\u0E23\u0E4C AI \u0E21\u0E2B\u0E32\u0E40\u0E2E\u0E07",
+    hashtags: "#\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E2A\u0E34\u0E07\u0E04\u0E42\u0E1B\u0E23\u0E4C #\u0E2B\u0E38\u0E49\u0E19\u0E2A\u0E34\u0E07\u0E04\u0E42\u0E1B\u0E23\u0E4C #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2A\u0E34\u0E07\u0E04\u0E42\u0E1B\u0E23\u0E4C #\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19"
+  },
+  stock_thai: {
+    id: "stock_thai",
+    category: "stock",
+    stockSymbol: "^SET.BK",
+    stockSession: "daily",
+    name: "\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E44\u0E17\u0E22\u0E40\u0E22\u0E47\u0E19 (SET Index)",
+    shortName: "\u0E2B\u0E38\u0E49\u0E19\u0E44\u0E17\u0E22",
+    flag: "\u{1F1F9}\u{1F1ED}",
+    drawDays: [1, 2, 3, 4, 5],
+    drawScheduleLabel: "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C\u2013\u0E28\u0E38\u0E01\u0E23\u0E4C (\u0E1B\u0E34\u0E14\u0E15\u0E25\u0E32\u0E14\u0E2B\u0E25\u0E31\u0E01\u0E17\u0E23\u0E31\u0E1E\u0E22\u0E4C\u0E44\u0E17\u0E22 ~16:40 \u0E19.)",
+    drawHour: 16,
+    drawMinute: 40,
+    drawTimeLabel: "16:40 \u0E19.",
+    cutoffTotalMin: 16 * 60 + 45,
+    defaultAlertTime: "15:40",
+    defaultDaysAheadPost: 1,
+    fullDigitsLabel: "\u0E14\u0E31\u0E0A\u0E19\u0E35 SET (\u0E17\u0E49\u0E32\u0E22 6 \u0E2B\u0E25\u0E31\u0E01)",
+    fullDigitsLength: 6,
+    fourDigitsLabel: "4 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E14\u0E31\u0E0A\u0E19\u0E35",
+    hasAnimals: false,
+    accentColor: "indigo",
+    pageDefaultName: "\u0E40\u0E1E\u0E08\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E44\u0E17\u0E22 AI \u0E21\u0E2B\u0E32\u0E40\u0E2E\u0E07",
+    hashtags: "#\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E44\u0E17\u0E22 #\u0E2B\u0E38\u0E49\u0E19\u0E44\u0E17\u0E22\u0E40\u0E22\u0E47\u0E19 #SETIndex #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E38\u0E49\u0E19\u0E44\u0E17\u0E22 #\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19"
+  },
+  stock_india: {
+    id: "stock_india",
+    category: "stock",
+    stockSymbol: "^BSESN",
+    stockSession: "daily",
+    name: "\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E2D\u0E34\u0E19\u0E40\u0E14\u0E35\u0E22 (BSE Sensex)",
+    shortName: "\u0E2D\u0E34\u0E19\u0E40\u0E14\u0E35\u0E22",
+    flag: "\u{1F1EE}\u{1F1F3}",
+    drawDays: [1, 2, 3, 4, 5],
+    drawScheduleLabel: "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C\u2013\u0E28\u0E38\u0E01\u0E23\u0E4C (\u0E1B\u0E34\u0E14\u0E15\u0E25\u0E32\u0E14\u0E2D\u0E34\u0E19\u0E40\u0E14\u0E35\u0E22 15:30 IST)",
+    drawHour: 17,
+    drawMinute: 30,
+    drawTimeLabel: "17:30 \u0E19.",
+    cutoffTotalMin: 17 * 60 + 35,
+    defaultAlertTime: "16:30",
+    defaultDaysAheadPost: 1,
+    fullDigitsLabel: "\u0E14\u0E31\u0E0A\u0E19\u0E35\u0E1B\u0E34\u0E14 (\u0E17\u0E49\u0E32\u0E22 6 \u0E2B\u0E25\u0E31\u0E01)",
+    fullDigitsLength: 6,
+    fourDigitsLabel: "4 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E14\u0E31\u0E0A\u0E19\u0E35",
+    hasAnimals: false,
+    accentColor: "yellow",
+    pageDefaultName: "\u0E40\u0E1E\u0E08\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E2D\u0E34\u0E19\u0E40\u0E14\u0E35\u0E22 AI \u0E21\u0E2B\u0E32\u0E40\u0E2E\u0E07",
+    hashtags: "#\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E2D\u0E34\u0E19\u0E40\u0E14\u0E35\u0E22 #\u0E2B\u0E38\u0E49\u0E19\u0E2D\u0E34\u0E19\u0E40\u0E14\u0E35\u0E22 #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2D\u0E34\u0E19\u0E40\u0E14\u0E35\u0E22 #\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19"
+  },
+  stock_egypt: {
+    id: "stock_egypt",
+    category: "stock",
+    stockSymbol: "^CASE30",
+    stockSession: "daily",
+    name: "\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E2D\u0E35\u0E22\u0E34\u0E1B\u0E15\u0E4C (EGX 30)",
+    shortName: "\u0E2D\u0E35\u0E22\u0E34\u0E1B\u0E15\u0E4C",
+    flag: "\u{1F1EA}\u{1F1EC}",
+    drawDays: [0, 1, 2, 3, 4],
+    drawScheduleLabel: "\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C\u2013\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35 (\u0E2B\u0E22\u0E38\u0E14\u0E28\u0E38\u0E01\u0E23\u0E4C\u2013\u0E40\u0E2A\u0E32\u0E23\u0E4C)",
+    drawHour: 20,
+    drawMinute: 0,
+    drawTimeLabel: "20:00 \u0E19.",
+    cutoffTotalMin: 20 * 60 + 5,
+    defaultAlertTime: "19:00",
+    defaultDaysAheadPost: 1,
+    fullDigitsLabel: "\u0E14\u0E31\u0E0A\u0E19\u0E35\u0E1B\u0E34\u0E14 (\u0E17\u0E49\u0E32\u0E22 6 \u0E2B\u0E25\u0E31\u0E01)",
+    fullDigitsLength: 6,
+    fourDigitsLabel: "4 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E14\u0E31\u0E0A\u0E19\u0E35",
+    hasAnimals: false,
+    accentColor: "amber",
+    pageDefaultName: "\u0E40\u0E1E\u0E08\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E2D\u0E35\u0E22\u0E34\u0E1B\u0E15\u0E4C AI \u0E21\u0E2B\u0E32\u0E40\u0E2E\u0E07",
+    hashtags: "#\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E2D\u0E35\u0E22\u0E34\u0E1B\u0E15\u0E4C #\u0E2B\u0E38\u0E49\u0E19\u0E2D\u0E35\u0E22\u0E34\u0E1B\u0E15\u0E4C #EGX30 #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2D\u0E35\u0E22\u0E34\u0E1B\u0E15\u0E4C #\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19"
+  },
+  stock_russia: {
+    id: "stock_russia",
+    category: "stock",
+    stockSymbol: "IMOEX",
+    stockSession: "daily",
+    name: "\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E23\u0E31\u0E2A\u0E40\u0E0B\u0E35\u0E22 (MOEX Russia)",
+    shortName: "\u0E23\u0E31\u0E2A\u0E40\u0E0B\u0E35\u0E22",
+    flag: "\u{1F1F7}\u{1F1FA}",
+    drawDays: [1, 2, 3, 4, 5],
+    drawScheduleLabel: "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C\u2013\u0E28\u0E38\u0E01\u0E23\u0E4C (\u0E1B\u0E34\u0E14\u0E23\u0E2D\u0E1A\u0E2B\u0E25\u0E31\u0E01\u0E21\u0E2D\u0E2A\u0E42\u0E01 ~22:45 \u0E19.)",
+    drawHour: 22,
+    drawMinute: 45,
+    drawTimeLabel: "22:45 \u0E19.",
+    cutoffTotalMin: 22 * 60 + 50,
+    defaultAlertTime: "21:45",
+    defaultDaysAheadPost: 1,
+    fullDigitsLabel: "\u0E14\u0E31\u0E0A\u0E19\u0E35 IMOEX (\u0E17\u0E49\u0E32\u0E22 6 \u0E2B\u0E25\u0E31\u0E01)",
+    fullDigitsLength: 6,
+    fourDigitsLabel: "4 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E14\u0E31\u0E0A\u0E19\u0E35",
+    hasAnimals: false,
+    accentColor: "violet",
+    pageDefaultName: "\u0E40\u0E1E\u0E08\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E23\u0E31\u0E2A\u0E40\u0E0B\u0E35\u0E22 AI \u0E21\u0E2B\u0E32\u0E40\u0E2E\u0E07",
+    hashtags: "#\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E23\u0E31\u0E2A\u0E40\u0E0B\u0E35\u0E22 #\u0E2B\u0E38\u0E49\u0E19\u0E23\u0E31\u0E2A\u0E40\u0E0B\u0E35\u0E22 #IMOEX #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E23\u0E31\u0E2A\u0E40\u0E0B\u0E35\u0E22 #\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19"
+  },
+  stock_germany: {
+    id: "stock_germany",
+    category: "stock",
+    stockSymbol: "^GDAXI",
+    stockSession: "daily",
+    name: "\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E40\u0E22\u0E2D\u0E23\u0E21\u0E31\u0E19 (DAX)",
+    shortName: "\u0E40\u0E22\u0E2D\u0E23\u0E21\u0E31\u0E19",
+    flag: "\u{1F1E9}\u{1F1EA}",
+    drawDays: [1, 2, 3, 4, 5],
+    drawScheduleLabel: "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C\u2013\u0E28\u0E38\u0E01\u0E23\u0E4C (\u0E1B\u0E34\u0E14\u0E15\u0E25\u0E32\u0E14\u0E41\u0E1F\u0E23\u0E07\u0E01\u0E4C\u0E40\u0E1F\u0E34\u0E23\u0E4C\u0E15 ~23:00 \u0E19.)",
+    drawHour: 23,
+    drawMinute: 0,
+    drawTimeLabel: "23:00 \u0E19.",
+    cutoffTotalMin: 23 * 60 + 5,
+    defaultAlertTime: "22:00",
+    defaultDaysAheadPost: 1,
+    fullDigitsLabel: "\u0E14\u0E31\u0E0A\u0E19\u0E35 DAX (\u0E17\u0E49\u0E32\u0E22 6 \u0E2B\u0E25\u0E31\u0E01)",
+    fullDigitsLength: 6,
+    fourDigitsLabel: "4 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E14\u0E31\u0E0A\u0E19\u0E35",
+    hasAnimals: false,
+    accentColor: "emerald",
+    pageDefaultName: "\u0E40\u0E1E\u0E08\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E40\u0E22\u0E2D\u0E23\u0E21\u0E31\u0E19 AI \u0E21\u0E2B\u0E32\u0E40\u0E2E\u0E07",
+    hashtags: "#\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E40\u0E22\u0E2D\u0E23\u0E21\u0E31\u0E19 #\u0E2B\u0E38\u0E49\u0E19\u0E40\u0E22\u0E2D\u0E23\u0E21\u0E31\u0E19 #DAX #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E40\u0E22\u0E2D\u0E23\u0E21\u0E31\u0E19 #\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19"
+  },
+  stock_uk: {
+    id: "stock_uk",
+    category: "stock",
+    stockSymbol: "^FTSE",
+    stockSession: "daily",
+    name: "\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E2D\u0E31\u0E07\u0E01\u0E24\u0E29 (FTSE 100)",
+    shortName: "\u0E2D\u0E31\u0E07\u0E01\u0E24\u0E29",
+    flag: "\u{1F1EC}\u{1F1E7}",
+    drawDays: [1, 2, 3, 4, 5],
+    drawScheduleLabel: "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C\u2013\u0E28\u0E38\u0E01\u0E23\u0E4C (\u0E1B\u0E34\u0E14\u0E15\u0E25\u0E32\u0E14\u0E25\u0E2D\u0E19\u0E14\u0E2D\u0E19 ~23:00/23:30 \u0E19.)",
+    drawHour: 23,
+    drawMinute: 0,
+    drawTimeLabel: "23:00 \u0E19.",
+    cutoffTotalMin: 23 * 60 + 5,
+    defaultAlertTime: "22:00",
+    defaultDaysAheadPost: 1,
+    fullDigitsLabel: "\u0E14\u0E31\u0E0A\u0E19\u0E35 FTSE (\u0E17\u0E49\u0E32\u0E22 6 \u0E2B\u0E25\u0E31\u0E01)",
+    fullDigitsLength: 6,
+    fourDigitsLabel: "4 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E14\u0E31\u0E0A\u0E19\u0E35",
+    hasAnimals: false,
+    accentColor: "blue",
+    pageDefaultName: "\u0E40\u0E1E\u0E08\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E2D\u0E31\u0E07\u0E01\u0E24\u0E29 AI \u0E21\u0E2B\u0E32\u0E40\u0E2E\u0E07",
+    hashtags: "#\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E2D\u0E31\u0E07\u0E01\u0E24\u0E29 #\u0E2B\u0E38\u0E49\u0E19\u0E2D\u0E31\u0E07\u0E01\u0E24\u0E29 #FTSE100 #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2D\u0E31\u0E07\u0E01\u0E24\u0E29 #\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19"
+  },
+  stock_dowjones: {
+    id: "stock_dowjones",
+    category: "stock",
+    stockSymbol: "^DJI",
+    stockSession: "daily",
+    name: "\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E14\u0E32\u0E27\u0E42\u0E08\u0E19\u0E2A\u0E4C (Dow Jones)",
+    shortName: "\u0E14\u0E32\u0E27\u0E42\u0E08\u0E19\u0E2A\u0E4C",
+    flag: "\u{1F1FA}\u{1F1F8}",
+    drawDays: [1, 2, 3, 4, 5],
+    drawScheduleLabel: "\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C\u2013\u0E28\u0E38\u0E01\u0E23\u0E4C (\u0E1B\u0E34\u0E14\u0E15\u0E25\u0E32\u0E14\u0E2A\u0E2B\u0E23\u0E31\u0E10 ~03:00\u201304:00 \u0E19. \u0E15\u0E32\u0E21\u0E40\u0E27\u0E25\u0E32\u0E44\u0E17\u0E22)",
+    drawHour: 4,
+    drawMinute: 0,
+    drawTimeLabel: "04:00 \u0E19.",
+    cutoffTotalMin: 4 * 60 + 5,
+    defaultAlertTime: "23:00",
+    defaultDaysAheadPost: 1,
+    fullDigitsLabel: "\u0E14\u0E31\u0E0A\u0E19\u0E35 DJI (\u0E17\u0E49\u0E32\u0E22 6 \u0E2B\u0E25\u0E31\u0E01)",
+    fullDigitsLength: 6,
+    fourDigitsLabel: "4 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E14\u0E31\u0E0A\u0E19\u0E35",
+    hasAnimals: false,
+    accentColor: "violet",
+    pageDefaultName: "\u0E40\u0E1E\u0E08\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E14\u0E32\u0E27\u0E42\u0E08\u0E19\u0E2A\u0E4C AI \u0E21\u0E2B\u0E32\u0E40\u0E2E\u0E07",
+    hashtags: "#\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19\u0E14\u0E32\u0E27\u0E42\u0E08\u0E19\u0E2A\u0E4C #\u0E2B\u0E38\u0E49\u0E19\u0E14\u0E32\u0E27\u0E42\u0E08\u0E19\u0E2A\u0E4C #DowJones #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E14\u0E32\u0E27\u0E42\u0E08\u0E19\u0E2A\u0E4C #\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E2B\u0E38\u0E49\u0E19"
   }
 };
-var ALL_LOTTERY_TYPES = ["lao", "hanoi", "malay", "thai", "baac", "gsb"];
+var MAIN_LOTTERY_TYPES = ["lao", "hanoi", "malay", "thai", "baac", "gsb"];
+var STOCK_LOTTERY_TYPES = [
+  "stock_nikkei_m",
+  "stock_china_m",
+  "stock_hangseng_m",
+  "stock_taiwan",
+  "stock_nikkei_a",
+  "stock_korea",
+  "stock_china_a",
+  "stock_hangseng_a",
+  "stock_singapore",
+  "stock_thai",
+  "stock_india",
+  "stock_egypt",
+  "stock_russia",
+  "stock_germany",
+  "stock_uk",
+  "stock_dowjones"
+];
+var ALL_LOTTERY_TYPES = [...MAIN_LOTTERY_TYPES, ...STOCK_LOTTERY_TYPES];
+function isStockLottery(type) {
+  return LOTTERY_CONFIGS[type]?.category === "stock";
+}
 function isLotteryDrawOnDate(cfg, bangkokUtcDate) {
   if (cfg.drawDatesOfMonth && cfg.drawDatesOfMonth.length > 0) {
     return cfg.drawDatesOfMonth.includes(bangkokUtcDate.getUTCDate());
@@ -1803,6 +13381,12 @@ function generateUniquePermutations3D(code) {
     }
   }
   return Array.from(set);
+}
+function isDistinctDigits2D(pair) {
+  return /^\d{2}$/.test(pair) && pair[0] !== pair[1];
+}
+function isDistinctDigits3D(code) {
+  return /^\d{3}$/.test(code) && code[0] !== code[1] && code[1] !== code[2] && code[0] !== code[2];
 }
 function getUpcomingLaoDraw(refDate = /* @__PURE__ */ new Date(), daysAheadPosting, draws = HISTORICAL_DRAWS, lotteryType = "lao") {
   const cfg = LOTTERY_CONFIGS[lotteryType] || LOTTERY_CONFIGS.lao;
@@ -1897,10 +13481,11 @@ function positionalGapCurveSmooth(g) {
   return 32;
 }
 function diversifyTwoDigitPairs(pairs, maxCap = 8, maxSameDigit = 2) {
+  const nonDoublePairs = pairs.filter((p) => isDistinctDigits2D(p.pair));
   const out = [];
   const tCnt = new Array(10).fill(0);
   const uCnt = new Array(10).fill(0);
-  for (const p of pairs) {
+  for (const p of nonDoublePairs) {
     if (out.length >= maxCap) break;
     const t = parseInt(p.pair[0], 10);
     const u = parseInt(p.pair[1], 10);
@@ -1910,7 +13495,7 @@ function diversifyTwoDigitPairs(pairs, maxCap = 8, maxSameDigit = 2) {
       uCnt[u]++;
     }
   }
-  for (const p of pairs) {
+  for (const p of nonDoublePairs) {
     if (out.length >= maxCap) break;
     if (!out.includes(p.pair)) out.push(p.pair);
   }
@@ -1977,8 +13562,8 @@ function computeDedicatedBottomPairs(drawsDescending, lotteryType = "lao") {
     const pairs2 = [];
     for (let x = 0; x <= 9; x++) {
       for (let y = 0; y <= 9; y++) {
+        if (x === y) continue;
         let s = tScore2[x] + uScore2[y];
-        if (x === y) s *= 0.72;
         if (recent10Bottom2.has(`${x}${y}`)) s *= 0.9;
         pairs2.push({ pair: `${x}${y}`, s });
       }
@@ -2032,8 +13617,8 @@ function computeDedicatedBottomPairs(drawsDescending, lotteryType = "lao") {
   const pairs = [];
   for (let x = 0; x <= 9; x++) {
     for (let y = 0; y <= 9; y++) {
+      if (x === y) continue;
       let s = tScore[x] + uScore[y];
-      if (x === y) s *= 0.72;
       if (recent10Bottom.has(`${x}${y}`)) s *= 0.9;
       pairs.push({ pair: `${x}${y}`, s });
     }
@@ -2141,10 +13726,27 @@ function runV3CoreEngine(drawsDescending, targetDay, lotteryType = "lao", avoidM
   const seenSig = /* @__PURE__ */ new Set();
   const coreSets13 = [];
   for (const cd of cands) {
-    if (coreSets13.length >= 13) break;
-    if (!seenSig.has(cd.sig)) {
+    if (coreSets13.length >= 15) break;
+    if (!seenSig.has(cd.sig) && isDistinctDigits3D(cd.code)) {
       seenSig.add(cd.sig);
       coreSets13.push(cd.code);
+    }
+  }
+  if (coreSets13.length < 15) {
+    for (let i = 0; i < rankedDigits.length && coreSets13.length < 15; i++) {
+      for (let j = i + 1; j < rankedDigits.length && coreSets13.length < 15; j++) {
+        for (let k = j + 1; k < rankedDigits.length && coreSets13.length < 15; k++) {
+          const a = rankedDigits[i];
+          const b = rankedDigits[j];
+          const c = rankedDigits[k];
+          const sig = [a, b, c].sort().join("");
+          const code = `${a}${b}${c}`;
+          if (!seenSig.has(sig) && isDistinctDigits3D(code)) {
+            seenSig.add(sig);
+            coreSets13.push(code);
+          }
+        }
+      }
     }
   }
   const bestCand = cands[0] || {
@@ -2162,23 +13764,10 @@ function runV3CoreEngine(drawsDescending, targetDay, lotteryType = "lao", avoidM
   );
   const kDigit = bestThousandsOrder.find((d) => d !== hDigit) ?? bestThousandsOrder[0];
   const main4D = `${kDigit}${main3D}`;
-  const d0 = rankedDigits[0];
   const d1 = rankedDigits[1];
   const d2 = rankedDigits[2];
-  const doubleCandidates = [
-    `${d0}${d1}${d1}`,
-    `${d1}${d0}${d0}`,
-    `${d0}${d0}${d1}`,
-    `${d0}${d2}${d2}`
-  ];
   const doubleShieldSets = [];
-  for (const dc of doubleCandidates) {
-    if (doubleShieldSets.length >= 2) break;
-    if (!coreSets13.includes(dc) && !doubleShieldSets.includes(dc)) {
-      doubleShieldSets.push(dc);
-    }
-  }
-  const all15Sets = [...coreSets13, ...doubleShieldSets].slice(0, 15);
+  const all15Sets = coreSets13.filter(isDistinctDigits3D).slice(0, 15);
   const validTop2 = drawsDescending.filter((d) => /^\d{2}$/.test(d.twoDigitsTop));
   const topTTrans = Array.from({ length: 10 }, () => new Array(10).fill(0.4));
   const topUTrans = Array.from({ length: 10 }, () => new Array(10).fill(0.4));
@@ -2200,11 +13789,11 @@ function runV3CoreEngine(drawsDescending, targetDay, lotteryType = "lao", avoidM
   const pairTopScores = [];
   for (let x = 0; x <= 9; x++) {
     for (let y = 0; y <= 9; y++) {
+      if (x === y) continue;
       const mTopT = topTTrans[latestTopT][x] / topTDenom * 60;
       const mTopU = topUTrans[latestTopU][y] / topUDenom * 60;
       const crossBonus = topCross[x][y] * 2;
       let sTop = lotteryType === "lao" ? positionalGapCurveSmooth(tLastSeen[x]) * 1.1 + positionalGapCurveSmooth(uLastSeen[y]) * 1.1 + 0.35 * (tenScores[x] + unitScores[y]) + mTopT + mTopU + crossBonus : tenScores[x] + unitScores[y] + mTopT + mTopU + crossBonus;
-      if (x === y) sTop *= 0.72;
       if (recent8Top.has(`${x}${y}`)) sTop *= 0.95;
       pairTopScores.push({ pair: `${x}${y}`, s: sTop });
     }
@@ -2995,28 +14584,32 @@ function computeComprehensiveStats(drawsInput = HISTORICAL_DRAWS, refDate = /* @
   const tier1Gold = all15Sets.slice(0, 3);
   const tier2Silver = all15Sets.slice(3, 7);
   const tier3Shield = all15Sets.slice(7, 15);
-  const permutations6 = generateUniquePermutations3D(main3D);
+  const permutations6 = generateUniquePermutations3D(main3D).filter(isDistinctDigits3D);
   while (permutations6.length < 6 && coreSets13[permutations6.length]) {
-    permutations6.push(coreSets13[permutations6.length]);
+    if (isDistinctDigits3D(coreSets13[permutations6.length])) {
+      permutations6.push(coreSets13[permutations6.length]);
+    } else {
+      break;
+    }
   }
   const w4Sets = [main3D];
   for (let i = 0; i < core4.length && w4Sets.length < 4; i++) {
     const sub = core4.filter((_, idx) => idx !== i).join("");
-    if (!w4Sets.includes(sub)) w4Sets.push(sub);
+    if (!w4Sets.includes(sub) && isDistinctDigits3D(sub)) w4Sets.push(sub);
   }
   const w5Sets = [main3D];
   for (let i = 0; i < core5.length && w5Sets.length < 10; i++) {
     for (let j = i + 1; j < core5.length && w5Sets.length < 10; j++) {
       for (let k = j + 1; k < core5.length && w5Sets.length < 10; k++) {
         const s = `${core5[i]}${core5[j]}${core5[k]}`;
-        if (!w5Sets.includes(s)) w5Sets.push(s);
+        if (!w5Sets.includes(s) && isDistinctDigits3D(s)) w5Sets.push(s);
       }
     }
   }
-  const derivedTop2 = top2PairsRanked[0] || main3D.slice(-2);
-  const derivedBottom2 = bottom2PairsRanked[0] || `${kDigit}${hDigit}`;
-  const twoTopList = top2PairsRanked.slice(0, 6);
-  const twoBottomList = bottom2PairsRanked.slice(0, 6);
+  const twoTopList = top2PairsRanked.filter(isDistinctDigits2D).slice(0, 6);
+  const twoBottomList = bottom2PairsRanked.filter(isDistinctDigits2D).slice(0, 6);
+  const derivedTop2 = twoTopList[0] || main3D.slice(-2);
+  const derivedBottom2 = twoBottomList[0] || `${kDigit}${hDigit}`;
   const animalPrimary = findAnimalForNumber(derivedTop2);
   const animalSecondary = findAnimalForNumber(derivedBottom2);
   const calibratedConfidence = Math.min(92, Math.max(68, Math.round(backtestReport.run2Rate)));
@@ -3234,7 +14827,7 @@ function computeComprehensiveStats(drawsInput = HISTORICAL_DRAWS, refDate = /* @
       payoutBaht: 8500,
       netProfitBaht: 8350,
       roiPercentage: 5566,
-      coverageAdvantage: `\u0E1E\u0E2D\u0E23\u0E4C\u0E15 15 \u0E0A\u0E38\u0E14 V5 (13 \u0E0A\u0E38\u0E14\u0E2B\u0E25\u0E31\u0E01\u0E08\u0E32\u0E01\u0E41\u0E01\u0E19 ${core7String(rankedDigits)} + 2 \u0E40\u0E01\u0E23\u0E32\u0E30\u0E01\u0E31\u0E19\u0E40\u0E1A\u0E34\u0E49\u0E25 ${doubleShieldSets.join(", ")}) Backtest 35 \u0E07\u0E27\u0E14 \u0E42\u0E15\u0E4A\u0E14\u0E40\u0E02\u0E49\u0E32 ${backtestReport.toad15Rate}% / \u0E15\u0E23\u0E07 ${backtestReport.direct15Rate}%`
+      coverageAdvantage: `\u0E1E\u0E2D\u0E23\u0E4C\u0E15 15 \u0E0A\u0E38\u0E14 V6.0 (\u0E04\u0E31\u0E14\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E40\u0E25\u0E02\u0E44\u0E21\u0E48\u0E0B\u0E49\u0E33\u0E2B\u0E25\u0E31\u0E01\u0E08\u0E32\u0E01\u0E41\u0E01\u0E19 ${core7String(rankedDigits)}) Backtest 35 \u0E07\u0E27\u0E14 \u0E42\u0E15\u0E4A\u0E14\u0E40\u0E02\u0E49\u0E32 ${backtestReport.toad15Rate}% / \u0E15\u0E23\u0E07 ${backtestReport.direct15Rate}%`
     },
     derivedTwoDigits: {
       top: derivedTop2,
@@ -3857,12 +15450,244 @@ async function fetchLiveGsbResults() {
     };
   }
 }
+var YAHOO_CACHE_TTL_MS = 2 * 60 * 1e3;
+var yahooChartCache = /* @__PURE__ */ new Map();
+function formatLocalDateAndHm(tsSec, tz) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: tz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  }).formatToParts(new Date(tsSec * 1e3));
+  const get = (t) => parts.find((p) => p.type === t)?.value || "00";
+  return {
+    iso: `${get("year")}-${get("month")}-${get("day")}`,
+    hm: `${get("hour")}:${get("minute")}`
+  };
+}
+function buildStockLotteryDraw(type, iso, close, prevClose) {
+  const closeCents = Math.round(close * 100);
+  const diffCents = Math.round(Math.abs(close - prevClose) * 100);
+  const intPart = Math.floor(closeCents / 100);
+  const decPart = String(closeCents % 100).padStart(2, "0");
+  const twoDigitsBottom = String(diffCents % 100).padStart(2, "0");
+  const lastIntDigit = String(intPart % 10);
+  const last2Int = String(intPart % 100).padStart(2, "0");
+  const sixDigits = String(closeCents).slice(-6).padStart(6, "0");
+  const meta = resolveDateMeta(iso);
+  return {
+    id: `${type}-${iso}`,
+    drawDate: iso,
+    drawDateThai: meta.drawDateThai,
+    dayOfWeek: meta.dayOfWeek,
+    dayOfWeekThai: meta.dayOfWeekThai,
+    sixDigits,
+    fourDigits: `${last2Int}${decPart}`,
+    threeDigitsTop: `${lastIntDigit}${decPart}`,
+    twoDigitsTop: decPart,
+    twoDigitsBottom
+  };
+}
+async function fetchYahooChartCached(symbol, interval, range = "1mo") {
+  const key = `${symbol}:${interval}:${range}`;
+  const cached = yahooChartCache.get(key);
+  if (cached && Date.now() - cached.fetchedAt < YAHOO_CACHE_TTL_MS) {
+    return cached;
+  }
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(
+    symbol
+  )}?range=${range}&interval=${interval}`;
+  const raw = await fetchTextWithTimeout(url, 6e3);
+  const json = JSON.parse(raw);
+  const result = json?.chart?.result?.[0];
+  if (!result) {
+    throw new Error(`\u0E44\u0E21\u0E48\u0E1E\u0E1A\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E14\u0E31\u0E0A\u0E19\u0E35 ${symbol}`);
+  }
+  const tz = result.meta?.exchangeTimezoneName || "Asia/Bangkok";
+  const timestamps = Array.isArray(result.timestamp) ? result.timestamp : [];
+  const closes = result.indicators?.quote?.[0]?.close || [];
+  const dailyMap = /* @__PURE__ */ new Map();
+  const byDayBars = interval === "30m" ? /* @__PURE__ */ new Map() : void 0;
+  for (let i = 0; i < timestamps.length; i++) {
+    const c = closes[i];
+    if (typeof c !== "number" || !Number.isFinite(c)) continue;
+    const { iso, hm } = formatLocalDateAndHm(timestamps[i], tz);
+    dailyMap.set(iso, c);
+    if (byDayBars) {
+      let arr = byDayBars.get(iso);
+      if (!arr) {
+        arr = [];
+        byDayBars.set(iso, arr);
+      }
+      arr.push({ hm, c });
+    }
+  }
+  const series = Array.from(dailyMap.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([iso, close]) => ({ iso, close }));
+  const entry = {
+    fetchedAt: Date.now(),
+    tz,
+    series,
+    meta: result.meta || {},
+    byDayBars
+  };
+  yahooChartCache.set(key, entry);
+  return entry;
+}
+var EXCHANGE_CLOSE_HM = {
+  "^N225": "15:35",
+  "399001.SZ": "15:05",
+  "^HSI": "16:10",
+  "^TWII": "13:35",
+  "^KS11": "15:35",
+  "^STI": "17:05",
+  "^SET.BK": "16:40",
+  "^BSESN": "15:35",
+  "^CASE30": "14:35",
+  "^GDAXI": "17:35",
+  "^FTSE": "16:35",
+  "^DJI": "16:05"
+};
+function isLocalSessionClosed(iso, tz, closeHm) {
+  const nowLocal = formatLocalDateAndHm(Math.floor(Date.now() / 1e3), tz);
+  if (iso < nowLocal.iso) return true;
+  if (iso > nowLocal.iso) return false;
+  return nowLocal.hm >= closeHm;
+}
+async function fetchLiveRussiaMoexResults() {
+  const sourceName = "MOEX ISS Official (IMOEX)";
+  try {
+    const fromDate = new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10);
+    const url = `https://iss.moex.com/iss/history/engines/stock/markets/index/securities/IMOEX.json?from=${fromDate}&iss.meta=off&history.columns=TRADEDATE,CLOSE`;
+    const raw = await fetchTextWithTimeout(url, 4e3);
+    const json = JSON.parse(raw);
+    const rows = json?.history?.data || [];
+    const valid = rows.filter((r) => typeof r?.[0] === "string" && typeof r?.[1] === "number" && Number.isFinite(r[1])).sort((a, b) => a[0].localeCompare(b[0]));
+    const draws = [];
+    for (let i = 1; i < valid.length; i++) {
+      draws.push(buildStockLotteryDraw("stock_russia", valid[i][0], valid[i][1], valid[i - 1][1]));
+    }
+    const fetchedDraws = draws.sort((a, b) => b.drawDate.localeCompare(a.drawDate)).slice(0, 20);
+    return {
+      lotteryType: "stock_russia",
+      sourceName,
+      fetchedDraws,
+      ok: fetchedDraws.length > 0,
+      error: fetchedDraws.length === 0 ? "\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E1B\u0E34\u0E14\u0E15\u0E25\u0E32\u0E14 IMOEX \u0E07\u0E27\u0E14\u0E43\u0E2B\u0E21\u0E48" : void 0
+    };
+  } catch (err) {
+    return {
+      lotteryType: "stock_russia",
+      sourceName,
+      fetchedDraws: [],
+      ok: false,
+      error: `\u0E40\u0E0A\u0E37\u0E48\u0E2D\u0E21\u0E15\u0E48\u0E2D MOEX ISS \u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49 (${err?.message || "timeout"}) \u2014 \u0E43\u0E0A\u0E49\u0E2A\u0E16\u0E34\u0E15\u0E34 IMOEX \u0E17\u0E35\u0E48\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E41\u0E25\u0E49\u0E27\u0E43\u0E19\u0E23\u0E30\u0E1A\u0E1A`
+    };
+  }
+}
+async function fetchLiveStockResults(type) {
+  if (type === "stock_russia") {
+    return fetchLiveRussiaMoexResults();
+  }
+  const cfg = LOTTERY_CONFIGS[type];
+  const symbol = cfg.stockSymbol;
+  if (!symbol) {
+    return {
+      lotteryType: type,
+      sourceName: "Yahoo Finance",
+      fetchedDraws: [],
+      ok: false,
+      error: `\u0E44\u0E21\u0E48\u0E1E\u0E1A\u0E2A\u0E31\u0E0D\u0E25\u0E31\u0E01\u0E29\u0E13\u0E4C\u0E14\u0E31\u0E0A\u0E19\u0E35\u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A ${type}`
+    };
+  }
+  const isMorning = cfg.stockSession === "morning" && Boolean(cfg.stockCutoffHm);
+  const sourceName = isMorning ? `Yahoo Finance (${symbol} \u0E23\u0E2D\u0E1A\u0E40\u0E0A\u0E49\u0E32 ${cfg.stockCutoffHm})` : `Yahoo Finance (${symbol})`;
+  try {
+    if (isMorning) {
+      const [intraday, daily] = await Promise.all([
+        fetchYahooChartCached(symbol, "30m", "1mo"),
+        fetchYahooChartCached(symbol, "1d", "1mo")
+      ]);
+      const cutoffHm = cfg.stockCutoffHm;
+      const aftMap = new Map(daily.series.map((p) => [p.iso, p.close]));
+      const aftDates = daily.series.map((p) => p.iso).sort();
+      const draws2 = [];
+      const dayEntries = Array.from(intraday.byDayBars?.entries() || []).sort(
+        (a, b) => a[0].localeCompare(b[0])
+      );
+      for (const [iso, bars] of dayEntries) {
+        if (!isLocalSessionClosed(iso, intraday.tz, cutoffHm)) continue;
+        const eligible = bars.filter((b) => b.hm <= cutoffHm);
+        if (eligible.length === 0) continue;
+        const morningClose = eligible[eligible.length - 1].c;
+        const prevDates = aftDates.filter((d) => d < iso);
+        if (prevDates.length === 0) continue;
+        const prevAft = aftMap.get(prevDates[prevDates.length - 1]);
+        if (typeof prevAft !== "number") continue;
+        draws2.push(buildStockLotteryDraw(type, iso, morningClose, prevAft));
+      }
+      const fetchedDraws2 = draws2.sort((a, b) => b.drawDate.localeCompare(a.drawDate)).slice(0, 15);
+      return {
+        lotteryType: type,
+        sourceName,
+        fetchedDraws: fetchedDraws2,
+        ok: fetchedDraws2.length > 0,
+        error: fetchedDraws2.length === 0 ? "\u0E15\u0E25\u0E32\u0E14\u0E23\u0E2D\u0E1A\u0E40\u0E0A\u0E49\u0E32\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E1B\u0E34\u0E14\u0E2B\u0E23\u0E37\u0E2D\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E43\u0E2B\u0E21\u0E48" : void 0
+      };
+    }
+    const use30mDailyFallback = symbol === "^SET.BK" || symbol === "^CASE30";
+    const closeHm = EXCHANGE_CLOSE_HM[symbol] || "17:00";
+    const chart = await fetchYahooChartCached(symbol, use30mDailyFallback ? "30m" : "1d", "1mo");
+    const cleanSeries = chart.series.filter(
+      (p) => isLocalSessionClosed(p.iso, chart.tz, closeHm)
+    );
+    if (use30mDailyFallback && cleanSeries.length > 0 && typeof chart.meta?.regularMarketPrice === "number") {
+      const mTime = typeof chart.meta?.regularMarketTime === "number" ? chart.meta.regularMarketTime : null;
+      if (mTime) {
+        const marketLocal = formatLocalDateAndHm(mTime, chart.tz);
+        if (isLocalSessionClosed(marketLocal.iso, chart.tz, closeHm)) {
+          const idx = cleanSeries.findIndex((p) => p.iso === marketLocal.iso);
+          if (idx >= 0) {
+            cleanSeries[idx] = { iso: marketLocal.iso, close: chart.meta.regularMarketPrice };
+          } else if (marketLocal.iso > cleanSeries[cleanSeries.length - 1].iso) {
+            cleanSeries.push({ iso: marketLocal.iso, close: chart.meta.regularMarketPrice });
+          }
+        }
+      }
+    }
+    const draws = [];
+    for (let i = 1; i < cleanSeries.length; i++) {
+      draws.push(
+        buildStockLotteryDraw(type, cleanSeries[i].iso, cleanSeries[i].close, cleanSeries[i - 1].close)
+      );
+    }
+    const fetchedDraws = draws.sort((a, b) => b.drawDate.localeCompare(a.drawDate)).slice(0, 15);
+    return {
+      lotteryType: type,
+      sourceName,
+      fetchedDraws,
+      ok: fetchedDraws.length > 0,
+      error: fetchedDraws.length === 0 ? "\u0E15\u0E25\u0E32\u0E14\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E1B\u0E34\u0E14\u0E2B\u0E23\u0E37\u0E2D\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E1B\u0E34\u0E14\u0E15\u0E25\u0E32\u0E14\u0E43\u0E2B\u0E21\u0E48" : void 0
+    };
+  } catch (err) {
+    return {
+      lotteryType: type,
+      sourceName,
+      fetchedDraws: [],
+      ok: false,
+      error: err?.message || `\u0E44\u0E21\u0E48\u0E2A\u0E32\u0E21\u0E32\u0E23\u0E16\u0E14\u0E36\u0E07\u0E1C\u0E25\u0E14\u0E31\u0E0A\u0E19\u0E35 ${symbol} \u0E44\u0E14\u0E49`
+    };
+  }
+}
 async function fetchLiveResultsByType(type) {
   if (type === "hanoi") return fetchLiveHanoiResults();
   if (type === "malay") return fetchLiveMalayResults();
   if (type === "thai") return fetchLiveThaiResults();
   if (type === "baac") return fetchLiveBaacResults();
   if (type === "gsb") return fetchLiveGsbResults();
+  if (isStockLottery(type)) return fetchLiveStockResults(type);
   return fetchLiveLaoResults();
 }
 
@@ -3921,15 +15746,15 @@ var CUSTOM_DRAWS_FILENAMES = {
   malay: ".custom_draws_malay.json",
   thai: ".custom_draws_thai.json",
   baac: ".custom_draws_baac.json",
-  gsb: ".custom_draws_gsb.json"
+  gsb: ".custom_draws_gsb.json",
+  ...Object.fromEntries(
+    STOCK_LOTTERY_TYPES.map((lt) => [lt, `.custom_draws_${lt}.json`])
+  )
 };
+var ALL_LOTTERY_SET = new Set(ALL_LOTTERY_TYPES);
 function resolveLotteryType(raw) {
   const s = String(raw || "").toLowerCase().trim();
-  if (s === "hanoi") return "hanoi";
-  if (s === "malay") return "malay";
-  if (s === "thai") return "thai";
-  if (s === "baac") return "baac";
-  if (s === "gsb") return "gsb";
+  if (ALL_LOTTERY_SET.has(s)) return s;
   return "lao";
 }
 function getBaseDrawsByType(type) {
@@ -3938,6 +15763,7 @@ function getBaseDrawsByType(type) {
   if (type === "thai") return THAI_HISTORICAL_DRAWS;
   if (type === "baac") return BAAC_HISTORICAL_DRAWS;
   if (type === "gsb") return GSB_HISTORICAL_DRAWS;
+  if (isStockLottery(type)) return STOCK_HISTORICAL_DRAWS[type] || [];
   return HISTORICAL_DRAWS;
 }
 function loadCustomDrawsByType(type) {
@@ -3947,14 +15773,9 @@ function loadCustomDrawsByType(type) {
 function saveCustomDrawsByType(type, draws) {
   writeJsonFile(CUSTOM_DRAWS_FILENAMES[type], draws);
 }
-var customDrawsMap = {
-  lao: loadCustomDrawsByType("lao"),
-  hanoi: loadCustomDrawsByType("hanoi"),
-  malay: loadCustomDrawsByType("malay"),
-  thai: loadCustomDrawsByType("thai"),
-  baac: loadCustomDrawsByType("baac"),
-  gsb: loadCustomDrawsByType("gsb")
-};
+var customDrawsMap = Object.fromEntries(
+  ALL_LOTTERY_TYPES.map((lt) => [lt, loadCustomDrawsByType(lt)])
+);
 function getAllDraws(type = "lao") {
   const map = /* @__PURE__ */ new Map();
   for (const d of getBaseDrawsByType(type)) {
@@ -3971,7 +15792,14 @@ var LIVE_SOURCE_LABELS = {
   malay: "4D88 Magnum 4D Live",
   thai: "Sanook \u0E15\u0E23\u0E27\u0E08\u0E2A\u0E25\u0E32\u0E01\u0E01\u0E34\u0E19\u0E41\u0E1A\u0E48\u0E07\u0E23\u0E31\u0E10\u0E1A\u0E32\u0E25",
   baac: "BAAC \u0E18.\u0E01.\u0E2A. Official",
-  gsb: "\u0E01\u0E23\u0E38\u0E07\u0E40\u0E17\u0E1E\u0E18\u0E38\u0E23\u0E01\u0E34\u0E08 / \u0E1C\u0E25\u0E2A\u0E25\u0E32\u0E01\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19\u0E1E\u0E34\u0E40\u0E28\u0E29"
+  gsb: "\u0E01\u0E23\u0E38\u0E07\u0E40\u0E17\u0E1E\u0E18\u0E38\u0E23\u0E01\u0E34\u0E08 / \u0E1C\u0E25\u0E2A\u0E25\u0E32\u0E01\u0E2D\u0E2D\u0E21\u0E2A\u0E34\u0E19\u0E1E\u0E34\u0E40\u0E28\u0E29",
+  ...Object.fromEntries(
+    STOCK_LOTTERY_TYPES.map((lt) => {
+      const cfg = LOTTERY_CONFIGS[lt];
+      const label = lt === "stock_russia" ? "MOEX ISS Official (IMOEX)" : cfg.stockSession === "morning" ? `Yahoo Finance (${cfg.stockSymbol} \u0E23\u0E2D\u0E1A\u0E40\u0E0A\u0E49\u0E32 ${cfg.stockCutoffHm})` : `Yahoo Finance (${cfg.stockSymbol})`;
+      return [lt, label];
+    })
+  )
 };
 function createInitialLiveSyncState(type) {
   return {
@@ -3988,14 +15816,9 @@ function createInitialLiveSyncState(type) {
     isSyncing: false
   };
 }
-var liveSyncState = {
-  lao: createInitialLiveSyncState("lao"),
-  hanoi: createInitialLiveSyncState("hanoi"),
-  malay: createInitialLiveSyncState("malay"),
-  thai: createInitialLiveSyncState("thai"),
-  baac: createInitialLiveSyncState("baac"),
-  gsb: createInitialLiveSyncState("gsb")
-};
+var liveSyncState = Object.fromEntries(
+  ALL_LOTTERY_TYPES.map((lt) => [lt, createInitialLiveSyncState(lt)])
+);
 var LIVE_CHECK_COOLDOWN_MS = 180 * 1e3;
 var inFlightSyncPromises = {};
 var startupLiveSyncCompleted = false;
@@ -4061,7 +15884,8 @@ async function syncLotteryFromLiveSource(type, options) {
         } else {
           const wasPartial = Boolean(existing.isPartial);
           const numbersDiffer = existing.sixDigits !== liveDraw.sixDigits || existing.threeDigitsTop !== liveDraw.threeDigitsTop || existing.twoDigitsBottom !== liveDraw.twoDigitsBottom;
-          const replacesBaseSeed = !existingCustom && numbersDiffer;
+          const preserveVerifiedStockBase = type === "stock_thai" && Boolean(existingBase) && !existingCustom && !wasPartial;
+          const replacesBaseSeed = !existingCustom && numbersDiffer && !preserveVerifiedStockBase;
           if ((wasPartial || replacesBaseSeed || existingCustom && numbersDiffer) && !liveDraw.isPartial) {
             customMap.set(liveDraw.drawDate, liveDraw);
             updatedCount += 1;
@@ -4116,7 +15940,13 @@ async function syncLotteryFromLiveSource(type, options) {
 }
 async function syncAllLotteriesFromLive(options) {
   const types = options?.types && options.types.length > 0 ? options.types : ALL_LOTTERY_TYPES;
-  const results = await Promise.all(types.map((lt) => syncLotteryFromLiveSource(lt, options)));
+  const results = [];
+  const batchSize = 5;
+  for (let i = 0; i < types.length; i += batchSize) {
+    const chunk = types.slice(i, i + batchSize);
+    const chunkRes = await Promise.all(chunk.map((lt) => syncLotteryFromLiveSource(lt, options)));
+    results.push(...chunkRes);
+  }
   if (!options?.types || options.types.length === ALL_LOTTERY_TYPES.length) {
     startupLiveSyncCompleted = true;
   }
@@ -4181,7 +16011,25 @@ var POST_DRAW_FETCH_WINDOWS = {
     endMin: 23 * 60 + 30,
     cronTimeBkk: "20:45 \u0E19. (\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C\u2013\u0E28\u0E38\u0E01\u0E23\u0E4C)",
     scheduleNote: "\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27\u0E1E\u0E31\u0E12\u0E19\u0E32 (\u0E2D\u0E2D\u0E01 20:30 \u0E19.)"
-  }
+  },
+  ...Object.fromEntries(
+    STOCK_LOTTERY_TYPES.map((lt) => {
+      const cfg = LOTTERY_CONFIGS[lt];
+      const startMin = (cfg.drawHour * 60 + cfg.drawMinute + 15) % (24 * 60);
+      const endMin = Math.min(23 * 60 + 55, startMin + 180);
+      const startHH = String(Math.floor(startMin / 60)).padStart(2, "0");
+      const startMM = String(startMin % 60).padStart(2, "0");
+      return [
+        lt,
+        {
+          startMin: lt === "stock_dowjones" ? 4 * 60 + 15 : startMin,
+          endMin: lt === "stock_dowjones" ? 8 * 60 + 0 : endMin,
+          cronTimeBkk: `${lt === "stock_dowjones" ? "04:15" : `${startHH}:${startMM}`} \u0E19. (${cfg.drawDays.includes(0) ? "\u0E2D\u0E32\u2013\u0E1E\u0E24" : "\u0E08\u2013\u0E28"})`,
+          scheduleNote: `${cfg.name} (\u0E2D\u0E2D\u0E01 ${cfg.drawTimeLabel})`
+        }
+      ];
+    })
+  )
 };
 async function runPostDrawLiveSyncCheck(options) {
   const { bangkokDate, todayIso, totalMin } = getBangkokDateParts();
@@ -4252,22 +16100,22 @@ function loadPosts() {
 (Engine V6.0 \u2022 ${single19.signalActionLabel})
 \u23F8\uFE0F \u0E23\u0E30\u0E1A\u0E1A Circuit Breaker \u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27 \u0E40\u0E19\u0E37\u0E48\u0E2D\u0E07\u0E08\u0E32\u0E01\u0E2A\u0E16\u0E32\u0E19\u0E30 PLAY \u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E15\u0E48\u0E2D\u0E01\u0E31\u0E19\u0E04\u0E23\u0E1A ${single19.circuitBreaker?.consecutivePlayMisses ?? 2} \u0E23\u0E2D\u0E1A \u0E41\u0E25\u0E30\u0E01\u0E33\u0E25\u0E31\u0E07\u0E08\u0E33\u0E25\u0E2D\u0E07\u0E1C\u0E25\u0E40\u0E1A\u0E37\u0E49\u0E2D\u0E07\u0E2B\u0E25\u0E31\u0E07\u0E08\u0E19\u0E01\u0E27\u0E48\u0E32\u0E08\u0E30\u0E01\u0E25\u0E31\u0E1A\u0E21\u0E32\u0E40\u0E02\u0E49\u0E32\u0E40\u0E1B\u0E49\u0E32\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E19\u0E49\u0E2D\u0E22 1 \u0E23\u0E2D\u0E1A
 #\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27 #\u0E2B\u0E27\u0E22\u0E1E\u0E31\u0E12\u0E19\u0E32 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27` : `\u{1F1F1}\u{1F1E6} \u0E2A\u0E23\u0E38\u0E1B\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27\u0E1E\u0E31\u0E12\u0E19\u0E32 \u0E1B\u0E23\u0E30\u0E08\u0E33${upcoming.drawDateThai} \u{1F1F1}\u{1F1E6}
-(Engine V5 \u0E23\u0E39\u0E14 1 \u0E15\u0E31\u0E27 19 \u0E1B\u0E23\u0E30\u0E15\u0E39 \u0E1A\u0E19+\u0E25\u0E48\u0E32\u0E07 \u2022 ${single19.signalActionLabel})
+(Engine V6.0 \u0E23\u0E39\u0E14 1 \u0E15\u0E31\u0E27 19 \u0E1B\u0E23\u0E30\u0E15\u0E39 \u0E1A\u0E19+\u0E25\u0E48\u0E32\u0E07 \u2022 ${single19.signalActionLabel})
 \u{1F4CA} Backtest 35 \u0E07\u0E27\u0E14: ${single19.hitRatePercent}% (PLAY ${single19.gatedHitRatePercent}%) | 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14: ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%)
 
 \u{1F525} \u3010 \u0E15\u0E31\u0E27\u0E40\u0E14\u0E35\u0E22\u0E27\u0E40\u0E19\u0E49\u0E19\u0E46 \u0E23\u0E39\u0E14 1 \u0E15\u0E31\u0E27 19 \u0E1B\u0E23\u0E30\u0E15\u0E39 \u0E1A\u0E19+\u0E25\u0E48\u0E32\u0E07 \u3011:  \u2B50 ${mainD} \u2B50  (\u0E04\u0E49\u0E32\u0E07 4 \u0E15\u0E33\u0E41\u0E2B\u0E19\u0E48\u0E07 ${single19.primaryPick.dueGap4Pos} \u0E07\u0E27\u0E14 \u2022 \u0E04\u0E30\u0E41\u0E19\u0E19 ${single19.primaryPick.score}/100)
 \u{1F6E1}\uFE0F \u0E15\u0E31\u0E27\u0E01\u0E31\u0E19\u0E23\u0E2D\u0E07: ${secD} (\u0E04\u0E49\u0E32\u0E07 ${single19.backupPick.dueGap4Pos} \u0E07\u0E27\u0E14)
 
 \u{1F3AF} \u0E40\u0E08\u0E32\u0E30 2 \u0E15\u0E31\u0E27\u0E1A\u0E19 (5 \u0E0A\u0E38\u0E14\u0E04\u0E31\u0E14\u0E1E\u0E34\u0E40\u0E28\u0E29): ${top2List.slice(0, 5).join(" - ")}
-\u{1F3AF} \u0E40\u0E08\u0E32\u0E30 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07 (\u0E40\u0E2D\u0E19\u0E08\u0E34\u0E19\u0E25\u0E48\u0E32\u0E07 V5): ${bot2List.slice(0, 4).join(" - ")}
+\u{1F3AF} \u0E40\u0E08\u0E32\u0E30 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07 (\u0E40\u0E2D\u0E19\u0E08\u0E34\u0E19\u0E25\u0E48\u0E32\u0E07 V6.0): ${bot2List.slice(0, 4).join(" - ")}
 
 \u{1F451} \u3010 \u0E1F\u0E31\u0E19\u0E18\u0E07 3 \u0E15\u0E31\u0E27\u0E40\u0E15\u0E47\u0E07 \u0E40\u0E21\u0E47\u0E14\u0E40\u0E14\u0E35\u0E22\u0E27 \u3011:  \u{1F31F} ${conv3D.mainPick} \u{1F31F}
 \u{1F48E} \u0E0A\u0E38\u0E14 6 \u0E01\u0E25\u0E31\u0E1A (6 \u0E1B\u0E23\u0E30\u0E15\u0E39\u0E40\u0E15\u0E47\u0E07-\u0E42\u0E15\u0E4A\u0E14): ${conv3D.permutations6.join(" - ")}
 
-\u{1F6E1}\uFE0F \u3010 \u0E1E\u0E2D\u0E23\u0E4C\u0E15 15 \u0E0A\u0E38\u0E14 V5 (13 \u0E0A\u0E38\u0E14\u0E2B\u0E25\u0E31\u0E01 + 2 \u0E40\u0E01\u0E23\u0E32\u0E30\u0E01\u0E31\u0E19\u0E40\u0E1A\u0E34\u0E49\u0E25) \u3011:
+\u{1F6E1}\uFE0F \u3010 \u0E1E\u0E2D\u0E23\u0E4C\u0E15 15 \u0E0A\u0E38\u0E14 V6.0 (\u0E04\u0E31\u0E14\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E40\u0E25\u0E02\u0E44\u0E21\u0E48\u0E0B\u0E49\u0E33\u0E2B\u0E25\u0E31\u0E01) \u3011:
 \u{1F947} Tier 1 (\u0E40\u0E21\u0E47\u0E14\u0E17\u0E2D\u0E07): ${conv3D.fifteenSetsPortfolio.tier1Gold.join(" - ")}
 \u{1F948} Tier 2 (\u0E40\u0E21\u0E47\u0E14\u0E40\u0E07\u0E34\u0E19): ${conv3D.fifteenSetsPortfolio.tier2Silver.join(" - ")}
-\u{1F949} Tier 3 (\u0E2B\u0E25\u0E31\u0E01\u0E40\u0E2A\u0E23\u0E34\u0E21 + \u0E01\u0E31\u0E19\u0E40\u0E1A\u0E34\u0E49\u0E25): ${conv3D.fifteenSetsPortfolio.tier3Shield.join(" - ")}
+\u{1F949} Tier 3 (\u0E2B\u0E25\u0E31\u0E01\u0E40\u0E2A\u0E23\u0E34\u0E21): ${conv3D.fifteenSetsPortfolio.tier3Shield.join(" - ")}
 
 \u2B50 4 \u0E15\u0E31\u0E27\u0E41\u0E08\u0E47\u0E01\u0E1E\u0E2D\u0E15\u0E40\u0E2A\u0E23\u0E34\u0E21: ${conv3D.fourDigitJackpot}
 \u{1F409} \u0E19\u0E32\u0E21\u0E2A\u0E31\u0E15\u0E27\u0E4C\u0E21\u0E07\u0E04\u0E25: ${conv3D.animalLink.name} (${conv3D.animalLink.number}) / ${conv3D.animalBackup.name} (${conv3D.animalBackup.number})
@@ -4541,7 +16389,6 @@ app.post("/api/ai/analyze", async (req, res) => {
 \u23F8\uFE0F \u0E23\u0E30\u0E1A\u0E1A Circuit Breaker \u0E17\u0E33\u0E07\u0E32\u0E19\u0E2D\u0E31\u0E15\u0E42\u0E19\u0E21\u0E31\u0E15\u0E34: \u0E2A\u0E16\u0E32\u0E19\u0E30 PLAY \u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E15\u0E48\u0E2D\u0E01\u0E31\u0E19\u0E04\u0E23\u0E1A ${single19.circuitBreaker?.consecutivePlayMisses ?? 2} \u0E23\u0E2D\u0E1A \u0E08\u0E36\u0E07\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19\u0E2A\u0E16\u0E32\u0E19\u0E30\u0E23\u0E2D\u0E1A\u0E1B\u0E31\u0E08\u0E08\u0E38\u0E1A\u0E31\u0E19\u0E40\u0E1B\u0E47\u0E19 COOL-DOWN \u0E41\u0E25\u0E30\u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27 \u0E08\u0E19\u0E01\u0E27\u0E48\u0E32\u0E23\u0E30\u0E1A\u0E1A\u0E08\u0E30\u0E08\u0E33\u0E25\u0E2D\u0E07\u0E1C\u0E25\u0E41\u0E25\u0E49\u0E27\u0E01\u0E25\u0E31\u0E1A\u0E21\u0E32\u0E40\u0E02\u0E49\u0E32\u0E40\u0E1B\u0E49\u0E32\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E19\u0E49\u0E2D\u0E22 1 \u0E23\u0E2D\u0E1A\u0E08\u0E36\u0E07\u0E08\u0E30\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E01\u0E15\u0E32\u0E21\u0E1B\u0E01\u0E15\u0E34
 ${cfg.hashtags}`;
     }
-    const shieldList = defaultConv3D.doubleShieldSets || [];
     const animalLine = cfg.hasAnimals ? `
 \u{1F409} \u0E19\u0E32\u0E21\u0E2A\u0E31\u0E15\u0E27\u0E4C\u0E21\u0E07\u0E04\u0E25: ${defaultConv3D.animalLink.name} (${defaultConv3D.animalLink.number}) / ${defaultConv3D.animalBackup.name} (${defaultConv3D.animalBackup.number})` : "";
     return `${cfg.flag} \u0E2A\u0E23\u0E38\u0E1B\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07${cfg.name} \u0E1B\u0E23\u0E30\u0E08\u0E33${dateLabel} ${cfg.flag}
@@ -4557,10 +16404,10 @@ ${cfg.hashtags}`;
 \u{1F451} \u3010 \u0E1F\u0E31\u0E19\u0E18\u0E07 3 \u0E15\u0E31\u0E27\u0E40\u0E15\u0E47\u0E07 \u0E40\u0E21\u0E47\u0E14\u0E40\u0E14\u0E35\u0E22\u0E27 \u3011:  \u{1F31F} ${pick3} \u{1F31F}
 \u{1F48E} \u0E0A\u0E38\u0E14 6 \u0E01\u0E25\u0E31\u0E1A (6 \u0E1B\u0E23\u0E30\u0E15\u0E39\u0E40\u0E15\u0E47\u0E07-\u0E42\u0E15\u0E4A\u0E14): ${perms.join(" - ")}
 
-\u{1F6E1}\uFE0F \u3010 \u0E1E\u0E2D\u0E23\u0E4C\u0E15 15 \u0E0A\u0E38\u0E14 V6.0 (13 \u0E0A\u0E38\u0E14\u0E2B\u0E25\u0E31\u0E01 + ${shieldList.length} \u0E40\u0E01\u0E23\u0E32\u0E30\u0E01\u0E31\u0E19\u0E40\u0E1A\u0E34\u0E49\u0E25) \u3011:
+\u{1F6E1}\uFE0F \u3010 \u0E1E\u0E2D\u0E23\u0E4C\u0E15 15 \u0E0A\u0E38\u0E14 V6.0 (\u0E04\u0E31\u0E14\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E40\u0E25\u0E02\u0E44\u0E21\u0E48\u0E0B\u0E49\u0E33\u0E2B\u0E25\u0E31\u0E01) \u3011:
 \u{1F947} Tier 1 (\u0E40\u0E21\u0E47\u0E14\u0E17\u0E2D\u0E07): ${defaultConv3D.fifteenSetsPortfolio.tier1Gold.join(" - ")}
 \u{1F948} Tier 2 (\u0E40\u0E21\u0E47\u0E14\u0E40\u0E07\u0E34\u0E19): ${defaultConv3D.fifteenSetsPortfolio.tier2Silver.join(" - ")}
-\u{1F949} Tier 3 (\u0E2B\u0E25\u0E31\u0E01\u0E40\u0E2A\u0E23\u0E34\u0E21 + \u0E01\u0E31\u0E19\u0E40\u0E1A\u0E34\u0E49\u0E25): ${defaultConv3D.fifteenSetsPortfolio.tier3Shield.join(" - ")}
+\u{1F949} Tier 3 (\u0E2B\u0E25\u0E31\u0E01\u0E40\u0E2A\u0E23\u0E34\u0E21): ${defaultConv3D.fifteenSetsPortfolio.tier3Shield.join(" - ")}
 
 \u2B50 ${cfg.fourDigitsLabel} \u0E41\u0E08\u0E47\u0E01\u0E1E\u0E2D\u0E15\u0E40\u0E2A\u0E23\u0E34\u0E21: ${jackpot4}${animalLine}
 
@@ -4691,10 +16538,24 @@ ${cfg.hashtags}`;
       const clean = text.replace(/```json/g, "").replace(/```/g, "").trim();
       parsedData = JSON.parse(clean);
     }
+    const isNonDouble2D = (s) => typeof s === "string" && /^\d{2}$/.test(s) && s[0] !== s[1];
+    const isNonDouble3D = (s) => typeof s === "string" && /^\d{3}$/.test(s) && s[0] !== s[1] && s[1] !== s[2] && s[0] !== s[2];
+    const filter2D = (arr, fallback) => {
+      const cleaned = Array.isArray(arr) ? arr.filter(isNonDouble2D) : [];
+      return cleaned.length > 0 ? cleaned : fallback;
+    };
+    const filter3D = (arr, fallback) => {
+      const cleaned = Array.isArray(arr) ? arr.filter(isNonDouble3D) : [];
+      return cleaned.length > 0 ? cleaned : fallback;
+    };
     const conv3D = parsedData.threeDigitConviction || defaultConv3D;
-    const main3D = conv3D.mainPick || defaultConv3D.mainPick;
-    const top2List = parsedData.twoDigitsTop || defaultConv3D.derivedTwoDigits.topList;
-    const bot2List = parsedData.twoDigitsBottom || defaultConv3D.derivedTwoDigits.bottomList;
+    const main3D = isNonDouble3D(conv3D.mainPick) ? conv3D.mainPick : defaultConv3D.mainPick;
+    const top2List = filter2D(parsedData.twoDigitsTop, defaultConv3D.derivedTwoDigits.topList);
+    const bot2List = filter2D(parsedData.twoDigitsBottom, defaultConv3D.derivedTwoDigits.bottomList);
+    const cleanSupporting3D = filter3D(conv3D.supportingPicks, defaultConv3D.supportingPicks);
+    const cleanPerms6 = filter3D(conv3D.permutations6, defaultConv3D.permutations6);
+    const cleanDirect3D = filter3D(parsedData.threeDigitsDirect, [main3D, ...cleanSupporting3D]);
+    const cleanSwap3D = filter3D(parsedData.threeDigitsSwap, cleanPerms6.filter((x) => x !== main3D));
     const result = {
       lotteryType,
       targetDrawDate: upcoming.drawDate,
@@ -4708,13 +16569,18 @@ ${cfg.hashtags}`;
         mainPick: main3D,
         confidenceScore: conv3D.confidenceScore || defaultConv3D.confidenceScore,
         positionBreakdown: conv3D.positionBreakdown || defaultConv3D.positionBreakdown,
-        supportingPicks: conv3D.supportingPicks || defaultConv3D.supportingPicks,
-        permutations6: conv3D.permutations6 || defaultConv3D.permutations6,
+        supportingPicks: cleanSupporting3D,
+        permutations6: cleanPerms6,
         wheeling4Digits: conv3D.wheeling4Digits || defaultConv3D.wheeling4Digits,
-        wheeling4Sets: conv3D.wheeling4Sets || defaultConv3D.wheeling4Sets,
+        wheeling4Sets: filter3D(conv3D.wheeling4Sets, defaultConv3D.wheeling4Sets),
         wheeling5Digits: conv3D.wheeling5Digits || defaultConv3D.wheeling5Digits,
-        wheeling5Sets: conv3D.wheeling5Sets || defaultConv3D.wheeling5Sets,
-        derivedTwoDigits: conv3D.derivedTwoDigits || defaultConv3D.derivedTwoDigits,
+        wheeling5Sets: filter3D(conv3D.wheeling5Sets, defaultConv3D.wheeling5Sets),
+        derivedTwoDigits: {
+          top: top2List[0] || defaultConv3D.derivedTwoDigits.top,
+          bottom: bot2List[0] || defaultConv3D.derivedTwoDigits.bottom,
+          topList: top2List,
+          bottomList: bot2List
+        },
         fourDigitJackpot: conv3D.fourDigitJackpot || defaultConv3D.fourDigitJackpot,
         totalSum: conv3D.totalSum || defaultConv3D.totalSum,
         animalLink: conv3D.animalLink || defaultConv3D.animalLink,
@@ -4722,8 +16588,8 @@ ${cfg.hashtags}`;
       },
       fourDigitConviction: defaultConv4D,
       fourDigitsSet: parsedData.fourDigitsSet || [defaultConv3D.fourDigitJackpot, ...defaultConv4D.supportingPicks],
-      threeDigitsDirect: parsedData.threeDigitsDirect || [main3D, ...defaultConv3D.supportingPicks],
-      threeDigitsSwap: parsedData.threeDigitsSwap || defaultConv3D.permutations6.filter((x) => x !== main3D),
+      threeDigitsDirect: cleanDirect3D,
+      threeDigitsSwap: cleanSwap3D,
       twoDigitsTop: top2List,
       twoDigitsBottom: bot2List,
       animalPicks: cfg.hasAnimals ? parsedData.animalPicks || [
@@ -5037,62 +16903,38 @@ function getAlertTimeInfoForLottery(lt) {
   if (lt === "hanoi" || lt === "malay") {
     return computeTargetAlertTime(2, telegramConfig.earlyAlertTime || "16:30");
   }
+  if (isStockLottery(lt)) {
+    return computeTargetAlertTime(1, LOTTERY_CONFIGS[lt].defaultAlertTime);
+  }
   return computeTargetAlertTime(2, telegramConfig.preDrawAlertTime || LOTTERY_CONFIGS[lt].defaultAlertTime);
 }
 function buildDefaultTelegramMessage(upcoming, stats, lotteryType = "lao") {
   const cfg = LOTTERY_CONFIGS[lotteryType];
   const conv3D = stats.threeDigitConviction;
   const single19 = stats.singleDigit19Door;
-  const alertTimeStr = getAlertTimeInfoForLottery(lotteryType).label;
-  const isPreDrawLottery = (cfg.alertDaysBefore || 0) >= 1;
-  const drawWhenLabel = upcoming.daysUntilDraw === 0 ? "\u0E2D\u0E2D\u0E01\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49" : upcoming.daysUntilDraw === 1 ? "\u0E2D\u0E2D\u0E01\u0E1E\u0E23\u0E38\u0E48\u0E07\u0E19\u0E35\u0E49" : isPreDrawLottery ? "\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E25\u0E48\u0E27\u0E07\u0E2B\u0E19\u0E49\u0E32 1 \u0E27\u0E31\u0E19" : "\u0E07\u0E27\u0E14\u0E16\u0E31\u0E14\u0E44\u0E1B";
-  const alertTimingSuffix = isPreDrawLottery ? " (\u0E01\u0E48\u0E2D\u0E19\u0E2B\u0E27\u0E22\u0E2D\u0E2D\u0E01 1 \u0E27\u0E31\u0E19)" : "";
   const mainD = single19.primaryPick.digit;
   const secD = single19.backupPick.digit;
   const top2Str = (conv3D.derivedTwoDigits.topList || [conv3D.derivedTwoDigits.top]).slice(0, 5).join(" - ");
   const bot2Str = (conv3D.derivedTwoDigits.bottomList || [conv3D.derivedTwoDigits.bottom]).slice(0, 4).join(" - ");
-  const doubleShields = (conv3D.doubleShieldSets || conv3D.fifteenSetsPortfolio.doubleShieldSets || []).join(" - ");
-  const animalLine = cfg.hasAnimals ? `
-\u{1F409} <b>\u0E19\u0E32\u0E21\u0E2A\u0E31\u0E15\u0E27\u0E4C\u0E21\u0E07\u0E04\u0E25:</b> ${escapeHtml(conv3D.animalLink.name)} (${conv3D.animalLink.number}) / ${escapeHtml(conv3D.animalBackup.name)} (${conv3D.animalBackup.number})` : "";
-  const closeHint = lotteryType === "lao" ? "20:00 \u0E19." : lotteryType === "baac" ? "10:15 \u0E19." : lotteryType === "gsb" ? "10:15 \u0E19." : lotteryType === "thai" ? "15:00 \u0E19." : "18:00 \u0E19.";
+  const direct3D5Str = Array.from(/* @__PURE__ */ new Set([conv3D.mainPick, ...conv3D.supportingPicks || []])).slice(0, 5).join(" - ");
   if (single19.signalAction === "COOL_DOWN") {
     const missCount = single19.circuitBreaker?.consecutivePlayMisses ?? 2;
-    return `${cfg.flag}<b>\u3010 \u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01\u0E01\u0E25\u0E38\u0E48\u0E21! ${escapeHtml(cfg.name)}${drawWhenLabel} \u3011</b>${cfg.flag}
-\u23F0 \u0E40\u0E27\u0E25\u0E32\u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19 ${alertTimeStr}${alertTimingSuffix} (\u0E2B\u0E27\u0E22\u0E2D\u0E2D\u0E01\u0E40\u0E27\u0E25\u0E32 ${cfg.drawTimeLabel})
-\u{1F4C5} \u0E07\u0E27\u0E14\u0E1B\u0E23\u0E30\u0E08\u0E33${escapeHtml(upcoming.drawDateThai)}
-\u{1F6A6} <b>\u0E2A\u0E16\u0E32\u0E19\u0E30\u0E15\u0E31\u0E27\u0E01\u0E23\u0E2D\u0E07 V6.0 (Circuit Breaker):</b> ${escapeHtml(single19.signalActionLabel)}
-\u{1F4CA} <i>35 \u0E07\u0E27\u0E14\u0E40\u0E02\u0E49\u0E32 ${single19.hitRatePercent}% (PLAY ${single19.gatedHitRatePercent}%) \u2022 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%)</i>
+    return `${cfg.flag} <b>${escapeHtml(cfg.name)}</b>
+\u{1F4C5} ${escapeHtml(upcoming.drawDateThai)} \u2022 \u0E40\u0E27\u0E25\u0E32\u0E2D\u0E2D\u0E01\u0E1C\u0E25 ${cfg.drawTimeLabel}
+\u{1F6A6} <b>\u0E2A\u0E16\u0E32\u0E19\u0E30\u0E23\u0E2D\u0E1A\u0E19\u0E35\u0E49:</b> ${escapeHtml(single19.signalActionLabel)}
 
-\u23F8\uFE0F <b>\u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27 (\u0E1E\u0E31\u0E01\u0E14\u0E39\u0E40\u0E0A\u0E34\u0E07):</b>
-\u0E15\u0E23\u0E27\u0E08\u0E2A\u0E2D\u0E1A\u0E1B\u0E23\u0E30\u0E27\u0E31\u0E15\u0E34\u0E22\u0E49\u0E2D\u0E19\u0E2B\u0E25\u0E31\u0E07\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E23\u0E2D\u0E1A\u0E17\u0E35\u0E48\u0E2A\u0E31\u0E48\u0E07 <b>PLAY</b> \u0E1E\u0E1A\u0E27\u0E48\u0E32\u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E15\u0E48\u0E2D\u0E01\u0E31\u0E19\u0E04\u0E23\u0E1A <b>${missCount} \u0E23\u0E2D\u0E1A</b> \u0E23\u0E30\u0E1A\u0E1A Circuit Breaker \u0E08\u0E36\u0E07\u0E1E\u0E31\u0E01\u0E01\u0E32\u0E23\u0E41\u0E2A\u0E14\u0E07\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27\u0E40\u0E1E\u0E37\u0E48\u0E2D\u0E16\u0E19\u0E2D\u0E21\u0E40\u0E07\u0E34\u0E19\u0E15\u0E49\u0E19
-
-\u{1F504} <b>\u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02\u0E01\u0E32\u0E23\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E01:</b>
-\u0E23\u0E30\u0E1A\u0E1A\u0E01\u0E33\u0E25\u0E31\u0E07\u0E08\u0E33\u0E25\u0E2D\u0E07\u0E1C\u0E25\u0E40\u0E1A\u0E37\u0E49\u0E2D\u0E07\u0E2B\u0E25\u0E31\u0E07\u0E15\u0E48\u0E2D\u0E40\u0E19\u0E37\u0E48\u0E2D\u0E07 \u0E08\u0E19\u0E01\u0E27\u0E48\u0E32\u0E23\u0E2D\u0E1A <b>PLAY</b> \u0E08\u0E30\u0E01\u0E25\u0E31\u0E1A\u0E21\u0E32\u0E40\u0E02\u0E49\u0E32\u0E40\u0E1B\u0E49\u0E32\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E19\u0E49\u0E2D\u0E22 <b>1 \u0E23\u0E2D\u0E1A</b> \u0E08\u0E36\u0E07\u0E08\u0E30\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E01\u0E01\u0E25\u0E31\u0E1A\u0E21\u0E32\u0E41\u0E2A\u0E14\u0E07\u0E2A\u0E16\u0E32\u0E19\u0E30 PLAY \u0E41\u0E25\u0E30\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E15\u0E32\u0E21\u0E1B\u0E01\u0E15\u0E34\u0E04\u0E23\u0E31\u0E1A \u{1F64F}\u2728`;
+\u23F8\uFE0F <b>\u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27</b>
+\u0E2A\u0E16\u0E32\u0E19\u0E30 PLAY \u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E15\u0E48\u0E2D\u0E01\u0E31\u0E19\u0E04\u0E23\u0E1A ${missCount} \u0E23\u0E2D\u0E1A \u0E23\u0E30\u0E1A\u0E1A\u0E08\u0E30\u0E08\u0E33\u0E25\u0E2D\u0E07\u0E1C\u0E25\u0E08\u0E19\u0E01\u0E27\u0E48\u0E32\u0E23\u0E2D\u0E1A PLAY \u0E01\u0E25\u0E31\u0E1A\u0E21\u0E32\u0E40\u0E02\u0E49\u0E32\u0E40\u0E1B\u0E49\u0E32\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E19\u0E49\u0E2D\u0E22 1 \u0E23\u0E2D\u0E1A \u0E08\u0E36\u0E07\u0E08\u0E30\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E01\u0E15\u0E32\u0E21\u0E1B\u0E01\u0E15\u0E34`;
   }
-  return `${cfg.flag}<b>\u3010 \u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01\u0E01\u0E25\u0E38\u0E48\u0E21! ${escapeHtml(cfg.name)}${drawWhenLabel} \u3011</b>${cfg.flag}
-\u23F0 \u0E40\u0E27\u0E25\u0E32\u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19 ${alertTimeStr}${alertTimingSuffix} (\u0E2B\u0E27\u0E22\u0E2D\u0E2D\u0E01\u0E40\u0E27\u0E25\u0E32 ${cfg.drawTimeLabel})
-\u{1F4C5} \u0E07\u0E27\u0E14\u0E1B\u0E23\u0E30\u0E08\u0E33${escapeHtml(upcoming.drawDateThai)}
-\u{1F6A6} <b>\u0E2A\u0E16\u0E32\u0E19\u0E30\u0E15\u0E31\u0E27\u0E01\u0E23\u0E2D\u0E07 V6.0:</b> ${escapeHtml(single19.signalActionLabel)}
-\u{1F4CA} <i>35 \u0E07\u0E27\u0E14\u0E40\u0E02\u0E49\u0E32 ${single19.hitRatePercent}% (PLAY ${single19.gatedHitRatePercent}%) \u2022 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%) \u2022 \u0E04\u0E38\u0E21 2 \u0E15\u0E31\u0E27 ${single19.last12DualHitDraws}/${single19.last12Tested} (${single19.last12DualRatePercent}%)</i>
+  return `${cfg.flag} <b>${escapeHtml(cfg.name)}</b>
+\u{1F4C5} ${escapeHtml(upcoming.drawDateThai)} \u2022 \u0E40\u0E27\u0E25\u0E32\u0E2D\u0E2D\u0E01\u0E1C\u0E25 ${cfg.drawTimeLabel}
+\u{1F6A6} <b>\u0E2A\u0E16\u0E32\u0E19\u0E30\u0E23\u0E2D\u0E1A\u0E19\u0E35\u0E49:</b> ${escapeHtml(single19.signalActionLabel)}
 
-\u{1F525} <b>\u0E23\u0E39\u0E14 1 \u0E15\u0E31\u0E27 19 \u0E1B\u0E23\u0E30\u0E15\u0E39 \u0E1A\u0E19+\u0E25\u0E48\u0E32\u0E07 (\u0E15\u0E31\u0E27\u0E40\u0E14\u0E35\u0E22\u0E27\u0E40\u0E19\u0E49\u0E19\u0E46):</b> \u{1F31F} <code>${mainD}</code> \u{1F31F} (\u0E04\u0E49\u0E32\u0E07 ${single19.primaryPick.dueGap4Pos} \u0E07\u0E27\u0E14 \u2022 \u0E04\u0E30\u0E41\u0E19\u0E19 ${single19.primaryPick.score})
-\u{1F6E1}\uFE0F <b>\u0E15\u0E31\u0E27\u0E01\u0E31\u0E19\u0E23\u0E2D\u0E07:</b> <code>${secD}</code> (\u0E04\u0E49\u0E32\u0E07 ${single19.backupPick.dueGap4Pos} \u0E07\u0E27\u0E14)
-
-\u{1F3AF} <b>2 \u0E15\u0E31\u0E27\u0E1A\u0E19 (5 \u0E0A\u0E38\u0E14\u0E04\u0E31\u0E14\u0E1E\u0E34\u0E40\u0E28\u0E29):</b> <code>${top2Str}</code>
-\u{1F3AF} <b>2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07 (\u0E40\u0E2D\u0E19\u0E08\u0E34\u0E19\u0E25\u0E48\u0E32\u0E07 V6.0):</b> <code>${bot2Str}</code>
-
-\u{1F451} <b>\u0E1F\u0E31\u0E19\u0E18\u0E07 3 \u0E15\u0E31\u0E27\u0E40\u0E15\u0E47\u0E07 \u0E40\u0E21\u0E47\u0E14\u0E40\u0E14\u0E35\u0E22\u0E27:</b> <code>${conv3D.mainPick}</code>
-\u{1F48E} <b>\u0E0A\u0E38\u0E14 6 \u0E01\u0E25\u0E31\u0E1A (\u0E40\u0E15\u0E47\u0E07-\u0E42\u0E15\u0E4A\u0E14):</b> <code>${conv3D.permutations6.join(" - ")}</code>
-
-\u{1F6E1}\uFE0F <b>\u0E1E\u0E2D\u0E23\u0E4C\u0E15 15 \u0E0A\u0E38\u0E14 V6.0 (13 \u0E0A\u0E38\u0E14\u0E2B\u0E25\u0E31\u0E01 + 2 \u0E40\u0E01\u0E23\u0E32\u0E30\u0E01\u0E31\u0E19\u0E40\u0E1A\u0E34\u0E49\u0E25):</b>
-\u{1F947} <b>Tier 1 (\u0E40\u0E21\u0E47\u0E14\u0E17\u0E2D\u0E07):</b> <code>${conv3D.fifteenSetsPortfolio.tier1Gold.join(" - ")}</code>
-\u{1F948} <b>Tier 2 (\u0E40\u0E21\u0E47\u0E14\u0E40\u0E07\u0E34\u0E19):</b> <code>${conv3D.fifteenSetsPortfolio.tier2Silver.join(" - ")}</code>
-\u{1F949} <b>Tier 3 (\u0E2B\u0E25\u0E31\u0E01\u0E40\u0E2A\u0E23\u0E34\u0E21 + \u0E01\u0E31\u0E19\u0E40\u0E1A\u0E34\u0E49\u0E25):</b> <code>${conv3D.fifteenSetsPortfolio.tier3Shield.join(" - ")}</code>${doubleShields ? `
-\u{1F6E1}\uFE0F <b>\u0E40\u0E01\u0E23\u0E32\u0E30\u0E01\u0E31\u0E19\u0E40\u0E1A\u0E34\u0E49\u0E25:</b> <code>${doubleShields}</code>` : ""}
-
-\u2B50 <b>${escapeHtml(cfg.fourDigitsLabel)} \u0E41\u0E08\u0E47\u0E01\u0E1E\u0E2D\u0E15\u0E40\u0E2A\u0E23\u0E34\u0E21:</b> <code>${conv3D.fourDigitJackpot}</code>${animalLine}
-
-\u26A0\uFE0F <i>\u0E23\u0E30\u0E1A\u0E1A\u0E1B\u0E34\u0E14\u0E23\u0E31\u0E1A\u0E41\u0E17\u0E07\u0E1B\u0E23\u0E30\u0E21\u0E32\u0E13 ${closeHint} \u0E41\u0E19\u0E30\u0E19\u0E33\u0E40\u0E14\u0E34\u0E19\u0E40\u0E07\u0E34\u0E19\u0E2A\u0E21\u0E48\u0E33\u0E40\u0E2A\u0E21\u0E2D\u0E15\u0E32\u0E21\u0E2A\u0E16\u0E32\u0E19\u0E30 Signal Gate \u0E14\u0E49\u0E32\u0E19\u0E1A\u0E19\u0E04\u0E23\u0E31\u0E1A</i> \u{1F4B0}\u2728`;
+\u{1F525} <b>\u0E40\u0E25\u0E02\u0E23\u0E39\u0E14\u0E2B\u0E25\u0E31\u0E01:</b> <code>${mainD}</code>
+\u{1F6E1}\uFE0F <b>\u0E40\u0E25\u0E02\u0E23\u0E39\u0E14\u0E23\u0E2D\u0E07:</b> <code>${secD}</code>
+\u{1F3AF} <b>\u0E40\u0E08\u0E32\u0E30 2 \u0E15\u0E31\u0E27\u0E1A\u0E19:</b> <code>${top2Str}</code>
+\u{1F3AF} <b>\u0E40\u0E08\u0E32\u0E30 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07:</b> <code>${bot2Str}</code>
+\u{1F451} <b>\u0E40\u0E08\u0E32\u0E30 3 \u0E15\u0E31\u0E27\u0E15\u0E23\u0E07 5 \u0E0A\u0E38\u0E14:</b> <code>${direct3D5Str}</code>`;
 }
 function getTelegramSchedulerStatus() {
   const now = /* @__PURE__ */ new Date();
@@ -5159,6 +17001,135 @@ function getTelegramSchedulerStatus() {
     runtimeMode: isVercelRuntime ? "vercel-serverless" : "node-server"
   };
 }
+var CLAIM_SENDING_TTL_SEC = 300;
+var CLAIM_SENT_TTL_SEC = 9e4;
+var MEMORY_DEDUP_MS = 25 * 60 * 60 * 1e3;
+var MANUAL_DEDUP_MS = 15 * 1e3;
+var inFlightOrSentClaims = /* @__PURE__ */ new Map();
+var recentDispatchHashes = /* @__PURE__ */ new Map();
+function getRedisRestConfig() {
+  const url = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "").trim().replace(/\/+$/, "");
+  const token = (process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "").trim();
+  if (!url || !token) return null;
+  return { url, token };
+}
+async function execRedisRestCommand(args) {
+  const cfg = getRedisRestConfig();
+  if (!cfg) return null;
+  try {
+    const res = await fetch(cfg.url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${cfg.token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(args),
+      signal: AbortSignal.timeout(4e3)
+    });
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => null);
+    return data && "result" in data ? data.result : null;
+  } catch {
+    return null;
+  }
+}
+function buildTelegramClaimKey(chatIds, lotteryType, todayStr) {
+  const sortedChats = [...chatIds].sort().join(",");
+  const chatHash = import_crypto.default.createHash("sha256").update(sortedChats || "default").digest("hex").slice(0, 12);
+  return `tg_alert_claim:${chatHash}:${lotteryType}:${todayStr}`;
+}
+function syncTelegramConfigFlagsFromDisk() {
+  const disk = readJsonFile(TELEGRAM_CONFIG_FILENAME);
+  if (!disk) return;
+  const mergeNewerDates = (diskMap, memMap) => {
+    const out = { ...memMap || {} };
+    for (const [k, v] of Object.entries(diskMap || {})) {
+      const key = k;
+      if (v && (!out[key] || v > out[key])) {
+        out[key] = v;
+      }
+    }
+    return out;
+  };
+  telegramConfig.lastNotifiedByType = mergeNewerDates(
+    disk.lastNotifiedByType,
+    telegramConfig.lastNotifiedByType
+  );
+  telegramConfig.lastAttemptByType = mergeNewerDates(
+    disk.lastAttemptByType,
+    telegramConfig.lastAttemptByType
+  );
+  if (disk.lastNotifiedDate && (!telegramConfig.lastNotifiedDate || disk.lastNotifiedDate > telegramConfig.lastNotifiedDate)) {
+    telegramConfig.lastNotifiedDate = disk.lastNotifiedDate;
+  }
+}
+async function acquireTelegramSendClaim(key) {
+  const safeName = key.replace(/[^a-zA-Z0-9_-]/g, "_");
+  const lockPath = import_path.default.join(RUNTIME_DIR, `.${safeName}.lock`);
+  const now = Date.now();
+  const mem = inFlightOrSentClaims.get(key);
+  if (mem && mem.expiresAt > now) {
+    return { key, lockPath, usedRedis: false, acquired: false, reason: `memory:${mem.status}` };
+  }
+  let usedRedis = false;
+  if (getRedisRestConfig()) {
+    const res = await execRedisRestCommand(["SET", key, `sending:${now}`, "EX", CLAIM_SENDING_TTL_SEC, "NX"]);
+    if (res === "OK") {
+      usedRedis = true;
+    } else if (res !== null) {
+      inFlightOrSentClaims.set(key, { status: "sent", expiresAt: now + CLAIM_SENDING_TTL_SEC * 1e3 });
+      return { key, lockPath, usedRedis: false, acquired: false, reason: "redis:already-claimed" };
+    }
+  }
+  try {
+    const fd = import_fs.default.openSync(lockPath, "wx");
+    import_fs.default.writeFileSync(fd, JSON.stringify({ status: "sending", ts: now }), "utf-8");
+    import_fs.default.closeSync(fd);
+  } catch (err) {
+    if (err?.code === "EEXIST") {
+      try {
+        const existing = JSON.parse(import_fs.default.readFileSync(lockPath, "utf-8"));
+        const isSent = existing?.status === "sent" && now - (existing?.ts || 0) < MEMORY_DEDUP_MS;
+        const isActiveSending = existing?.status === "sending" && now - (existing?.ts || 0) < CLAIM_SENDING_TTL_SEC * 1e3;
+        if (isSent || isActiveSending) {
+          if (usedRedis) await execRedisRestCommand(["DEL", key]);
+          inFlightOrSentClaims.set(key, {
+            status: isSent ? "sent" : "sending",
+            expiresAt: now + (isSent ? MEMORY_DEDUP_MS : CLAIM_SENDING_TTL_SEC * 1e3)
+          });
+          return { key, lockPath, usedRedis: false, acquired: false, reason: `file:${existing?.status}` };
+        }
+        import_fs.default.writeFileSync(lockPath, JSON.stringify({ status: "sending", ts: now }), "utf-8");
+      } catch {
+        if (usedRedis) await execRedisRestCommand(["DEL", key]);
+        return { key, lockPath, usedRedis: false, acquired: false, reason: "file:busy" };
+      }
+    }
+  }
+  inFlightOrSentClaims.set(key, { status: "sending", expiresAt: now + CLAIM_SENDING_TTL_SEC * 1e3 });
+  return { key, lockPath, usedRedis, acquired: true };
+}
+async function markTelegramSendClaimSent(claim) {
+  const now = Date.now();
+  inFlightOrSentClaims.set(claim.key, { status: "sent", expiresAt: now + MEMORY_DEDUP_MS });
+  try {
+    import_fs.default.writeFileSync(claim.lockPath, JSON.stringify({ status: "sent", ts: now }), "utf-8");
+  } catch {
+  }
+  if (claim.usedRedis) {
+    await execRedisRestCommand(["SET", claim.key, `sent:${now}`, "EX", CLAIM_SENT_TTL_SEC]);
+  }
+}
+async function releaseTelegramSendClaimOnFailure(claim) {
+  inFlightOrSentClaims.delete(claim.key);
+  try {
+    if (import_fs.default.existsSync(claim.lockPath)) import_fs.default.unlinkSync(claim.lockPath);
+  } catch {
+  }
+  if (claim.usedRedis) {
+    await execRedisRestCommand(["DEL", claim.key]);
+  }
+}
 async function dispatchTelegramNotification(message, overrideChatId, overrideToken, options) {
   const token = getEffectiveTelegramToken(overrideToken);
   const rawChatId = getEffectiveTelegramChatId(overrideChatId);
@@ -5171,6 +17142,24 @@ async function dispatchTelegramNotification(message, overrideChatId, overrideTok
         isSimulated: false
       };
     }
+    const dedupWindowMs = options?.dedupWindowMs ?? MANUAL_DEDUP_MS;
+    const msgHash = import_crypto.default.createHash("sha256").update(`${[...chatIds].sort().join(",")}|${message.trim()}`).digest("hex").slice(0, 24);
+    const nowMs = Date.now();
+    const lastSentAt = recentDispatchHashes.get(msgHash);
+    if (dedupWindowMs > 0 && lastSentAt && nowMs - lastSentAt < dedupWindowMs) {
+      return {
+        success: true,
+        skippedDuplicate: true,
+        message: "\u0E02\u0E49\u0E32\u0E21\u0E01\u0E32\u0E23\u0E2A\u0E48\u0E07\u0E0B\u0E49\u0E33\u0E2D\u0E31\u0E15\u0E42\u0E19\u0E21\u0E31\u0E15\u0E34 (\u0E02\u0E49\u0E2D\u0E04\u0E27\u0E32\u0E21\u0E40\u0E14\u0E35\u0E22\u0E27\u0E01\u0E31\u0E19\u0E40\u0E1E\u0E34\u0E48\u0E07\u0E16\u0E39\u0E01\u0E2A\u0E48\u0E07\u0E44\u0E1B\u0E41\u0E25\u0E49\u0E27)",
+        isSimulated: false
+      };
+    }
+    if (recentDispatchHashes.size > 200) {
+      for (const [h, ts] of recentDispatchHashes.entries()) {
+        if (nowMs - ts > MEMORY_DEDUP_MS) recentDispatchHashes.delete(h);
+      }
+    }
+    recentDispatchHashes.set(msgHash, nowMs);
     const threadIdStr = (options?.topicThreadId ?? telegramConfig.topicThreadId ?? "").trim();
     const threadId = threadIdStr && /^\d+$/.test(threadIdStr) ? parseInt(threadIdStr, 10) : void 0;
     const shouldPin = options?.pinMessage ?? telegramConfig.pinMessage ?? false;
@@ -5191,7 +17180,8 @@ async function dispatchTelegramNotification(message, overrideChatId, overrideTok
         const response = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(1e4)
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok || !data.ok) {
@@ -5218,7 +17208,8 @@ async function dispatchTelegramNotification(message, overrideChatId, overrideTok
               chat_id: cid,
               message_id: data.result.message_id,
               disable_notification: true
-            })
+            }),
+            signal: AbortSignal.timeout(5e3)
           }).catch(() => {
           });
         }
@@ -5243,6 +17234,7 @@ async function dispatchTelegramNotification(message, overrideChatId, overrideTok
         isSimulated: false
       };
     }
+    recentDispatchHashes.delete(msgHash);
     return {
       success: false,
       message: failures.join(" | "),
@@ -5256,12 +17248,19 @@ async function dispatchTelegramNotification(message, overrideChatId, overrideTok
   };
 }
 var isTelegramSchedulerRunning = false;
+var STOCK_CRON_GROUPS = {
+  stock_morning: ["stock_nikkei_m", "stock_china_m", "stock_hangseng_m", "stock_taiwan"],
+  stock_afternoon: ["stock_nikkei_a", "stock_korea", "stock_china_a", "stock_hangseng_a"],
+  stock_evening: ["stock_singapore", "stock_thai", "stock_india", "stock_egypt"],
+  stock_night: ["stock_russia", "stock_germany", "stock_uk", "stock_dowjones"]
+};
 async function runTelegramAutoScheduler(options) {
   if (isTelegramSchedulerRunning) {
     return { triggered: false, reason: "\u0E01\u0E33\u0E25\u0E31\u0E07\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E23\u0E2D\u0E1A\u0E2A\u0E48\u0E07 Telegram \u0E2D\u0E22\u0E39\u0E48" };
   }
   isTelegramSchedulerRunning = true;
   try {
+    syncTelegramConfigFlagsFromDisk();
     if (!telegramConfig.enabled && !options?.force) {
       return { triggered: false, reason: "\u0E23\u0E30\u0E1A\u0E1A\u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E01\u0E25\u0E38\u0E48\u0E21 Telegram \u0E16\u0E39\u0E01\u0E1B\u0E34\u0E14\u0E2D\u0E22\u0E39\u0E48" };
     }
@@ -5281,6 +17280,11 @@ async function runTelegramAutoScheduler(options) {
       scopedEnabled = enabledLotteries.filter((lt) => lt === "hanoi" || lt === "malay");
     } else if (options?.slot === "lao") {
       scopedEnabled = enabledLotteries.filter((lt) => lt === "lao");
+    } else if (options?.slot && options.slot in STOCK_CRON_GROUPS) {
+      const groupSet = new Set(
+        STOCK_CRON_GROUPS[options.slot]
+      );
+      scopedEnabled = enabledLotteries.filter((lt) => groupSet.has(lt));
     }
     const targetTypes = options?.force ? options.lotteryType ? [options.lotteryType] : scopedEnabled.filter((lt) => isLotteryAlertOnDate(LOTTERY_CONFIGS[lt], bangkokTime)).length > 0 ? scopedEnabled.filter((lt) => isLotteryAlertOnDate(LOTTERY_CONFIGS[lt], bangkokTime)) : [options.lotteryType || "lao"] : options?.lotteryType ? scopedEnabled.filter((lt) => lt === options.lotteryType) : scopedEnabled;
     const dueTypes = [];
@@ -5301,7 +17305,7 @@ async function runTelegramAutoScheduler(options) {
           skipReasons.push(`${cfg.shortName}: \u0E23\u0E2D ${alertInfo.label}`);
           continue;
         }
-        const effectiveCutoffMin = (cfg.alertDaysBefore || 0) >= 1 ? 23 * 60 + 55 : cfg.cutoffTotalMin;
+        const effectiveCutoffMin = (cfg.alertDaysBefore || 0) >= 1 || lt === "stock_dowjones" ? 23 * 60 + 55 : cfg.cutoffTotalMin;
         if (currentTotalMin > effectiveCutoffMin) {
           skipReasons.push(`${cfg.shortName}: \u0E40\u0E25\u0E22\u0E40\u0E27\u0E25\u0E32\u0E2A\u0E48\u0E07\u0E41\u0E25\u0E49\u0E27`);
           continue;
@@ -5323,37 +17327,65 @@ async function runTelegramAutoScheduler(options) {
         reason: skipReasons.length > 0 ? skipReasons.join(" | ") : "\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E16\u0E36\u0E07\u0E23\u0E2D\u0E1A\u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49"
       };
     }
-    await Promise.race([
-      Promise.all(
-        dueTypes.map((lt) => {
-          const st = liveSyncState[lt];
-          const needsFreshSync = !st.lastSyncedAt || Boolean(inFlightSyncPromises[lt]) || Date.now() - new Date(st.lastSyncedAt).getTime() > LIVE_CHECK_COOLDOWN_MS;
-          return needsFreshSync ? syncLotteryFromLiveSource(lt, { force: !st.lastSyncedAt }) : Promise.resolve();
-        })
-      ),
-      new Promise((resolve) => setTimeout(resolve, 7500))
-    ]);
+    if (!options?.skipInternalSync) {
+      await Promise.race([
+        Promise.all(
+          dueTypes.map((lt) => {
+            const st = liveSyncState[lt];
+            const needsFreshSync = !st.lastSyncedAt || Boolean(inFlightSyncPromises[lt]) || Date.now() - new Date(st.lastSyncedAt).getTime() > LIVE_CHECK_COOLDOWN_MS;
+            return needsFreshSync ? syncLotteryFromLiveSource(lt, { force: !st.lastSyncedAt }) : Promise.resolve();
+          })
+        ),
+        new Promise((resolve) => setTimeout(resolve, 6e3))
+      ]);
+    }
     const dispatchedResults = [];
+    const targetChatIds = parseTelegramChatIds(getEffectiveTelegramChatId());
     telegramConfig.lastNotifiedByType = telegramConfig.lastNotifiedByType || {};
     telegramConfig.lastAttemptByType = telegramConfig.lastAttemptByType || {};
     for (const lt of dueTypes) {
+      syncTelegramConfigFlagsFromDisk();
       if (!options?.force && telegramConfig.lastNotifiedByType?.[lt] === todayStr) {
+        skipReasons.push(`${LOTTERY_CONFIGS[lt].shortName}: \u0E2A\u0E48\u0E07\u0E41\u0E25\u0E49\u0E27\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49`);
         continue;
       }
       const cfg = LOTTERY_CONFIGS[lt];
+      let claim = null;
+      if (!options?.force) {
+        const claimKey = buildTelegramClaimKey(targetChatIds, lt, todayStr);
+        claim = await acquireTelegramSendClaim(claimKey);
+        if (!claim.acquired) {
+          skipReasons.push(`${cfg.shortName}: \u0E1B\u0E49\u0E2D\u0E07\u0E01\u0E31\u0E19\u0E2A\u0E48\u0E07\u0E0B\u0E49\u0E33 (${claim.reason || "locked"})`);
+          continue;
+        }
+      }
       const draws = getAllDraws(lt);
       const stats = computeComprehensiveStats(draws, /* @__PURE__ */ new Date(), lt);
       const upcoming = getUpcomingLaoDraw(/* @__PURE__ */ new Date(), cfg.defaultDaysAheadPost, draws, lt);
       const conv3D = stats.threeDigitConviction;
       const autoMsg = buildDefaultTelegramMessage(upcoming, stats, lt);
-      const res = await dispatchTelegramNotification(autoMsg);
+      const res = await dispatchTelegramNotification(autoMsg, void 0, void 0, {
+        dedupWindowMs: options?.force ? MANUAL_DEDUP_MS : CLAIM_SENT_TTL_SEC * 1e3
+      });
       telegramConfig.lastSyncTime = (/* @__PURE__ */ new Date()).toISOString();
       if (res.success && !res.isSimulated) {
         telegramConfig.lastNotifiedByType[lt] = todayStr;
         if (lt === "lao") telegramConfig.lastNotifiedDate = todayStr;
         delete telegramConfig.lastAttemptByType[lt];
+        if (claim) await markTelegramSendClaimSent(claim);
+        saveTelegramConfig(telegramConfig);
+      } else if (res.isSimulated) {
+        telegramConfig.lastAttemptByType[lt] = todayStr;
+        if (claim) await markTelegramSendClaimSent(claim);
+        saveTelegramConfig(telegramConfig);
       } else {
         telegramConfig.lastAttemptByType[lt] = todayStr;
+        if (claim) await releaseTelegramSendClaimOnFailure(claim);
+        saveTelegramConfig(telegramConfig);
+      }
+      if (res.skippedDuplicate) {
+        skipReasons.push(`${cfg.shortName}: \u0E02\u0E49\u0E32\u0E21\u0E02\u0E49\u0E2D\u0E04\u0E27\u0E32\u0E21\u0E0B\u0E49\u0E33\u0E2D\u0E31\u0E15\u0E42\u0E19\u0E21\u0E31\u0E15\u0E34`);
+        continue;
       }
       const targetRecipient = getEffectiveTelegramChatId() || (res.isSimulated ? "\u0E08\u0E33\u0E25\u0E2D\u0E07" : "Telegram Group");
       const logItem = {
@@ -5376,6 +17408,7 @@ async function runTelegramAutoScheduler(options) {
     saveTelegramLogs(telegramLogs);
     return {
       triggered: dispatchedResults.length > 0,
+      reason: dispatchedResults.length === 0 && skipReasons.length > 0 ? skipReasons.join(" | ") : void 0,
       dispatched: dispatchedResults,
       result: dispatchedResults[0]?.result,
       log: dispatchedResults[0]?.log,
@@ -5392,13 +17425,13 @@ app.get("/api/telegram/config", (_req, res) => {
   res.json({ success: true, config: telegramConfig, schedulerStatus: getTelegramSchedulerStatus() });
 });
 app.get("/api/telegram/status", async (_req, res) => {
-  const check = isVercelRuntime || !startupLiveSyncCompleted ? { triggered: false, reason: isVercelRuntime ? "vercel-readonly-status" : "waiting-initial-live-sync" } : await runTelegramAutoScheduler({ source: "heartbeat" });
+  syncTelegramConfigFlagsFromDisk();
   res.json({
     success: true,
     schedulerStatus: getTelegramSchedulerStatus(),
     config: telegramConfig,
     logs: telegramLogs,
-    check
+    check: { triggered: false, reason: "readonly-status" }
   });
 });
 app.post("/api/telegram/config", (req, res) => {
@@ -5573,20 +17606,32 @@ app.all("/api/telegram/cron-trigger", async (req, res) => {
   const rawType = req.query.type || req.body?.lotteryType;
   const lotteryType = rawType ? resolveLotteryType(rawType) : void 0;
   const rawSlot = String(req.query.slot || req.body?.slot || "").toLowerCase().trim();
-  const slot = rawSlot === "morning" ? "morning" : rawSlot === "thai" ? "thai" : rawSlot === "predraw" ? "predraw" : rawSlot === "early" ? "early" : rawSlot === "lao" ? "lao" : void 0;
+  const validSlots = /* @__PURE__ */ new Set([
+    "morning",
+    "thai",
+    "predraw",
+    "early",
+    "lao",
+    "stock_morning",
+    "stock_afternoon",
+    "stock_evening",
+    "stock_night"
+  ]);
+  const slot = validSlots.has(rawSlot) ? rawSlot : void 0;
   const ua = String(req.headers["user-agent"] || "").toLowerCase();
   const isVercelCron = ua.includes("vercel-cron") || Boolean(req.headers["x-vercel-cron"]) || req.query.cron === "vercel";
-  const syncTargetTypes = lotteryType ? [lotteryType] : slot === "morning" ? ["baac", "gsb"] : slot === "thai" || slot === "predraw" ? ["thai", "gsb", "baac"] : slot === "early" ? ["hanoi", "malay"] : slot === "lao" ? ["lao"] : [...ALL_LOTTERY_TYPES];
+  const syncTargetTypes = lotteryType ? [lotteryType] : slot === "morning" ? ["baac", "gsb"] : slot === "thai" || slot === "predraw" ? ["thai", "gsb", "baac"] : slot === "early" ? ["hanoi", "malay"] : slot === "lao" ? ["lao"] : slot && slot in STOCK_CRON_GROUPS ? [...STOCK_CRON_GROUPS[slot]] : [...MAIN_LOTTERY_TYPES];
   await Promise.race([
     syncAllLotteriesFromLive({ force: false, types: syncTargetTypes }),
-    new Promise((resolve) => setTimeout(resolve, 8e3))
+    new Promise((resolve) => setTimeout(resolve, 5e3))
   ]);
   const outcome = await runTelegramAutoScheduler({
     force,
     source: force ? "manual-force" : isVercelCron ? "vercel-cron" : "external-cron",
     lotteryType,
     slot,
-    allowCronHourGrace: isVercelCron || Boolean(slot)
+    allowCronHourGrace: isVercelCron || Boolean(slot),
+    skipInternalSync: true
   });
   res.json({
     success: true,
@@ -5631,6 +17676,11 @@ app.all("/api/cron", async (req, res) => {
     targetTypes = ["hanoi", "malay"];
   } else if (rawSlot === "lao") {
     targetTypes = ["lao"];
+  } else if (rawSlot in STOCK_CRON_GROUPS) {
+    targetTypes = [...STOCK_CRON_GROUPS[rawSlot]];
+  } else if (rawSlot === "stocks" || rawSlot === "stock") {
+    resolvedSlot = "stocks";
+    targetTypes = [...STOCK_LOTTERY_TYPES];
   } else {
     targetTypes = [...ALL_LOTTERY_TYPES];
   }
@@ -5680,6 +17730,7 @@ app.get("/api/health", (_req, res) => {
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   app,
+  buildDefaultTelegramMessage,
   fbConfig,
   isVercelRuntime,
   markStartupLiveSyncCompleted,

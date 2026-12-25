@@ -50,6 +50,22 @@ export const BannerCardStudio: React.FC<BannerCardStudioProps> = ({
     thai: { badgeBg: '#3730A3', borderOuter: '#6366F1', borderInner: '#A5B4FC' },
     baac: { badgeBg: '#065F46', borderOuter: '#10B981', borderInner: '#6EE7B7' },
     gsb: { badgeBg: '#9D174D', borderOuter: '#EC4899', borderInner: '#F9A8D4' },
+    stock_nikkei_m: { badgeBg: '#991B1B', borderOuter: '#EF4444', borderInner: '#FCA5A5' },
+    stock_china_m: { badgeBg: '#9A3412', borderOuter: '#F97316', borderInner: '#FDBA74' },
+    stock_hangseng_m: { badgeBg: '#86198F', borderOuter: '#D946EF', borderInner: '#F0ABFC' },
+    stock_taiwan: { badgeBg: '#075985', borderOuter: '#0EA5E9', borderInner: '#7DD3FC' },
+    stock_nikkei_a: { badgeBg: '#7F1D1D', borderOuter: '#DC2626', borderInner: '#FCA5A5' },
+    stock_korea: { badgeBg: '#1E40AF', borderOuter: '#3B82F6', borderInner: '#93C5FD' },
+    stock_china_a: { badgeBg: '#7C2D12', borderOuter: '#EA580C', borderInner: '#FDBA74' },
+    stock_hangseng_a: { badgeBg: '#701A75', borderOuter: '#C026D3', borderInner: '#F0ABFC' },
+    stock_singapore: { badgeBg: '#115E59', borderOuter: '#14B8A6', borderInner: '#5EEAD4' },
+    stock_thai: { badgeBg: '#3730A3', borderOuter: '#6366F1', borderInner: '#A5B4FC' },
+    stock_india: { badgeBg: '#854D0E', borderOuter: '#EAB308', borderInner: '#FDE047' },
+    stock_egypt: { badgeBg: '#92400E', borderOuter: '#F59E0B', borderInner: '#FCD34D' },
+    stock_russia: { badgeBg: '#5B21B6', borderOuter: '#8B5CF6', borderInner: '#C4B5FD' },
+    stock_germany: { badgeBg: '#065F46', borderOuter: '#10B981', borderInner: '#6EE7B7' },
+    stock_uk: { badgeBg: '#1E3A8A', borderOuter: '#2563EB', borderInner: '#93C5FD' },
+    stock_dowjones: { badgeBg: '#4C1D95', borderOuter: '#7C3AED', borderInner: '#C4B5FD' },
   };
 
   const renderCanvas = () => {

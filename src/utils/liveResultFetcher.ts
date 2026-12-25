@@ -1,5 +1,5 @@
 import { LaoLotteryDraw, LAO_ANIMALS } from '../data/laoLotteryHistory';
-import { LotteryType, DayOfWeekEnglish } from './lotteryTypes';
+import { LotteryType, DayOfWeekEnglish, LOTTERY_CONFIGS, isStockLottery } from './lotteryTypes';
 
 const THAI_MONTHS = [
   'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
@@ -671,11 +671,301 @@ export async function fetchLiveGsbResults(): Promise<LiveFetchOutcome> {
   }
 }
 
+// =========================================================================
+// Stock Lottery Live Result Fetchers (Yahoo Finance Chart API + MOEX ISS)
+// =========================================================================
+interface StockSeriesPoint {
+  iso: string;
+  close: number;
+}
+
+interface YahooChartCacheEntry {
+  fetchedAt: number;
+  tz: string;
+  series: StockSeriesPoint[];
+  meta: any;
+  byDayBars?: Map<string, Array<{ hm: string; c: number }>>;
+}
+
+const YAHOO_CACHE_TTL_MS = 2 * 60 * 1000;
+const yahooChartCache = new Map<string, YahooChartCacheEntry>();
+
+function formatLocalDateAndHm(tsSec: number, tz: string): { iso: string; hm: string } {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: tz,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(new Date(tsSec * 1000));
+  const get = (t: string) => parts.find((p) => p.type === t)?.value || '00';
+  return {
+    iso: `${get('year')}-${get('month')}-${get('day')}`,
+    hm: `${get('hour')}:${get('minute')}`,
+  };
+}
+
+function buildStockLotteryDraw(
+  type: LotteryType,
+  iso: string,
+  close: number,
+  prevClose: number
+): LaoLotteryDraw {
+  const closeCents = Math.round(close * 100);
+  const diffCents = Math.round(Math.abs(close - prevClose) * 100);
+  const intPart = Math.floor(closeCents / 100);
+  const decPart = String(closeCents % 100).padStart(2, '0');
+  const twoDigitsBottom = String(diffCents % 100).padStart(2, '0');
+  const lastIntDigit = String(intPart % 10);
+  const last2Int = String(intPart % 100).padStart(2, '0');
+  const sixDigits = String(closeCents).slice(-6).padStart(6, '0');
+  const meta = resolveDateMeta(iso);
+
+  return {
+    id: `${type}-${iso}`,
+    drawDate: iso,
+    drawDateThai: meta.drawDateThai,
+    dayOfWeek: meta.dayOfWeek,
+    dayOfWeekThai: meta.dayOfWeekThai,
+    sixDigits,
+    fourDigits: `${last2Int}${decPart}`,
+    threeDigitsTop: `${lastIntDigit}${decPart}`,
+    twoDigitsTop: decPart,
+    twoDigitsBottom,
+  };
+}
+
+async function fetchYahooChartCached(
+  symbol: string,
+  interval: '1d' | '30m',
+  range: '1mo' | '60d' = '1mo'
+): Promise<YahooChartCacheEntry> {
+  const key = `${symbol}:${interval}:${range}`;
+  const cached = yahooChartCache.get(key);
+  if (cached && Date.now() - cached.fetchedAt < YAHOO_CACHE_TTL_MS) {
+    return cached;
+  }
+
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(
+    symbol
+  )}?range=${range}&interval=${interval}`;
+  const raw = await fetchTextWithTimeout(url, 6000);
+  const json = JSON.parse(raw);
+  const result = json?.chart?.result?.[0];
+  if (!result) {
+    throw new Error(`ไม่พบข้อมูลดัชนี ${symbol}`);
+  }
+
+  const tz: string = result.meta?.exchangeTimezoneName || 'Asia/Bangkok';
+  const timestamps: number[] = Array.isArray(result.timestamp) ? result.timestamp : [];
+  const closes: Array<number | null> = result.indicators?.quote?.[0]?.close || [];
+
+  const dailyMap = new Map<string, number>();
+  const byDayBars = interval === '30m' ? new Map<string, Array<{ hm: string; c: number }>>() : undefined;
+
+  for (let i = 0; i < timestamps.length; i++) {
+    const c = closes[i];
+    if (typeof c !== 'number' || !Number.isFinite(c)) continue;
+    const { iso, hm } = formatLocalDateAndHm(timestamps[i], tz);
+    dailyMap.set(iso, c);
+    if (byDayBars) {
+      let arr = byDayBars.get(iso);
+      if (!arr) {
+        arr = [];
+        byDayBars.set(iso, arr);
+      }
+      arr.push({ hm, c });
+    }
+  }
+
+  const series = Array.from(dailyMap.entries())
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([iso, close]) => ({ iso, close }));
+
+  const entry: YahooChartCacheEntry = {
+    fetchedAt: Date.now(),
+    tz,
+    series,
+    meta: result.meta || {},
+    byDayBars,
+  };
+  yahooChartCache.set(key, entry);
+  return entry;
+}
+
+const EXCHANGE_CLOSE_HM: Record<string, string> = {
+  '^N225': '15:35',
+  '399001.SZ': '15:05',
+  '^HSI': '16:10',
+  '^TWII': '13:35',
+  '^KS11': '15:35',
+  '^STI': '17:05',
+  '^SET.BK': '16:40',
+  '^BSESN': '15:35',
+  '^CASE30': '14:35',
+  '^GDAXI': '17:35',
+  '^FTSE': '16:35',
+  '^DJI': '16:05',
+};
+
+function isLocalSessionClosed(iso: string, tz: string, closeHm: string): boolean {
+  const nowLocal = formatLocalDateAndHm(Math.floor(Date.now() / 1000), tz);
+  if (iso < nowLocal.iso) return true;
+  if (iso > nowLocal.iso) return false;
+  return nowLocal.hm >= closeHm;
+}
+
+async function fetchLiveRussiaMoexResults(): Promise<LiveFetchOutcome> {
+  const sourceName = 'MOEX ISS Official (IMOEX)';
+  try {
+    const fromDate = new Date(Date.now() - 45 * 86400000).toISOString().slice(0, 10);
+    const url = `https://iss.moex.com/iss/history/engines/stock/markets/index/securities/IMOEX.json?from=${fromDate}&iss.meta=off&history.columns=TRADEDATE,CLOSE`;
+    const raw = await fetchTextWithTimeout(url, 4000);
+    const json = JSON.parse(raw);
+    const rows: Array<[string, number]> = json?.history?.data || [];
+    const valid = rows
+      .filter((r) => typeof r?.[0] === 'string' && typeof r?.[1] === 'number' && Number.isFinite(r[1]))
+      .sort((a, b) => a[0].localeCompare(b[0]));
+
+    const draws: LaoLotteryDraw[] = [];
+    for (let i = 1; i < valid.length; i++) {
+      draws.push(buildStockLotteryDraw('stock_russia', valid[i][0], valid[i][1], valid[i - 1][1]));
+    }
+    const fetchedDraws = draws.sort((a, b) => b.drawDate.localeCompare(a.drawDate)).slice(0, 20);
+    return {
+      lotteryType: 'stock_russia',
+      sourceName,
+      fetchedDraws,
+      ok: fetchedDraws.length > 0,
+      error: fetchedDraws.length === 0 ? 'ยังไม่มีข้อมูลปิดตลาด IMOEX งวดใหม่' : undefined,
+    };
+  } catch (err: any) {
+    return {
+      lotteryType: 'stock_russia',
+      sourceName,
+      fetchedDraws: [],
+      ok: false,
+      error: `เชื่อมต่อ MOEX ISS ชั่วคราวไม่ได้ (${err?.message || 'timeout'}) — ใช้สถิติ IMOEX ที่ยืนยันแล้วในระบบ`,
+    };
+  }
+}
+
+export async function fetchLiveStockResults(type: LotteryType): Promise<LiveFetchOutcome> {
+  if (type === 'stock_russia') {
+    return fetchLiveRussiaMoexResults();
+  }
+  const cfg = LOTTERY_CONFIGS[type];
+  const symbol = cfg.stockSymbol;
+  if (!symbol) {
+    return {
+      lotteryType: type,
+      sourceName: 'Yahoo Finance',
+      fetchedDraws: [],
+      ok: false,
+      error: `ไม่พบสัญลักษณ์ดัชนีสำหรับ ${type}`,
+    };
+  }
+
+  const isMorning = cfg.stockSession === 'morning' && Boolean(cfg.stockCutoffHm);
+  const sourceName = isMorning
+    ? `Yahoo Finance (${symbol} รอบเช้า ${cfg.stockCutoffHm})`
+    : `Yahoo Finance (${symbol})`;
+
+  try {
+    if (isMorning) {
+      const [intraday, daily] = await Promise.all([
+        fetchYahooChartCached(symbol, '30m', '1mo'),
+        fetchYahooChartCached(symbol, '1d', '1mo'),
+      ]);
+      const cutoffHm = cfg.stockCutoffHm!;
+      const aftMap = new Map(daily.series.map((p) => [p.iso, p.close]));
+      const aftDates = daily.series.map((p) => p.iso).sort();
+
+      const draws: LaoLotteryDraw[] = [];
+      const dayEntries = Array.from(intraday.byDayBars?.entries() || []).sort((a, b) =>
+        a[0].localeCompare(b[0])
+      );
+      for (const [iso, bars] of dayEntries) {
+        if (!isLocalSessionClosed(iso, intraday.tz, cutoffHm)) continue;
+        const eligible = bars.filter((b) => b.hm <= cutoffHm);
+        if (eligible.length === 0) continue;
+        const morningClose = eligible[eligible.length - 1].c;
+        const prevDates = aftDates.filter((d) => d < iso);
+        if (prevDates.length === 0) continue;
+        const prevAft = aftMap.get(prevDates[prevDates.length - 1]);
+        if (typeof prevAft !== 'number') continue;
+        draws.push(buildStockLotteryDraw(type, iso, morningClose, prevAft));
+      }
+
+      const fetchedDraws = draws.sort((a, b) => b.drawDate.localeCompare(a.drawDate)).slice(0, 15);
+      return {
+        lotteryType: type,
+        sourceName,
+        fetchedDraws,
+        ok: fetchedDraws.length > 0,
+        error: fetchedDraws.length === 0 ? 'ตลาดรอบเช้ายังไม่ปิดหรือยังไม่มีข้อมูลใหม่' : undefined,
+      };
+    }
+
+    // Special case: Yahoo returns 1d single bar for ^SET.BK and ^CASE30 -> use 30m bars + meta official regularMarketPrice
+    const use30mDailyFallback = symbol === '^SET.BK' || symbol === '^CASE30';
+    const closeHm = EXCHANGE_CLOSE_HM[symbol] || '17:00';
+    const chart = await fetchYahooChartCached(symbol, use30mDailyFallback ? '30m' : '1d', '1mo');
+
+    const cleanSeries: StockSeriesPoint[] = chart.series.filter((p) =>
+      isLocalSessionClosed(p.iso, chart.tz, closeHm)
+    );
+
+    // If the latest bar is from today and the market has closed, prefer regularMarketPrice (official closing auction print)
+    if (use30mDailyFallback && cleanSeries.length > 0 && typeof chart.meta?.regularMarketPrice === 'number') {
+      const mTime = typeof chart.meta?.regularMarketTime === 'number' ? chart.meta.regularMarketTime : null;
+      if (mTime) {
+        const marketLocal = formatLocalDateAndHm(mTime, chart.tz);
+        if (isLocalSessionClosed(marketLocal.iso, chart.tz, closeHm)) {
+          const idx = cleanSeries.findIndex((p) => p.iso === marketLocal.iso);
+          if (idx >= 0) {
+            cleanSeries[idx] = { iso: marketLocal.iso, close: chart.meta.regularMarketPrice };
+          } else if (marketLocal.iso > cleanSeries[cleanSeries.length - 1].iso) {
+            cleanSeries.push({ iso: marketLocal.iso, close: chart.meta.regularMarketPrice });
+          }
+        }
+      }
+    }
+
+    const draws: LaoLotteryDraw[] = [];
+    for (let i = 1; i < cleanSeries.length; i++) {
+      draws.push(
+        buildStockLotteryDraw(type, cleanSeries[i].iso, cleanSeries[i].close, cleanSeries[i - 1].close)
+      );
+    }
+
+    const fetchedDraws = draws.sort((a, b) => b.drawDate.localeCompare(a.drawDate)).slice(0, 15);
+    return {
+      lotteryType: type,
+      sourceName,
+      fetchedDraws,
+      ok: fetchedDraws.length > 0,
+      error: fetchedDraws.length === 0 ? 'ตลาดยังไม่ปิดหรือยังไม่มีข้อมูลปิดตลาดใหม่' : undefined,
+    };
+  } catch (err: any) {
+    return {
+      lotteryType: type,
+      sourceName,
+      fetchedDraws: [],
+      ok: false,
+      error: err?.message || `ไม่สามารถดึงผลดัชนี ${symbol} ได้`,
+    };
+  }
+}
+
 export async function fetchLiveResultsByType(type: LotteryType): Promise<LiveFetchOutcome> {
   if (type === 'hanoi') return fetchLiveHanoiResults();
   if (type === 'malay') return fetchLiveMalayResults();
   if (type === 'thai') return fetchLiveThaiResults();
   if (type === 'baac') return fetchLiveBaacResults();
   if (type === 'gsb') return fetchLiveGsbResults();
+  if (isStockLottery(type)) return fetchLiveStockResults(type);
   return fetchLiveLaoResults();
 }

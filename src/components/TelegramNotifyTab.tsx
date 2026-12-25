@@ -28,7 +28,7 @@ import {
   Hash,
 } from 'lucide-react';
 import { UpcomingDrawInfo, ComprehensiveStats } from '../utils/lotteryStats';
-import { LotteryType, LOTTERY_CONFIGS, ALL_LOTTERY_TYPES } from '../utils/lotteryTypes';
+import { LotteryType, LOTTERY_CONFIGS, MAIN_LOTTERY_TYPES, STOCK_LOTTERY_TYPES, ALL_LOTTERY_TYPES } from '../utils/lotteryTypes';
 
 export interface TelegramConfig {
   enabled: boolean;
@@ -582,41 +582,51 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
                 </span>
               </div>
               {schedulerStatus.byTypeStatus && (
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  {ALL_LOTTERY_TYPES.map((lt) => {
-                    const st = schedulerStatus.byTypeStatus?.[lt];
-                    const item = LOTTERY_CONFIGS[lt];
-                    if (!st) return null;
-                    const isAlertToday = st.isAlertDayToday ?? st.isDrawDayToday;
-                    const daysBefore = st.alertDaysBefore ?? item.alertDaysBefore ?? 0;
-                    return (
-                      <span
-                        key={lt}
-                        className={`px-2 py-0.5 rounded-lg border text-[11px] font-medium ${
-                          !st.enabled
-                            ? 'bg-slate-900 border-slate-800 text-slate-500'
-                            : st.notifiedToday
-                            ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
-                            : isAlertToday
-                            ? 'bg-sky-950/60 border-sky-500/40 text-sky-300'
-                            : 'bg-slate-900 border-slate-800 text-slate-400'
-                        }`}
-                      >
-                        {item.flag} {item.shortName}:{' '}
-                        {!st.enabled
-                          ? 'ปิดอยู่'
-                          : st.notifiedToday
-                          ? 'ส่งแล้ววันนี้ ✅'
-                          : isAlertToday
-                          ? `รอส่ง ${st.alertTimeLabel}${daysBefore > 0 ? ` (ก่อนออก ${daysBefore} วัน)` : ''}`
-                          : st.isDrawDayToday && daysBefore > 0
-                          ? 'ออกวันนี้ (เตือนก่อน 1 วัน)'
-                          : daysBefore > 0
-                          ? `เตือน ${st.alertTimeLabel} ก่อนออก 1 วัน`
-                          : 'วันนี้ไม่ออก'}
-                      </span>
-                    );
-                  })}
+                <div className="space-y-2 pt-1">
+                  {[
+                    { label: `หวยหลัก (${MAIN_LOTTERY_TYPES.length})`, items: MAIN_LOTTERY_TYPES },
+                    { label: `📈 หวยหุ้น (${STOCK_LOTTERY_TYPES.length})`, items: STOCK_LOTTERY_TYPES },
+                  ].map((group) => (
+                    <div key={group.label} className="space-y-1">
+                      <div className="text-[10px] font-bold text-slate-400">{group.label}</div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {group.items.map((lt) => {
+                          const st = schedulerStatus.byTypeStatus?.[lt];
+                          const item = LOTTERY_CONFIGS[lt];
+                          if (!st) return null;
+                          const isAlertToday = st.isAlertDayToday ?? st.isDrawDayToday;
+                          const daysBefore = st.alertDaysBefore ?? item.alertDaysBefore ?? 0;
+                          return (
+                            <span
+                              key={lt}
+                              className={`px-2 py-0.5 rounded-lg border text-[11px] font-medium ${
+                                !st.enabled
+                                  ? 'bg-slate-900 border-slate-800 text-slate-500'
+                                  : st.notifiedToday
+                                  ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
+                                  : isAlertToday
+                                  ? 'bg-sky-950/60 border-sky-500/40 text-sky-300'
+                                  : 'bg-slate-900 border-slate-800 text-slate-400'
+                              }`}
+                            >
+                              {item.flag} {item.shortName}:{' '}
+                              {!st.enabled
+                                ? 'ปิดอยู่'
+                                : st.notifiedToday
+                                ? 'ส่งแล้ว ✅'
+                                : isAlertToday
+                                ? `รอส่ง ${st.alertTimeLabel}${daysBefore > 0 ? ` (ก่อน ${daysBefore} วัน)` : ''}`
+                                : st.isDrawDayToday && daysBefore > 0
+                                ? 'ออกวันนี้ (เตือนก่อน 1 วัน)'
+                                : daysBefore > 0
+                                ? `เตือน ${st.alertTimeLabel} ก่อน 1 วัน`
+                                : 'วันนี้ไม่ออก'}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -890,41 +900,106 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
             </div>
 
             {/* Enabled Lottery Types Checkboxes */}
-            <div className="space-y-2.5 bg-slate-900/60 p-4 sm:p-5 rounded-2xl border border-slate-800">
-              <label className="text-xs font-bold text-slate-200 block">
-                เลือกประเภทหวยที่ต้องการให้บอทแจ้งเตือนเข้ากลุ่มอัตโนมัติ:
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {ALL_LOTTERY_TYPES.map((lt) => {
-                  const item = LOTTERY_CONFIGS[lt];
-                  const isChecked = enabledLotteries.includes(lt);
-                  return (
-                    <label
-                      key={lt}
-                      className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-all ${
-                        isChecked
-                          ? 'bg-sky-500/15 border-[#229ED9]/60 text-white'
-                          : 'bg-slate-950 border-slate-800 text-slate-400'
-                      }`}
+            <div className="space-y-4 bg-slate-900/60 p-4 sm:p-5 rounded-2xl border border-slate-800">
+              <div className="space-y-2.5">
+                <label className="text-xs font-bold text-slate-200 block">
+                  เลือกประเภทหวยที่ต้องการให้บอทแจ้งเตือนเข้ากลุ่มอัตโนมัติ — หวยหลัก ({MAIN_LOTTERY_TYPES.length}):
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {MAIN_LOTTERY_TYPES.map((lt) => {
+                    const item = LOTTERY_CONFIGS[lt];
+                    const isChecked = enabledLotteries.includes(lt);
+                    return (
+                      <label
+                        key={lt}
+                        className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-all ${
+                          isChecked
+                            ? 'bg-sky-500/15 border-[#229ED9]/60 text-white'
+                            : 'bg-slate-950 border-slate-800 text-slate-400'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => handleToggleLotteryChannel(lt)}
+                          className="mt-0.5 accent-[#229ED9]"
+                        />
+                        <div className="text-xs leading-tight">
+                          <div className="font-bold">
+                            {item.flag} {item.shortName}
+                          </div>
+                          <div className="text-[10px] text-slate-400 mt-0.5">
+                            ออก {item.drawTimeLabel}
+                            {(item.alertDaysBefore || 0) >= 1 ? ' • แจ้งเตือนก่อน 1 วัน' : ''} • {item.drawScheduleLabel}
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-2.5 pt-3 border-t border-slate-800">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-sky-300">
+                    📈 หวยหุ้นทุกประเภท ({STOCK_LOTTERY_TYPES.length}) — เตือนก่อนออก 1 ชม. (อียิปต์/เยอรมัน/อังกฤษ/ดาวโจนส์ เตือน 18:30 น.):
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEnabledLotteries((prev) =>
+                          Array.from(new Set([...prev, ...STOCK_LOTTERY_TYPES]))
+                        )
+                      }
+                      className="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 cursor-pointer"
                     >
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => handleToggleLotteryChannel(lt)}
-                        className="mt-0.5 accent-[#229ED9]"
-                      />
-                      <div className="text-xs leading-tight">
-                        <div className="font-bold">
-                          {item.flag} {item.shortName}
+                      เปิดหุ้นทั้งหมด
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEnabledLotteries((prev) =>
+                          prev.filter((lt) => !STOCK_LOTTERY_TYPES.includes(lt as any))
+                        )
+                      }
+                      className="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-slate-900 text-slate-400 border border-slate-700 hover:text-slate-200 cursor-pointer"
+                    >
+                      ปิดหุ้นทั้งหมด
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                  {STOCK_LOTTERY_TYPES.map((lt) => {
+                    const item = LOTTERY_CONFIGS[lt];
+                    const isChecked = enabledLotteries.includes(lt);
+                    return (
+                      <label
+                        key={lt}
+                        className={`flex items-start gap-2 p-2.5 rounded-xl border cursor-pointer transition-all ${
+                          isChecked
+                            ? 'bg-sky-500/15 border-[#229ED9]/60 text-white'
+                            : 'bg-slate-950 border-slate-800 text-slate-400'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => handleToggleLotteryChannel(lt)}
+                          className="mt-0.5 accent-[#229ED9]"
+                        />
+                        <div className="text-xs leading-tight">
+                          <div className="font-bold">
+                            {item.flag} {item.shortName}
+                          </div>
+                          <div className="text-[10px] text-slate-400 mt-0.5">
+                            เตือน {item.defaultAlertTime} • ออก {item.drawTimeLabel}
+                          </div>
                         </div>
-                        <div className="text-[10px] text-slate-400 mt-0.5">
-                          ออก {item.drawTimeLabel}
-                          {(item.alertDaysBefore || 0) >= 1 ? ' • แจ้งเตือนก่อน 1 วัน' : ''} • {item.drawScheduleLabel}
-                        </div>
-                      </div>
-                    </label>
-                  );
-                })}
+                      </label>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 

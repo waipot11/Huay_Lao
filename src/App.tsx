@@ -17,7 +17,16 @@ import { MALAY_HISTORICAL_DRAWS } from './data/malayLotteryHistory';
 import { THAI_HISTORICAL_DRAWS } from './data/thaiLotteryHistory';
 import { BAAC_HISTORICAL_DRAWS } from './data/baacLotteryHistory';
 import { GSB_HISTORICAL_DRAWS } from './data/gsbLotteryHistory';
-import { LotteryType, LOTTERY_CONFIGS, ALL_LOTTERY_TYPES, LiveSyncStatusInfo } from './utils/lotteryTypes';
+import { STOCK_HISTORICAL_DRAWS, StockLotteryKey } from './data/stockLotteryHistory';
+import {
+  LotteryType,
+  LOTTERY_CONFIGS,
+  MAIN_LOTTERY_TYPES,
+  STOCK_LOTTERY_TYPES,
+  ALL_LOTTERY_TYPES,
+  LiveSyncStatusInfo,
+  isStockLottery,
+} from './utils/lotteryTypes';
 
 function getBaseDrawsForType(type: LotteryType): LaoLotteryDraw[] {
   if (type === 'hanoi') return HANOI_HISTORICAL_DRAWS;
@@ -25,6 +34,7 @@ function getBaseDrawsForType(type: LotteryType): LaoLotteryDraw[] {
   if (type === 'thai') return THAI_HISTORICAL_DRAWS;
   if (type === 'baac') return BAAC_HISTORICAL_DRAWS;
   if (type === 'gsb') return GSB_HISTORICAL_DRAWS;
+  if (isStockLottery(type)) return STOCK_HISTORICAL_DRAWS[type as StockLotteryKey] || [];
   return HISTORICAL_DRAWS;
 }
 
@@ -613,7 +623,9 @@ export default function App() {
       {/* Clean Footer */}
       <footer className="border-t border-slate-900 bg-slate-950/80 px-6 py-6 text-center text-xs text-slate-500">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p>LaoLotto AI © 2026 • ระบบวิเคราะห์สถิติ 6 หวย (ลาว / ฮานอยปกติ / มาเลย์ / รัฐบาลไทย / ธ.ก.ส. / ออมสิน) & แจ้งเตือน Telegram อัตโนมัติ</p>
+          <p>
+            LaoLotto AI © 2026 • ระบบวิเคราะห์สถิติ {ALL_LOTTERY_TYPES.length} หวย (หวยหลัก {MAIN_LOTTERY_TYPES.length} / หวยหุ้น {STOCK_LOTTERY_TYPES.length}) & แจ้งเตือน Telegram อัตโนมัติ
+          </p>
           <p className="text-slate-600">
             โปรดเสี่ยงโชคอย่างมีสติและรับผิดชอบ ข้อมูลในระบบคำนวณตามหลักสถิติและความน่าจะเป็น
           </p>

@@ -1,6 +1,13 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Sparkles, CalendarClock, BarChart3, Image as ImageIcon, Facebook, CheckCircle2, AlertCircle, Send } from 'lucide-react';
-import { LotteryType, LOTTERY_CONFIGS, ALL_LOTTERY_TYPES } from '../utils/lotteryTypes';
+import {
+  LotteryType,
+  LOTTERY_CONFIGS,
+  MAIN_LOTTERY_TYPES,
+  STOCK_LOTTERY_TYPES,
+  ALL_LOTTERY_TYPES,
+  isStockLottery,
+} from '../utils/lotteryTypes';
 
 interface NavbarProps {
   activeTab: 'ai' | 'facebook' | 'telegram' | 'banner' | 'stats';
@@ -19,6 +26,13 @@ export const Navbar: React.FC<NavbarProps> = ({
   onChangeLotteryType,
 }) => {
   const cfg = LOTTERY_CONFIGS[lotteryType];
+  const [groupTab, setGroupTab] = useState<'main' | 'stock'>(() =>
+    isStockLottery(lotteryType) ? 'stock' : 'main'
+  );
+
+  useEffect(() => {
+    setGroupTab(isStockLottery(lotteryType) ? 'stock' : 'main');
+  }, [lotteryType]);
 
   const activePillStyles: Record<LotteryType, string> = {
     lao: 'bg-amber-500 text-slate-950 font-bold shadow-sm shadow-amber-500/30',
@@ -27,7 +41,25 @@ export const Navbar: React.FC<NavbarProps> = ({
     thai: 'bg-indigo-500 text-white font-bold shadow-sm shadow-indigo-500/30',
     baac: 'bg-emerald-500 text-slate-950 font-bold shadow-sm shadow-emerald-500/30',
     gsb: 'bg-pink-500 text-white font-bold shadow-sm shadow-pink-500/30',
+    stock_nikkei_m: 'bg-red-500 text-white font-bold shadow-sm shadow-red-500/30',
+    stock_china_m: 'bg-orange-500 text-slate-950 font-bold shadow-sm shadow-orange-500/30',
+    stock_hangseng_m: 'bg-fuchsia-500 text-white font-bold shadow-sm shadow-fuchsia-500/30',
+    stock_taiwan: 'bg-sky-500 text-slate-950 font-bold shadow-sm shadow-sky-500/30',
+    stock_nikkei_a: 'bg-red-600 text-white font-bold shadow-sm shadow-red-600/30',
+    stock_korea: 'bg-blue-500 text-white font-bold shadow-sm shadow-blue-500/30',
+    stock_china_a: 'bg-orange-600 text-white font-bold shadow-sm shadow-orange-600/30',
+    stock_hangseng_a: 'bg-fuchsia-600 text-white font-bold shadow-sm shadow-fuchsia-600/30',
+    stock_singapore: 'bg-teal-500 text-slate-950 font-bold shadow-sm shadow-teal-500/30',
+    stock_thai: 'bg-indigo-500 text-white font-bold shadow-sm shadow-indigo-500/30',
+    stock_india: 'bg-yellow-400 text-slate-950 font-bold shadow-sm shadow-yellow-400/30',
+    stock_egypt: 'bg-amber-500 text-slate-950 font-bold shadow-sm shadow-amber-500/30',
+    stock_russia: 'bg-violet-500 text-white font-bold shadow-sm shadow-violet-500/30',
+    stock_germany: 'bg-emerald-500 text-slate-950 font-bold shadow-sm shadow-emerald-500/30',
+    stock_uk: 'bg-blue-600 text-white font-bold shadow-sm shadow-blue-600/30',
+    stock_dowjones: 'bg-violet-600 text-white font-bold shadow-sm shadow-violet-600/30',
   };
+
+  const visibleLotteries = groupTab === 'stock' ? STOCK_LOTTERY_TYPES : MAIN_LOTTERY_TYPES;
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-800 bg-slate-950/95 backdrop-blur-md px-4 sm:px-6 py-3 space-y-2.5">
@@ -139,10 +171,44 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* Lottery Switcher Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-900">
+      <div className="space-y-2 pt-2 border-t border-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] text-slate-400 font-medium mr-1">หมวดหวย:</span>
+            <button
+              type="button"
+              onClick={() => setGroupTab('main')}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                groupTab === 'main'
+                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                  : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
+              }`}
+            >
+              หวยหลัก ({MAIN_LOTTERY_TYPES.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setGroupTab('stock')}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                groupTab === 'stock'
+                  ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
+                  : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
+              }`}
+            >
+              📈 หวยหุ้น ({STOCK_LOTTERY_TYPES.length})
+            </button>
+          </div>
+
+          <div className="text-[11px] text-slate-400 hidden sm:flex items-center gap-2">
+            <span>กำลังแสดง:</span>
+            <strong className="text-slate-200">{cfg.flag} {cfg.name}</strong>
+            <span className="text-slate-600">•</span>
+            <span>{cfg.drawScheduleLabel}</span>
+          </div>
+        </div>
+
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] text-slate-400 font-medium mr-1">เลือกประเภทหวย:</span>
-          {ALL_LOTTERY_TYPES.map((lt) => {
+          {visibleLotteries.map((lt) => {
             const item = LOTTERY_CONFIGS[lt];
             const isActive = lotteryType === lt;
             return (
@@ -150,7 +216,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 key={lt}
                 type="button"
                 onClick={() => onChangeLotteryType(lt)}
-                className={`px-3 py-1 rounded-lg text-xs transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                className={`px-2.5 py-1 rounded-lg text-xs transition-all flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                   isActive
                     ? activePillStyles[lt]
                     : 'bg-slate-900 text-slate-300 hover:text-white hover:bg-slate-800 border border-slate-800'
@@ -164,13 +230,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             );
           })}
-        </div>
-
-        <div className="text-[11px] text-slate-400 hidden sm:flex items-center gap-2">
-          <span>กำลังแสดง:</span>
-          <strong className="text-slate-200">{cfg.flag} {cfg.name}</strong>
-          <span className="text-slate-600">•</span>
-          <span>{cfg.drawScheduleLabel}</span>
         </div>
       </div>
     </header>

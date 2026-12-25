@@ -11,14 +11,19 @@ import { MALAY_HISTORICAL_DRAWS } from '../data/malayLotteryHistory.ts';
 import { THAI_HISTORICAL_DRAWS } from '../data/thaiLotteryHistory.ts';
 import { BAAC_HISTORICAL_DRAWS } from '../data/baacLotteryHistory.ts';
 import { GSB_HISTORICAL_DRAWS } from '../data/gsbLotteryHistory.ts';
+import { STOCK_HISTORICAL_DRAWS, StockLotteryKey } from '../data/stockLotteryHistory.ts';
 import {
   LotteryType,
+  StockLotteryType,
   LOTTERY_CONFIGS,
+  MAIN_LOTTERY_TYPES,
+  STOCK_LOTTERY_TYPES,
   ALL_LOTTERY_TYPES,
   DayOfWeekEnglish,
   LiveSyncStatusInfo,
   isLotteryDrawOnDate,
   isLotteryAlertOnDate,
+  isStockLottery,
 } from '../utils/lotteryTypes.ts';
 import { computeComprehensiveStats, getUpcomingLaoDraw } from '../utils/lotteryStats.ts';
 import { fetchLiveResultsByType } from '../utils/liveResultFetcher.ts';
@@ -117,15 +122,16 @@ const CUSTOM_DRAWS_FILENAMES: Record<LotteryType, string> = {
   thai: '.custom_draws_thai.json',
   baac: '.custom_draws_baac.json',
   gsb: '.custom_draws_gsb.json',
+  ...(Object.fromEntries(
+    STOCK_LOTTERY_TYPES.map((lt) => [lt, `.custom_draws_${lt}.json`])
+  ) as Record<StockLotteryType, string>),
 };
+
+const ALL_LOTTERY_SET = new Set<string>(ALL_LOTTERY_TYPES);
 
 function resolveLotteryType(raw: any): LotteryType {
   const s = String(raw || '').toLowerCase().trim();
-  if (s === 'hanoi') return 'hanoi';
-  if (s === 'malay') return 'malay';
-  if (s === 'thai') return 'thai';
-  if (s === 'baac') return 'baac';
-  if (s === 'gsb') return 'gsb';
+  if (ALL_LOTTERY_SET.has(s)) return s as LotteryType;
   return 'lao';
 }
 
@@ -135,6 +141,7 @@ function getBaseDrawsByType(type: LotteryType): LaoLotteryDraw[] {
   if (type === 'thai') return THAI_HISTORICAL_DRAWS;
   if (type === 'baac') return BAAC_HISTORICAL_DRAWS;
   if (type === 'gsb') return GSB_HISTORICAL_DRAWS;
+  if (isStockLottery(type)) return STOCK_HISTORICAL_DRAWS[type as StockLotteryKey] || [];
   return HISTORICAL_DRAWS;
 }
 
@@ -147,14 +154,9 @@ function saveCustomDrawsByType(type: LotteryType, draws: LaoLotteryDraw[]) {
   writeJsonFile(CUSTOM_DRAWS_FILENAMES[type], draws);
 }
 
-const customDrawsMap: Record<LotteryType, LaoLotteryDraw[]> = {
-  lao: loadCustomDrawsByType('lao'),
-  hanoi: loadCustomDrawsByType('hanoi'),
-  malay: loadCustomDrawsByType('malay'),
-  thai: loadCustomDrawsByType('thai'),
-  baac: loadCustomDrawsByType('baac'),
-  gsb: loadCustomDrawsByType('gsb'),
-};
+const customDrawsMap = Object.fromEntries(
+  ALL_LOTTERY_TYPES.map((lt) => [lt, loadCustomDrawsByType(lt)])
+) as Record<LotteryType, LaoLotteryDraw[]>;
 
 function getAllDraws(type: LotteryType = 'lao'): LaoLotteryDraw[] {
   const map = new Map<string, LaoLotteryDraw>();
@@ -174,6 +176,18 @@ const LIVE_SOURCE_LABELS: Record<LotteryType, string> = {
   thai: 'Sanook ตรวจสลากกินแบ่งรัฐบาล',
   baac: 'BAAC ธ.ก.ส. Official',
   gsb: 'กรุงเทพธุรกิจ / ผลสลากออมสินพิเศษ',
+  ...(Object.fromEntries(
+    STOCK_LOTTERY_TYPES.map((lt) => {
+      const cfg = LOTTERY_CONFIGS[lt];
+      const label =
+        lt === 'stock_russia'
+          ? 'MOEX ISS Official (IMOEX)'
+          : cfg.stockSession === 'morning'
+          ? `Yahoo Finance (${cfg.stockSymbol} รอบเช้า ${cfg.stockCutoffHm})`
+          : `Yahoo Finance (${cfg.stockSymbol})`;
+      return [lt, label];
+    })
+  ) as Record<StockLotteryType, string>),
 };
 
 function createInitialLiveSyncState(type: LotteryType): LiveSyncStatusInfo {
@@ -192,14 +206,9 @@ function createInitialLiveSyncState(type: LotteryType): LiveSyncStatusInfo {
   };
 }
 
-const liveSyncState: Record<LotteryType, LiveSyncStatusInfo> = {
-  lao: createInitialLiveSyncState('lao'),
-  hanoi: createInitialLiveSyncState('hanoi'),
-  malay: createInitialLiveSyncState('malay'),
-  thai: createInitialLiveSyncState('thai'),
-  baac: createInitialLiveSyncState('baac'),
-  gsb: createInitialLiveSyncState('gsb'),
-};
+const liveSyncState = Object.fromEntries(
+  ALL_LOTTERY_TYPES.map((lt) => [lt, createInitialLiveSyncState(lt)])
+) as Record<LotteryType, LiveSyncStatusInfo>;
 
 const LIVE_CHECK_COOLDOWN_MS = 180 * 1000;
 
@@ -295,7 +304,9 @@ export async function syncLotteryFromLiveSource(
           existing.sixDigits !== liveDraw.sixDigits ||
           existing.threeDigitsTop !== liveDraw.threeDigitsTop ||
           existing.twoDigitsBottom !== liveDraw.twoDigitsBottom;
-        const replacesBaseSeed = !existingCustom && numbersDiffer;
+        // Preserve verified official SET ATC historical closes in base seed unless adding a new date or fixing partial
+        const preserveVerifiedStockBase = type === 'stock_thai' && Boolean(existingBase) && !existingCustom && !wasPartial;
+        const replacesBaseSeed = !existingCustom && numbersDiffer && !preserveVerifiedStockBase;
 
         if ((wasPartial || replacesBaseSeed || (existingCustom && numbersDiffer)) && !liveDraw.isPartial) {
           customMap.set(liveDraw.drawDate, liveDraw);
@@ -360,7 +371,13 @@ export async function syncLotteryFromLiveSource(
 
 export async function syncAllLotteriesFromLive(options?: { force?: boolean; types?: LotteryType[] }) {
   const types = options?.types && options.types.length > 0 ? options.types : ALL_LOTTERY_TYPES;
-  const results = await Promise.all(types.map((lt) => syncLotteryFromLiveSource(lt, options)));
+  const results: LiveSyncResult[] = [];
+  const batchSize = 5;
+  for (let i = 0; i < types.length; i += batchSize) {
+    const chunk = types.slice(i, i + batchSize);
+    const chunkRes = await Promise.all(chunk.map((lt) => syncLotteryFromLiveSource(lt, options)));
+    results.push(...chunkRes);
+  }
   if (!options?.types || options.types.length === ALL_LOTTERY_TYPES.length) {
     startupLiveSyncCompleted = true;
   }
@@ -425,6 +442,24 @@ const POST_DRAW_FETCH_WINDOWS: Record<
     cronTimeBkk: '20:45 น. (จันทร์–ศุกร์)',
     scheduleNote: 'หวยลาวพัฒนา (ออก 20:30 น.)',
   },
+  ...(Object.fromEntries(
+    STOCK_LOTTERY_TYPES.map((lt) => {
+      const cfg = LOTTERY_CONFIGS[lt];
+      const startMin = (cfg.drawHour * 60 + cfg.drawMinute + 15) % (24 * 60);
+      const endMin = Math.min(23 * 60 + 55, startMin + 180);
+      const startHH = String(Math.floor(startMin / 60)).padStart(2, '0');
+      const startMM = String(startMin % 60).padStart(2, '0');
+      return [
+        lt,
+        {
+          startMin: lt === 'stock_dowjones' ? 4 * 60 + 15 : startMin,
+          endMin: lt === 'stock_dowjones' ? 8 * 60 + 0 : endMin,
+          cronTimeBkk: `${lt === 'stock_dowjones' ? '04:15' : `${startHH}:${startMM}`} น. (${cfg.drawDays.includes(0) ? 'อา–พฤ' : 'จ–ศ'})`,
+          scheduleNote: `${cfg.name} (ออก ${cfg.drawTimeLabel})`,
+        },
+      ];
+    })
+  ) as Record<StockLotteryType, { startMin: number; endMin: number; cronTimeBkk: string; scheduleNote: string }>),
 };
 
 export async function runPostDrawLiveSyncCheck(options?: {
@@ -1427,6 +1462,9 @@ function getAlertTimeInfoForLottery(lt: LotteryType) {
   if (lt === 'hanoi' || lt === 'malay') {
     return computeTargetAlertTime(2, telegramConfig.earlyAlertTime || '16:30');
   }
+  if (isStockLottery(lt)) {
+    return computeTargetAlertTime(1, LOTTERY_CONFIGS[lt].defaultAlertTime);
+  }
   return computeTargetAlertTime(2, telegramConfig.preDrawAlertTime || LOTTERY_CONFIGS[lt].defaultAlertTime);
 }
 
@@ -1858,11 +1896,29 @@ async function dispatchTelegramNotification(
 
 let isTelegramSchedulerRunning = false;
 
+const STOCK_CRON_GROUPS: Record<'stock_morning' | 'stock_afternoon' | 'stock_evening' | 'stock_night', StockLotteryType[]> = {
+  stock_morning: ['stock_nikkei_m', 'stock_china_m', 'stock_hangseng_m', 'stock_taiwan'],
+  stock_afternoon: ['stock_nikkei_a', 'stock_korea', 'stock_china_a', 'stock_hangseng_a'],
+  stock_evening: ['stock_singapore', 'stock_thai', 'stock_india', 'stock_egypt'],
+  stock_night: ['stock_russia', 'stock_germany', 'stock_uk', 'stock_dowjones'],
+};
+
+type SchedulerSlot =
+  | 'morning'
+  | 'thai'
+  | 'predraw'
+  | 'early'
+  | 'lao'
+  | 'stock_morning'
+  | 'stock_afternoon'
+  | 'stock_evening'
+  | 'stock_night';
+
 export async function runTelegramAutoScheduler(options?: {
   force?: boolean;
   source?: string;
   lotteryType?: LotteryType;
-  slot?: 'morning' | 'thai' | 'predraw' | 'early' | 'lao';
+  slot?: SchedulerSlot;
   allowCronHourGrace?: boolean;
   skipInternalSync?: boolean;
 }) {
@@ -1894,6 +1950,11 @@ export async function runTelegramAutoScheduler(options?: {
       scopedEnabled = enabledLotteries.filter((lt) => lt === 'hanoi' || lt === 'malay');
     } else if (options?.slot === 'lao') {
       scopedEnabled = enabledLotteries.filter((lt) => lt === 'lao');
+    } else if (options?.slot && options.slot in STOCK_CRON_GROUPS) {
+      const groupSet = new Set<LotteryType>(
+        STOCK_CRON_GROUPS[options.slot as keyof typeof STOCK_CRON_GROUPS]
+      );
+      scopedEnabled = enabledLotteries.filter((lt) => groupSet.has(lt));
     }
 
     const targetTypes: LotteryType[] = options?.force
@@ -1929,7 +1990,8 @@ export async function runTelegramAutoScheduler(options?: {
           skipReasons.push(`${cfg.shortName}: รอ ${alertInfo.label}`);
           continue;
         }
-        const effectiveCutoffMin = (cfg.alertDaysBefore || 0) >= 1 ? 23 * 60 + 55 : cfg.cutoffTotalMin;
+        const effectiveCutoffMin =
+          (cfg.alertDaysBefore || 0) >= 1 || lt === 'stock_dowjones' ? 23 * 60 + 55 : cfg.cutoffTotalMin;
         if (currentTotalMin > effectiveCutoffMin) {
           skipReasons.push(`${cfg.shortName}: เลยเวลาส่งแล้ว`);
           continue;
@@ -2291,22 +2353,22 @@ app.all('/api/telegram/cron-trigger', async (req: Request, res: Response) => {
   const rawType = req.query.type || req.body?.lotteryType;
   const lotteryType = rawType ? resolveLotteryType(rawType) : undefined;
   const rawSlot = String(req.query.slot || req.body?.slot || '').toLowerCase().trim();
-  const slot: 'morning' | 'thai' | 'predraw' | 'early' | 'lao' | undefined =
-    rawSlot === 'morning'
-      ? 'morning'
-      : rawSlot === 'thai'
-      ? 'thai'
-      : rawSlot === 'predraw'
-      ? 'predraw'
-      : rawSlot === 'early'
-      ? 'early'
-      : rawSlot === 'lao'
-      ? 'lao'
-      : undefined;
+  const validSlots = new Set<string>([
+    'morning',
+    'thai',
+    'predraw',
+    'early',
+    'lao',
+    'stock_morning',
+    'stock_afternoon',
+    'stock_evening',
+    'stock_night',
+  ]);
+  const slot: SchedulerSlot | undefined = validSlots.has(rawSlot) ? (rawSlot as SchedulerSlot) : undefined;
   const ua = String(req.headers['user-agent'] || '').toLowerCase();
   const isVercelCron = ua.includes('vercel-cron') || Boolean(req.headers['x-vercel-cron']) || req.query.cron === 'vercel';
 
-  // Sync only the relevant lottery types for this slot first (with 8s timeout) so slow unrelated feeds never cause stale numbers
+  // Sync only the relevant lottery types for this slot first (with 5s timeout) so slow unrelated feeds never cause stale numbers
   const syncTargetTypes: LotteryType[] = lotteryType
     ? [lotteryType]
     : slot === 'morning'
@@ -2317,7 +2379,9 @@ app.all('/api/telegram/cron-trigger', async (req: Request, res: Response) => {
     ? ['hanoi', 'malay']
     : slot === 'lao'
     ? ['lao']
-    : [...ALL_LOTTERY_TYPES];
+    : slot && slot in STOCK_CRON_GROUPS
+    ? [...STOCK_CRON_GROUPS[slot as keyof typeof STOCK_CRON_GROUPS]]
+    : [...MAIN_LOTTERY_TYPES];
 
   await Promise.race([
     syncAllLotteriesFromLive({ force: false, types: syncTargetTypes }),
@@ -2389,6 +2453,11 @@ app.all('/api/cron', async (req: Request, res: Response) => {
     targetTypes = ['hanoi', 'malay'];
   } else if (rawSlot === 'lao') {
     targetTypes = ['lao'];
+  } else if (rawSlot in STOCK_CRON_GROUPS) {
+    targetTypes = [...STOCK_CRON_GROUPS[rawSlot as keyof typeof STOCK_CRON_GROUPS]];
+  } else if (rawSlot === 'stocks' || rawSlot === 'stock') {
+    resolvedSlot = 'stocks';
+    targetTypes = [...STOCK_LOTTERY_TYPES];
   } else {
     targetTypes = [...ALL_LOTTERY_TYPES];
   }
