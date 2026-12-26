@@ -1896,11 +1896,16 @@ async function dispatchTelegramNotification(
 
 let isTelegramSchedulerRunning = false;
 
-const STOCK_CRON_GROUPS: Record<'stock_morning' | 'stock_afternoon' | 'stock_evening' | 'stock_night', StockLotteryType[]> = {
+const STOCK_CRON_GROUPS: Record<
+  'stock_morning' | 'stock_afternoon' | 'stock_evening' | 'stock_night' | 'stock_1530' | 'stock_1830',
+  StockLotteryType[]
+> = {
   stock_morning: ['stock_nikkei_m', 'stock_china_m', 'stock_hangseng_m', 'stock_taiwan'],
   stock_afternoon: ['stock_nikkei_a', 'stock_korea', 'stock_china_a', 'stock_hangseng_a'],
   stock_evening: ['stock_singapore', 'stock_thai', 'stock_india', 'stock_egypt'],
   stock_night: ['stock_russia', 'stock_germany', 'stock_uk', 'stock_dowjones'],
+  stock_1530: ['stock_singapore', 'stock_thai'],
+  stock_1830: ['stock_egypt', 'stock_germany', 'stock_uk', 'stock_dowjones'],
 };
 
 type SchedulerSlot =
@@ -1912,7 +1917,9 @@ type SchedulerSlot =
   | 'stock_morning'
   | 'stock_afternoon'
   | 'stock_evening'
-  | 'stock_night';
+  | 'stock_night'
+  | 'stock_1530'
+  | 'stock_1830';
 
 export async function runTelegramAutoScheduler(options?: {
   force?: boolean;
@@ -2363,6 +2370,8 @@ app.all('/api/telegram/cron-trigger', async (req: Request, res: Response) => {
     'stock_afternoon',
     'stock_evening',
     'stock_night',
+    'stock_1530',
+    'stock_1830',
   ]);
   const slot: SchedulerSlot | undefined = validSlots.has(rawSlot) ? (rawSlot as SchedulerSlot) : undefined;
   const ua = String(req.headers['user-agent'] || '').toLowerCase();
@@ -2393,7 +2402,7 @@ app.all('/api/telegram/cron-trigger', async (req: Request, res: Response) => {
     source: force ? 'manual-force' : isVercelCron ? 'vercel-cron' : 'external-cron',
     lotteryType,
     slot,
-    allowCronHourGrace: isVercelCron || Boolean(slot),
+    allowCronHourGrace: isVercelCron || Boolean(slot) || Boolean(lotteryType),
     skipInternalSync: true,
   });
 
