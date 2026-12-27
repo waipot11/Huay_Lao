@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { UpcomingDrawInfo, ComprehensiveStats } from '../utils/lotteryStats';
 import { LotteryType, LOTTERY_CONFIGS, MAIN_LOTTERY_TYPES, STOCK_LOTTERY_TYPES, ALL_LOTTERY_TYPES } from '../utils/lotteryTypes';
-import { TensDigitScoringReport, buildV3TelegramMessage } from '../utils/tensDigitEngineV3';
+import { TensDigitScoringReport, CIRCUIT_BREAKER_LIMIT, buildV3TelegramMessage } from '../utils/tensDigitEngineV3';
 
 export interface TelegramConfig {
   enabled: boolean;
@@ -236,26 +236,25 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
   const cronTriggerUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/api/telegram/cron-trigger` : '/api/telegram/cron-trigger';
 
+  const breakerLimit = CIRCUIT_BREAKER_LIMIT;
+  const consecutiveMisses = Math.max(
+    breakerLimit,
+    v3Report ? v3Report.circuitState.consecutivePlayMisses : circuitBreaker?.consecutivePlayMisses ?? breakerLimit
+  );
   const telegramHtmlPreviewMessage = v3Report
     ? buildV3TelegramMessage(lotteryType, upcoming.drawDateThai, v3Report)
     : isCoolDown
-    ? `${cfg.flag} <b>${cfg.name}</b>
-📅 ${upcoming.drawDateThai} • เวลาออกผล ${cfg.drawTimeLabel}
-🚦 <b>สถานะรอบนี้:</b> ${signalGateLine}
+    ? `${cfg.flag} ${cfg.name}
+📅 ${upcoming.drawDateThai} • เวลา ${cfg.drawTimeLabel.replace(/\s*น\.\s*$/, '')} น.
+🔴 สถานะ: COOL-DOWN (พักดูเชิง - หลุดติดกัน ${consecutiveMisses} รอบ / เกณฑ์ ${breakerLimit} รอบ)
+⏸️ ซ่อนตัวเลขแนะนำชั่วคราว เนื่องจากรอบ PLAY หลุดติดต่อกันครบ ${consecutiveMisses} รอบ ระบบจะจำลองผลเบื้องหลังจนกว่ารอบ PLAY จะกลับมาเข้าเป้าอย่างน้อย 1 รอบ จึงจะปลดล็อกตามปกติ`
+    : `${cfg.flag} ${cfg.name}
+📅 ${upcoming.drawDateThai} • เวลา ${cfg.drawTimeLabel.replace(/\s*น\.\s*$/, '')} น.
+🟢 สถานะ: PLAY
+🎯 กลยุทธ์: รูดหน้า 1 ตัว บน-ล่าง (ทุน 20 บ.)
+🔥 เลขหลักสิบเด่น: ${highlightMain}`;
 
-⏸️ <b>ซ่อนตัวเลขแนะนำชั่วคราว</b>
-สถานะ PLAY หลุดติดต่อกันครบ ${circuitBreaker?.consecutivePlayMisses ?? 2} รอบ ระบบจะจำลองผลจนกว่ารอบ PLAY กลับมาเข้าเป้าอย่างน้อย 1 รอบ จึงจะปลดล็อกตามปกติ`
-    : `${cfg.flag} <b>${cfg.name}</b>
-📅 ${upcoming.drawDateThai} • เวลาออกผล ${cfg.drawTimeLabel}
-🚦 <b>สถานะรอบนี้:</b> ${signalGateLine}
-
-🔥 <b>เลขรูดหลัก:</b> <code>${highlightMain}</code>
-🛡️ <b>เลขรูดรอง:</b> <code>${highlightSecondary}</code>
-🎯 <b>เจาะ 2 ตัวบน:</b> <code>${topPairs}</code>
-🎯 <b>เจาะ 2 ตัวล่าง:</b> <code>${bottomPairs}</code>
-👑 <b>เจาะ 3 ตัวตรง 5 ชุด:</b> <code>${direct3D5Str}</code>`;
-
-  const telegramPlainMessage = telegramHtmlPreviewMessage.replace(/<[^>]+>/g, '');
+  const telegramPlainMessage = telegramHtmlPreviewMessage.replace(/</g, '').replace(/>/g, '');
 
   const handleSelectPresetHours = (hours: number) => {
     setHoursAhead(hours);
@@ -1284,39 +1283,8 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
               </div>
 
               <div className="p-4 space-y-2">
-                <div className="bg-[#182533] border border-slate-700/60 text-slate-100 rounded-2xl rounded-bl-sm p-3.5 shadow-md text-xs leading-relaxed whitespace-pre-wrap">
-                  <div className="font-bold text-sky-300 border-b border-slate-700 pb-1.5 mb-2">
-                    {cfg.flag} {cfg.name}
-                  </div>
-                  <div className="text-[11px] text-slate-300 mb-1.5">
-                    📅 {upcoming.drawDateThai} • เวลาออกผล {cfg.drawTimeLabel}
-                  </div>
-                  <div className="text-[11px] font-semibold text-emerald-300 mb-2">
-                    🚦 สถานะรอบนี้: {signalGateLine}
-                  </div>
-                  {isCoolDown ? (
-                    <div className="bg-orange-500/15 border border-orange-500/50 rounded-xl p-3 my-2 space-y-1.5">
-                      <div className="text-xs font-bold text-orange-300">⏸️ ซ่อนตัวเลขแนะนำชั่วคราว</div>
-                      <div className="text-[11px] text-slate-200 leading-relaxed">
-                        สถานะ PLAY หลุดติดต่อกันครบ {circuitBreaker?.consecutivePlayMisses ?? 2} รอบ ระบบจะจำลองผลจนกว่ารอบ PLAY กลับมาเข้าเป้าอย่างน้อย 1 รอบ จึงจะปลดล็อกตามปกติ
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-2 text-[11px] text-slate-200">
-                      <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-2.5 space-y-1">
-                        <div>🔥 <span className="text-slate-300">เลขรูดหลัก:</span> <strong className="text-emerald-300 font-mono text-sm">{highlightMain}</strong></div>
-                        <div>🛡️ <span className="text-slate-300">เลขรูดรอง:</span> <strong className="text-sky-300 font-mono text-sm">{highlightSecondary}</strong></div>
-                      </div>
-                      <div className="bg-slate-900/70 border border-slate-700/60 rounded-xl p-2.5 space-y-1">
-                        <div>🎯 <span className="text-slate-300">เจาะ 2 ตัวบน:</span> <strong className="text-white font-mono">{topPairs}</strong></div>
-                        <div>🎯 <span className="text-slate-300">เจาะ 2 ตัวล่าง:</span> <strong className="text-white font-mono">{bottomPairs}</strong></div>
-                      </div>
-                      <div className="bg-amber-500/15 border border-amber-500/40 rounded-xl p-2.5">
-                        <div className="text-[11px] font-bold text-amber-300 mb-0.5">👑 เจาะ 3 ตัวตรง 5 ชุด:</div>
-                        <div className="text-sm font-black text-amber-400 tracking-wide font-mono">{direct3D5Str}</div>
-                      </div>
-                    </div>
-                  )}
+                <div className="bg-[#182533] border border-slate-700/60 text-slate-100 rounded-2xl rounded-bl-sm p-3.5 shadow-md text-xs leading-relaxed whitespace-pre-wrap font-sans">
+                  {telegramPlainMessage}
                 </div>
               </div>
             </div>

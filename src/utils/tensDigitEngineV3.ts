@@ -38,6 +38,7 @@ export const OVERHEATED_PENALTY = 0.12;
 export const DEFAULT_GREEN_BASE_THRESHOLD = 0.68;
 export const DEFAULT_SINGLE_PROFIT_THRESHOLD = 0.74;
 export const MIN_ANTI_INVERSION_EDGE_PERCENT = 5.0;
+export const CIRCUIT_BREAKER_LIMIT = 2;
 
 export interface DayPowerProfileV3 {
   dayIndex: number; // 0=Sun..6=Sat
@@ -720,12 +721,13 @@ export function computeTensDigitV3Scores(
   let shouldMaskNumbers = false;
   let betPlan: DynamicBetPlan = { mode: 'NONE', recommendedDigits: [], digitCount: 0, costBaht: 0, strategyLabel: 'งดแนะนำตัวเลข' };
 
-  if (circuitState.inRedZone || circuitState.consecutivePlayMisses >= 2) {
+  if (circuitState.inRedZone || circuitState.consecutivePlayMisses >= CIRCUIT_BREAKER_LIMIT) {
     // Priority 1: RED ZONE (Circuit Breaker Active)
     riskZone = 'RED';
-    const missNum = Math.max(2, circuitState.consecutivePlayMisses);
-    riskLabel = `🔴 CIRCUIT BREAKER ACTIVE (พักดูเชิง - รอบ PLAY หลุดติดกัน ${missNum}/2 รอบ)`;
-    riskReason = `รอบ PLAY หลุดติดกัน ${missNum}/2 รอบ — ระบบกำลังจำลองผลเบื้องหลัง (Shadow Simulation) และจะปลดล็อกเมื่อกลับมาเข้าเป้าอย่างน้อย 1 รอบ`;
+    const breakerLimit = CIRCUIT_BREAKER_LIMIT;
+    const consecutiveMisses = Math.max(breakerLimit, circuitState.consecutivePlayMisses);
+    riskLabel = `🔴 COOL-DOWN (พักดูเชิง - หลุดติดกัน ${consecutiveMisses} รอบ / เกณฑ์ ${breakerLimit} รอบ)`;
+    riskReason = `รอบ PLAY หลุดติดต่อกันครบ ${consecutiveMisses} รอบ (เกณฑ์ ${breakerLimit} รอบ) — ระบบกำลังจำลองผลเบื้องหลัง (Shadow Simulation) และจะปลดล็อกเมื่อกลับมาเข้าเป้าอย่างน้อย 1 รอบ`;
     shouldMaskNumbers = true;
     circuitState.inRedZone = true;
     circuitState.shadowActive = true;
@@ -1424,6 +1426,11 @@ export function sanitizeTelegramHtmlMessage(rawMessage: string): string {
   return stripped.replace(/__TG_TAG_(\d+)__/g, (_m, idxStr) => placeholders[Number(idxStr)] || '');
 }
 
+function normalizeDrawTimeLabel(rawLabel: string): string {
+  const cleaned = sanitizeTelegramPlainText(rawLabel || '').trim();
+  return cleaned.replace(/\s*น\.\s*$/, '').trim();
+}
+
 export function buildV3TelegramMessage(
   lotteryType: LotteryType,
   drawDateThai: string,
@@ -1432,26 +1439,29 @@ export function buildV3TelegramMessage(
   const cfg = LOTTERY_CONFIGS[lotteryType];
   const marketName = sanitizeTelegramPlainText(cfg.name);
   const safeDate = sanitizeTelegramPlainText(drawDateThai);
+  const drawTime = normalizeDrawTimeLabel(cfg.drawTimeLabel);
+  const headerLines = `${cfg.flag} ${marketName}\n📅 ${safeDate} • เวลา ${drawTime} น.`;
 
   if (report.riskZone === 'RED') {
-    const missCount = Math.max(2, report.circuitState.consecutivePlayMisses);
-    return sanitizeTelegramHtmlMessage(
-      `${cfg.flag} <b>${marketName}</b> | 🚨 สถานะ: 🔴 CIRCUIT BREAKER ACTIVE (พักดูเชิง - รอบ PLAY หลุดติดกัน ${missCount}/2 รอบ) | ระบบกำลังจำลองผลเบื้องหลัง และจะปลดล็อกเมื่อกลับมาเข้าเป้า 1 รอบ (งดแสดงตัวเลขแนะนำ)\n📅 ${safeDate} • ออกผล ${cfg.drawTimeLabel}`
+    const breakerLimit = CIRCUIT_BREAKER_LIMIT;
+    const consecutiveMisses = Math.max(breakerLimit, report.circuitState.consecutivePlayMisses);
+    return sanitizeTelegramPlainText(
+      `${headerLines}\n🔴 สถานะ: COOL-DOWN (พักดูเชิง - หลุดติดกัน ${consecutiveMisses} รอบ / เกณฑ์ ${breakerLimit} รอบ)\n⏸️ ซ่อนตัวเลขแนะนำชั่วคราว เนื่องจากรอบ PLAY หลุดติดต่อกันครบ ${consecutiveMisses} รอบ ระบบจะจำลองผลเบื้องหลังจนกว่ารอบ PLAY จะกลับมาเข้าเป้าอย่างน้อย 1 รอบ จึงจะปลดล็อกตามปกติ`
     );
   }
 
   if (report.riskZone === 'YELLOW') {
-    return sanitizeTelegramHtmlMessage(
-      `${cfg.flag} <b>${marketName}</b> | ⚠️ สถานะ: 🟡 โซนเหลือง (WATCH - สัญญาณก้ำกึ่ง) | ระบบงดแสดงตัวเลขในรอบนี้เพื่อรักษาหน้าตัก\n📅 ${safeDate} • ออกผล ${cfg.drawTimeLabel}`
+    return sanitizeTelegramPlainText(
+      `${headerLines}\n🟡 สถานะ: WATCH (สัญญาณก้ำกึ่ง)\n⚠️ งดแสดงตัวเลขแนะนำในรอบนี้เพื่อรักษาหน้าตัก`
     );
   }
 
-  // GREEN ZONE (PLAY)
+  // GREEN ZONE (PLAY) — clean multi-line layout without < or >
   const digitsStr = report.betPlan.recommendedDigits.join(', ');
   const digitCount = report.betPlan.digitCount;
   const cost = report.betPlan.costBaht;
-  return sanitizeTelegramHtmlMessage(
-    `${cfg.flag} <b>${marketName}</b> | 🟢 สถานะ: PLAY | กลยุทธ์: รูดหน้า ${digitCount} ตัว บน-ล่าง (ทุน ${cost} บ.) | เลขหลักสิบ: <code>${digitsStr}</code> | ความมั่นใจ: ${report.confidencePercent}%\n📅 ${safeDate} • ออกผล ${cfg.drawTimeLabel}`
+  return sanitizeTelegramPlainText(
+    `${headerLines}\n🟢 สถานะ: PLAY (ความมั่นใจ ${report.confidencePercent}%)\n🎯 กลยุทธ์: รูดหน้า ${digitCount} ตัว บน-ล่าง (ทุน ${cost} บ.)\n🔥 เลขหลักสิบเด่น: ${digitsStr}`
   );
 }
 
@@ -1462,16 +1472,18 @@ export function buildV3FacebookPostContent(
   backtest?: TensDigitBacktestSummary
 ): string {
   const cfg = LOTTERY_CONFIGS[lotteryType];
+  const drawTime = normalizeDrawTimeLabel(cfg.drawTimeLabel);
   if (report.riskZone === 'RED') {
-    const missCount = Math.max(2, report.circuitState.consecutivePlayMisses);
-    return `${cfg.flag} ประกาศเตือนความเสี่ยง ${cfg.name} (${drawDateThai})\n🚨 สถานะ: 🔴 CIRCUIT BREAKER ACTIVE (พักดูเชิง - รอบ PLAY หลุดติดกัน ${missCount}/2 รอบ)\nระบบกำลังจำลองผลเบื้องหลัง และจะปลดล็อกเมื่อกลับมาเข้าเป้าอย่างน้อย 1 รอบ (งดแสดงตัวเลขแนะนำ)\n${cfg.hashtags}`;
+    const breakerLimit = CIRCUIT_BREAKER_LIMIT;
+    const consecutiveMisses = Math.max(breakerLimit, report.circuitState.consecutivePlayMisses);
+    return `${cfg.flag} ประกาศเตือนความเสี่ยง ${cfg.name} (${drawDateThai})\n🔴 สถานะ: COOL-DOWN (พักดูเชิง - หลุดติดกัน ${consecutiveMisses} รอบ / เกณฑ์ ${breakerLimit} รอบ)\n⏸️ ซ่อนตัวเลขแนะนำชั่วคราว เนื่องจากรอบ PLAY หลุดติดต่อกันครบ ${consecutiveMisses} รอบ ระบบจะจำลองผลเบื้องหลังจนกว่ารอบ PLAY จะกลับมาเข้าเป้าอย่างน้อย 1 รอบ จึงจะปลดล็อกตามปกติ\n${cfg.hashtags}`;
   }
   if (report.riskZone === 'YELLOW') {
-    return `${cfg.flag} แจ้งเตือนสถานะ ${cfg.name} (${drawDateThai})\n⚠️ สถานะ: 🟡 โซนเหลือง (WATCH - สัญญาณก้ำกึ่ง)\nระบบงดแสดงตัวเลขในรอบนี้เพื่อรักษาหน้าตัก\n${cfg.hashtags}`;
+    return `${cfg.flag} แจ้งเตือนสถานะ ${cfg.name} (${drawDateThai})\n🟡 สถานะ: WATCH (สัญญาณก้ำกึ่ง)\nระบบงดแสดงตัวเลขในรอบนี้เพื่อรักษาหน้าตัก\n${cfg.hashtags}`;
   }
   const digitsStr = report.betPlan.recommendedDigits.join(', ');
   const btLine = backtest
     ? `\n📊 Backtest ${backtest.testedDraws} งวด: Hit Rate ${backtest.hitRatePercent}% | กำไรสุทธิ ${backtest.netProfitBaht >= 0 ? '+' : ''}${backtest.netProfitBaht.toLocaleString()} บาท`
     : '';
-  return `${cfg.flag} แนวทางหลักสิบ ${cfg.name} ประจำ${drawDateThai}\n🟢 สถานะ: PLAY | กลยุทธ์: รูดหน้า ${report.betPlan.digitCount} ตัว บน-ล่าง (ทุน ${report.betPlan.costBaht} บ.)\n🎯 เลขหลักสิบ: ${digitsStr} | ความมั่นใจ: ${report.confidencePercent}%${btLine}\n${cfg.hashtags}`;
+  return `${cfg.flag} ${cfg.name}\n📅 ${drawDateThai} • เวลา ${drawTime} น.\n🟢 สถานะ: PLAY (ความมั่นใจ ${report.confidencePercent}%)\n🎯 กลยุทธ์: รูดหน้า ${report.betPlan.digitCount} ตัว บน-ล่าง (ทุน ${report.betPlan.costBaht} บ.)\n🔥 เลขหลักสิบเด่น: ${digitsStr}${btLine}\n${cfg.hashtags}`;
 }

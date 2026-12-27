@@ -15691,6 +15691,875 @@ async function fetchLiveResultsByType(type) {
   return fetchLiveLaoResults();
 }
 
+// src/utils/tensDigitEngineV3.ts
+var OVERHEATED_PENALTY = 0.12;
+var DEFAULT_GREEN_BASE_THRESHOLD = 0.68;
+var DEFAULT_SINGLE_PROFIT_THRESHOLD = 0.74;
+var MIN_ANTI_INVERSION_EDGE_PERCENT = 5;
+var CIRCUIT_BREAKER_LIMIT = 2;
+var DAY_POWER_PROFILES_V3 = {
+  0: { dayIndex: 0, dayEn: "Sunday", dayThai: "\u0E27\u0E31\u0E19\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C", kamlangWan: 6, auspiciousDigits: [1, 6, 4, 9], colorHex: "#f43f5e" },
+  1: { dayIndex: 1, dayEn: "Monday", dayThai: "\u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C", kamlangWan: 15, auspiciousDigits: [2, 4, 7, 9], colorHex: "#f59e0b" },
+  2: { dayIndex: 2, dayEn: "Tuesday", dayThai: "\u0E27\u0E31\u0E19\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23", kamlangWan: 8, auspiciousDigits: [3, 5, 8, 1], colorHex: "#ec4899" },
+  3: { dayIndex: 3, dayEn: "Wednesday", dayThai: "\u0E27\u0E31\u0E19\u0E1E\u0E38\u0E18", kamlangWan: 17, auspiciousDigits: [4, 8, 2, 5], colorHex: "#10b981" },
+  4: { dayIndex: 4, dayEn: "Thursday", dayThai: "\u0E27\u0E31\u0E19\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35", kamlangWan: 19, auspiciousDigits: [5, 7, 1, 9], colorHex: "#f97316" },
+  5: { dayIndex: 5, dayEn: "Friday", dayThai: "\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C", kamlangWan: 21, auspiciousDigits: [6, 9, 3, 1], colorHex: "#06b6d4" },
+  6: { dayIndex: 6, dayEn: "Saturday", dayThai: "\u0E27\u0E31\u0E19\u0E40\u0E2A\u0E32\u0E23\u0E4C", kamlangWan: 10, auspiciousDigits: [7, 0, 5, 8], colorHex: "#8b5cf6" }
+};
+var DEFAULT_WEIGHTS_V3 = {
+  w1: 0.4,
+  w2: 0.3,
+  w3: 0.2,
+  w4: 0.1
+};
+var DEFAULT_TENS_CONFIG_V3 = {
+  weights: { ...DEFAULT_WEIGHTS_V3 },
+  dayFactorEnabled: true,
+  dayFactorMode: "empirical"
+};
+function clamp01(val) {
+  if (!Number.isFinite(val)) return 0;
+  return Math.max(0, Math.min(1, val));
+}
+function isTwoDigitString(raw) {
+  if (!raw) return false;
+  return /^\d{2}$/.test(raw.trim());
+}
+function isTwoDigitDouble(twoDigit) {
+  const s = twoDigit.trim();
+  return /^\d{2}$/.test(s) && s[0] === s[1];
+}
+function extractTensPair(draw) {
+  const top = (draw.twoDigitsTop || "").trim();
+  const bot = (draw.twoDigitsBottom || "").trim();
+  if (!isTwoDigitString(top) || !isTwoDigitString(bot)) {
+    return null;
+  }
+  return [parseInt(top[0], 10), parseInt(bot[0], 10)];
+}
+function getDayProfileFromIsoV3(isoDate) {
+  const parts = String(isoDate || "").split("-").map((x) => parseInt(x, 10));
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {
+    return DAY_POWER_PROFILES_V3[(/* @__PURE__ */ new Date()).getUTCDay()];
+  }
+  const dt = new Date(Date.UTC(parts[0], (parts[1] || 1) - 1, parts[2] || 1));
+  return DAY_POWER_PROFILES_V3[dt.getUTCDay()] || DAY_POWER_PROFILES_V3[0];
+}
+function getEffectiveWeightsV3(config) {
+  const rawW1 = Math.max(0, config.weights.w1);
+  const rawW2 = Math.max(0, config.weights.w2);
+  const rawW3 = Math.max(0, config.weights.w3);
+  const rawW4 = Math.max(0, config.weights.w4);
+  if (!config.dayFactorEnabled || rawW4 <= 0) {
+    const baseSum = rawW1 + rawW2 + rawW3;
+    if (baseSum <= 1e-12) {
+      return { w1: 4 / 9, w2: 3 / 9, w3: 2 / 9, w4: 0 };
+    }
+    return {
+      w1: rawW1 / baseSum,
+      w2: rawW2 / baseSum,
+      w3: rawW3 / baseSum,
+      w4: 0
+    };
+  }
+  const total = rawW1 + rawW2 + rawW3 + rawW4;
+  if (total <= 1e-12) {
+    return { ...DEFAULT_WEIGHTS_V3 };
+  }
+  return {
+    w1: rawW1 / total,
+    w2: rawW2 / total,
+    w3: rawW3 / total,
+    w4: rawW4 / total
+  };
+}
+function minMaxNormalize(values) {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const v of values) {
+    if (v < min) min = v;
+    if (v > max) max = v;
+  }
+  const span = max - min;
+  if (!Number.isFinite(span) || span <= 1e-12) {
+    return values.map(() => 0.5);
+  }
+  return values.map((v) => clamp01((v - min) / span));
+}
+function sortDrawsAscending(draws) {
+  return [...draws].sort((a, b) => a.drawDate.localeCompare(b.drawDate));
+}
+function createInitialCircuitState() {
+  return {
+    inRedZone: false,
+    consecutivePlayMisses: 0,
+    shadowActive: false,
+    shadowHitSinceRed: false,
+    lastPlayOutcome: null,
+    lastPlayDrawDate: null,
+    lastRedTriggerDate: null,
+    lastUnlockDate: null,
+    totalTriggers: 0,
+    estimatedCapitalSaved: 0
+  };
+}
+function evaluateTwinAnomalyGuard(validDrawsAsc) {
+  const recent10 = validDrawsAsc.slice(-10);
+  let doubleCount = 0;
+  const examples = [];
+  for (const d of recent10) {
+    const top = (d.twoDigitsTop || "").trim();
+    const bot = (d.twoDigitsBottom || "").trim();
+    if (isTwoDigitDouble(top)) {
+      doubleCount += 1;
+      if (examples.length < 8) examples.push(`\u0E1A\u0E19 ${top}`);
+    }
+    if (isTwoDigitDouble(bot)) {
+      doubleCount += 1;
+      if (examples.length < 8) examples.push(`\u0E25\u0E48\u0E32\u0E07 ${bot}`);
+    }
+  }
+  const isActive = doubleCount > 3;
+  return {
+    recent10DrawsChecked: recent10.length,
+    doubleCount,
+    threshold: 3,
+    isActive,
+    thresholdAdjustment: isActive ? 0.05 : 0,
+    doubleExamples: examples
+  };
+}
+function computeTensDigitV3Scores(drawsAscOrAny, targetDateIso, config = DEFAULT_TENS_CONFIG_V3, circuitStateInput, isAlreadySortedAndFiltered = false) {
+  const validDrawsAsc = isAlreadySortedAndFiltered ? drawsAscOrAny.slice(-500) : sortDrawsAscending(drawsAscOrAny).filter((d) => extractTensPair(d) !== null).slice(-500);
+  const N = validDrawsAsc.length;
+  const dayProfile = getDayProfileFromIsoV3(targetDateIso);
+  const effectiveWeights = getEffectiveWeightsV3(config);
+  const circuitState = circuitStateInput ? { ...circuitStateInput } : createInitialCircuitState();
+  const tensPairs = validDrawsAsc.map((d) => extractTensPair(d));
+  const latestDraw = N > 0 ? validDrawsAsc[N - 1] : null;
+  const latestTensPair = N > 0 ? tensPairs[N - 1] : null;
+  const weightedHits = new Array(10).fill(0);
+  const totalHits = new Array(10).fill(0);
+  const recent30Hits = new Array(10).fill(0);
+  let totalWeight = 0;
+  for (let i = 0; i < N; i++) {
+    const age = N - 1 - i;
+    const w = age < 30 ? 2.5 : 1;
+    const [topT, botT] = tensPairs[i];
+    totalWeight += w * 2;
+    weightedHits[topT] += w;
+    weightedHits[botT] += w;
+    totalHits[topT] += 1;
+    totalHits[botT] += 1;
+    if (age < 30) {
+      recent30Hits[topT] += 1;
+      recent30Hits[botT] += 1;
+    }
+  }
+  const rawW1 = weightedHits.map((h) => totalWeight > 0 ? h / totalWeight : 0.1);
+  const normW1 = minMaxNormalize(rawW1);
+  const currentGaps = new Array(10).fill(N);
+  const avgGaps = new Array(10).fill(5);
+  const gapRatios = new Array(10).fill(1);
+  const rawW2 = new Array(10).fill(0.5);
+  for (let d = 0; d < 10; d++) {
+    const occurrenceIndices = [];
+    for (let i = 0; i < N; i++) {
+      if (tensPairs[i][0] === d || tensPairs[i][1] === d) {
+        occurrenceIndices.push(i);
+      }
+    }
+    if (occurrenceIndices.length === 0) {
+      currentGaps[d] = N;
+      avgGaps[d] = Math.max(5, N / 2);
+      gapRatios[d] = avgGaps[d] > 0 ? currentGaps[d] / avgGaps[d] : 1;
+      rawW2[d] = 0.25;
+      continue;
+    }
+    const lastIdx = occurrenceIndices[occurrenceIndices.length - 1];
+    const currentGap = N - 1 - lastIdx;
+    currentGaps[d] = currentGap;
+    let avgGap = 5;
+    if (occurrenceIndices.length >= 2) {
+      let gapSum = 0;
+      for (let k = 1; k < occurrenceIndices.length; k++) {
+        gapSum += occurrenceIndices[k] - occurrenceIndices[k - 1];
+      }
+      avgGap = Math.max(1, gapSum / (occurrenceIndices.length - 1));
+    } else if (N > 0) {
+      avgGap = Math.max(2, N / Math.max(1, occurrenceIndices.length));
+    }
+    avgGaps[d] = avgGap;
+    const ratio = currentGap / avgGap;
+    gapRatios[d] = ratio;
+    if (ratio >= 0.85 && ratio <= 1.35) {
+      const distFromPeak = Math.abs(ratio - 1.1);
+      rawW2[d] = 1 - distFromPeak * 0.25;
+    } else if (ratio < 0.85) {
+      rawW2[d] = clamp01(0.35 + ratio / 0.85 * 0.55);
+    } else if (ratio <= 2) {
+      const t = (ratio - 1.35) / 0.65;
+      rawW2[d] = clamp01(0.92 - t * 0.35);
+    } else {
+      const excess = ratio - 2;
+      rawW2[d] = clamp01(0.57 * Math.exp(-excess * 0.65));
+    }
+  }
+  const normW2 = minMaxNormalize(rawW2);
+  const transMatrix = Array.from({ length: 10 }, () => new Array(10).fill(0.5));
+  const rowSums = new Array(10).fill(5);
+  for (let i = 1; i < N; i++) {
+    const prevPair = tensPairs[i - 1];
+    const currPair = tensPairs[i];
+    for (const px of prevPair) {
+      for (const cy of currPair) {
+        transMatrix[px][cy] += 1;
+        rowSums[px] += 1;
+      }
+    }
+  }
+  const transitionProbs = new Array(10).fill(0.1);
+  if (latestTensPair) {
+    const [lpTop, lpBot] = latestTensPair;
+    for (let d = 0; d < 10; d++) {
+      const pFromTop = transMatrix[lpTop][d] / Math.max(1e-9, rowSums[lpTop]);
+      const pFromBot = transMatrix[lpBot][d] / Math.max(1e-9, rowSums[lpBot]);
+      const mirrorBonus = (transMatrix[9 - lpTop][d] / Math.max(1e-9, rowSums[9 - lpTop]) + transMatrix[9 - lpBot][d] / Math.max(1e-9, rowSums[9 - lpBot])) * 0.5;
+      transitionProbs[d] = (pFromTop + pFromBot) * 0.5 * 0.85 + mirrorBonus * 0.15;
+    }
+  }
+  const normW3 = minMaxNormalize(transitionProbs);
+  const targetDow = dayProfile.dayIndex;
+  const dowHits = new Array(10).fill(0);
+  let dowSlots = 0;
+  for (let i = 0; i < N; i++) {
+    const dIso = validDrawsAsc[i].drawDate;
+    const dProfile = getDayProfileFromIsoV3(dIso);
+    if (dProfile.dayIndex === targetDow) {
+      dowHits[tensPairs[i][0]] += 1;
+      dowHits[tensPairs[i][1]] += 1;
+      dowSlots += 2;
+    }
+  }
+  const empiricalDayRates = dowHits.map((h) => dowSlots > 0 ? h / dowSlots : 0.1);
+  const traditionalPowerSet = new Set(dayProfile.auspiciousDigits);
+  let rawW4 = new Array(10).fill(0.5);
+  if (config.dayFactorEnabled) {
+    if (config.dayFactorMode === "empirical") {
+      rawW4 = empiricalDayRates.map((rate) => rate);
+    } else {
+      rawW4 = Array.from({ length: 10 }, (_, d) => {
+        if (traditionalPowerSet.has(d)) return 1;
+        const mirrorDigit = 9 - d;
+        if (traditionalPowerSet.has(mirrorDigit)) return 0.45;
+        return 0.15;
+      });
+    }
+  }
+  const normW4 = config.dayFactorEnabled ? minMaxNormalize(rawW4) : new Array(10).fill(0);
+  const isOverheatedFlags = new Array(10).fill(false);
+  const overheatedPenalties = new Array(10).fill(0);
+  const overheatedDigits = [];
+  if (N >= 2) {
+    const last1 = tensPairs[N - 1];
+    const last2 = tensPairs[N - 2];
+    for (let d = 0; d < 10; d++) {
+      const hitLast1 = last1[0] === d || last1[1] === d;
+      const hitLast2 = last2[0] === d || last2[1] === d;
+      if (hitLast1 && hitLast2) {
+        isOverheatedFlags[d] = true;
+        overheatedPenalties[d] = -OVERHEATED_PENALTY;
+        overheatedDigits.push(d);
+      }
+    }
+  }
+  const rawComposites = [];
+  for (let d = 0; d < 10; d++) {
+    const comp = effectiveWeights.w1 * normW1[d] + effectiveWeights.w2 * normW2[d] + effectiveWeights.w3 * normW3[d] + effectiveWeights.w4 * normW4[d] + overheatedPenalties[d];
+    rawComposites.push(comp);
+  }
+  const calibratedScores = rawComposites.map((rc) => Math.round(clamp01(rc) * 1e3) / 1e3);
+  const unsortedItems = Array.from({ length: 10 }, (_, d) => ({
+    digit: d,
+    label: `${d}x`,
+    finalScore: calibratedScores[d],
+    rawComposite: Math.round(rawComposites[d] * 1e3) / 1e3,
+    w1MomentumScore: Math.round(normW1[d] * 1e3) / 1e3,
+    w2GapReversionScore: Math.round(normW2[d] * 1e3) / 1e3,
+    w3MarkovScore: Math.round(normW3[d] * 1e3) / 1e3,
+    w4DayFactorScore: Math.round(normW4[d] * 1e3) / 1e3,
+    recent30Hits: recent30Hits[d],
+    totalHits: totalHits[d],
+    currentGap: currentGaps[d],
+    avgGap: Math.round(avgGaps[d] * 100) / 100,
+    gapRatio: Math.round(gapRatios[d] * 100) / 100,
+    transitionFromLatestProb: Math.round(transitionProbs[d] * 1e4) / 100,
+    // %
+    empiricalDayRate: Math.round(empiricalDayRates[d] * 1e3) / 10,
+    // %
+    isTraditionalPowerDigit: traditionalPowerSet.has(d),
+    isOverheated: isOverheatedFlags[d],
+    overheatedPenalty: overheatedPenalties[d],
+    isTop1: false,
+    isTop2: false,
+    rank: 0
+  }));
+  const ranked = [...unsortedItems].sort((a, b) => {
+    if (b.finalScore !== a.finalScore) return b.finalScore - a.finalScore;
+    if (b.rawComposite !== a.rawComposite) return b.rawComposite - a.rawComposite;
+    return a.digit - b.digit;
+  });
+  ranked.forEach((item, idx) => {
+    item.rank = idx + 1;
+    item.isTop1 = idx === 0;
+    item.isTop2 = idx === 1;
+  });
+  const top1 = ranked[0];
+  const top2 = ranked[1];
+  const top5 = ranked[4] || ranked[ranked.length - 1];
+  const s1 = top1.finalScore;
+  const s2 = top2.finalScore;
+  const s5 = top5.finalScore;
+  const top5Spread = Math.round((s1 - s5) * 1e3) / 1e3;
+  const top1Top2Gap = Math.round((s1 - s2) * 1e3) / 1e3;
+  const twinGuard = evaluateTwinAnomalyGuard(validDrawsAsc);
+  const baseGreenThreshold = config.customGreenThreshold ?? DEFAULT_GREEN_BASE_THRESHOLD;
+  const greenThreshold = Math.round(clamp01(baseGreenThreshold + twinGuard.thresholdAdjustment) * 1e3) / 1e3;
+  const singleProfitThreshold = Math.round(
+    clamp01(config.customSingleProfitThreshold ?? Math.max(DEFAULT_SINGLE_PROFIT_THRESHOLD, baseGreenThreshold + 0.06)) * 1e3
+  ) / 1e3;
+  const isSingleProfit = s1 >= singleProfitThreshold && top1Top2Gap >= 0.08;
+  const shadowDigits = isSingleProfit ? [top1.digit] : [top1.digit, top2.digit];
+  let riskZone = "GREEN";
+  let riskLabel = "\u{1F7E2} \u0E42\u0E0B\u0E19\u0E40\u0E02\u0E35\u0E22\u0E27 (PLAY)";
+  let riskReason = "";
+  let shouldMaskNumbers = false;
+  let betPlan = { mode: "NONE", recommendedDigits: [], digitCount: 0, costBaht: 0, strategyLabel: "\u0E07\u0E14\u0E41\u0E19\u0E30\u0E19\u0E33\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02" };
+  if (circuitState.inRedZone || circuitState.consecutivePlayMisses >= CIRCUIT_BREAKER_LIMIT) {
+    riskZone = "RED";
+    const breakerLimit = CIRCUIT_BREAKER_LIMIT;
+    const consecutiveMisses = Math.max(breakerLimit, circuitState.consecutivePlayMisses);
+    riskLabel = `\u{1F534} COOL-DOWN (\u0E1E\u0E31\u0E01\u0E14\u0E39\u0E40\u0E0A\u0E34\u0E07 - \u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E01\u0E31\u0E19 ${consecutiveMisses} \u0E23\u0E2D\u0E1A / \u0E40\u0E01\u0E13\u0E11\u0E4C ${breakerLimit} \u0E23\u0E2D\u0E1A)`;
+    riskReason = `\u0E23\u0E2D\u0E1A PLAY \u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E15\u0E48\u0E2D\u0E01\u0E31\u0E19\u0E04\u0E23\u0E1A ${consecutiveMisses} \u0E23\u0E2D\u0E1A (\u0E40\u0E01\u0E13\u0E11\u0E4C ${breakerLimit} \u0E23\u0E2D\u0E1A) \u2014 \u0E23\u0E30\u0E1A\u0E1A\u0E01\u0E33\u0E25\u0E31\u0E07\u0E08\u0E33\u0E25\u0E2D\u0E07\u0E1C\u0E25\u0E40\u0E1A\u0E37\u0E49\u0E2D\u0E07\u0E2B\u0E25\u0E31\u0E07 (Shadow Simulation) \u0E41\u0E25\u0E30\u0E08\u0E30\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E01\u0E40\u0E21\u0E37\u0E48\u0E2D\u0E01\u0E25\u0E31\u0E1A\u0E21\u0E32\u0E40\u0E02\u0E49\u0E32\u0E40\u0E1B\u0E49\u0E32\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E19\u0E49\u0E2D\u0E22 1 \u0E23\u0E2D\u0E1A`;
+    shouldMaskNumbers = true;
+    circuitState.inRedZone = true;
+    circuitState.shadowActive = true;
+    betPlan = {
+      mode: "NONE",
+      recommendedDigits: [],
+      digitCount: 0,
+      costBaht: 0,
+      strategyLabel: "\u0E1E\u0E31\u0E01\u0E14\u0E39\u0E40\u0E0A\u0E34\u0E07 (\u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E17\u0E31\u0E49\u0E07\u0E2B\u0E21\u0E14)"
+    };
+  } else {
+    const belowThreshold = s1 < greenThreshold;
+    const flatDistribution = top5Spread < 0.06;
+    const cautionThreshold = Math.round(Math.min(0.95, Math.max(singleProfitThreshold + 0.01, baseGreenThreshold + 0.07)) * 100) / 100;
+    const cautionAfterOneMiss = circuitState.consecutivePlayMisses === 1 && s1 < cautionThreshold;
+    if (belowThreshold || flatDistribution || cautionAfterOneMiss) {
+      riskZone = "YELLOW";
+      riskLabel = "\u{1F7E1} \u0E42\u0E0B\u0E19\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E07 (WATCH - \u0E2A\u0E31\u0E0D\u0E0D\u0E32\u0E13\u0E01\u0E49\u0E33\u0E01\u0E36\u0E48\u0E07)";
+      const reasons = [];
+      if (belowThreshold) {
+        reasons.push(
+          `\u0E04\u0E30\u0E41\u0E19\u0E19 Top1 (${s1.toFixed(3)}) \u0E15\u0E48\u0E33\u0E01\u0E27\u0E48\u0E32\u0E40\u0E01\u0E13\u0E11\u0E4C\u0E02\u0E31\u0E49\u0E19\u0E15\u0E48\u0E33 ${greenThreshold.toFixed(2)}${twinGuard.isActive ? " (Twin Guard +0.05)" : ""}`
+        );
+      }
+      if (flatDistribution) {
+        reasons.push(`\u0E04\u0E30\u0E41\u0E19\u0E19\u0E41\u0E1A\u0E19\u0E23\u0E32\u0E1A\u0E40\u0E01\u0E34\u0E19\u0E44\u0E1B (\u0E1C\u0E25\u0E15\u0E48\u0E32\u0E07\u0E2D\u0E31\u0E19\u0E14\u0E31\u0E1A 1\u20135 = ${top5Spread.toFixed(3)} < 0.060)`);
+      }
+      if (cautionAfterOneMiss) {
+        reasons.push(`\u0E42\u0E2B\u0E21\u0E14\u0E23\u0E30\u0E21\u0E31\u0E14\u0E23\u0E30\u0E27\u0E31\u0E07: \u0E23\u0E2D\u0E1A PLAY \u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E40\u0E1E\u0E34\u0E48\u0E07\u0E2B\u0E25\u0E38\u0E14 1 \u0E23\u0E2D\u0E1A \u0E41\u0E25\u0E30\u0E04\u0E30\u0E41\u0E19\u0E19\u0E1B\u0E31\u0E08\u0E08\u0E38\u0E1A\u0E31\u0E19 ${s1.toFixed(3)} < ${cautionThreshold.toFixed(2)}`);
+      }
+      riskReason = reasons.join(" \u2022 ");
+      shouldMaskNumbers = true;
+      betPlan = {
+        mode: "NONE",
+        recommendedDigits: [],
+        digitCount: 0,
+        costBaht: 0,
+        strategyLabel: "\u0E40\u0E1D\u0E49\u0E32\u0E23\u0E30\u0E27\u0E31\u0E07 (\u0E07\u0E14\u0E41\u0E2A\u0E14\u0E07\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E43\u0E19\u0E23\u0E2D\u0E1A\u0E19\u0E35\u0E49)"
+      };
+    } else {
+      riskZone = "GREEN";
+      shouldMaskNumbers = false;
+      if (isSingleProfit) {
+        betPlan = {
+          mode: "SINGLE_PROFIT",
+          recommendedDigits: [top1.digit],
+          digitCount: 1,
+          costBaht: 20,
+          strategyLabel: "\u0E23\u0E39\u0E14\u0E2B\u0E19\u0E49\u0E32 1 \u0E15\u0E31\u0E27 \u0E1A\u0E19-\u0E25\u0E48\u0E32\u0E07 (\u0E17\u0E38\u0E19 20 \u0E1A.)"
+        };
+        riskLabel = "\u{1F7E2} \u0E42\u0E0B\u0E19\u0E40\u0E02\u0E35\u0E22\u0E27 (PLAY - \u0E42\u0E2B\u0E21\u0E14\u0E40\u0E19\u0E49\u0E19\u0E01\u0E33\u0E44\u0E23)";
+        riskReason = `S1 = ${s1.toFixed(3)} (\u2265 ${singleProfitThreshold.toFixed(2)}) \u0E41\u0E25\u0E30\u0E17\u0E34\u0E49\u0E07\u0E2B\u0E48\u0E32\u0E07\u0E2D\u0E31\u0E19\u0E14\u0E31\u0E1A 2 \u0E2D\u0E22\u0E39\u0E48 ${top1Top2Gap.toFixed(3)} (\u2265 0.080) \u2192 \u0E41\u0E19\u0E30\u0E19\u0E33\u0E40\u0E08\u0E32\u0E30\u0E40\u0E19\u0E49\u0E19 Top1 \u0E15\u0E31\u0E27\u0E40\u0E14\u0E35\u0E22\u0E27`;
+      } else {
+        betPlan = {
+          mode: "DUAL_SAFE",
+          recommendedDigits: [top1.digit, top2.digit],
+          digitCount: 2,
+          costBaht: 40,
+          strategyLabel: "\u0E23\u0E39\u0E14\u0E2B\u0E19\u0E49\u0E32 2 \u0E15\u0E31\u0E27 \u0E1A\u0E19-\u0E25\u0E48\u0E32\u0E07 (\u0E17\u0E38\u0E19 40 \u0E1A.)"
+        };
+        riskLabel = "\u{1F7E2} \u0E42\u0E0B\u0E19\u0E40\u0E02\u0E35\u0E22\u0E27 (PLAY - \u0E42\u0E2B\u0E21\u0E14\u0E40\u0E19\u0E49\u0E19\u0E0A\u0E31\u0E27\u0E23\u0E4C)";
+        riskReason = `S1 = ${s1.toFixed(3)} (\u2265 ${greenThreshold.toFixed(2)}) \u0E41\u0E25\u0E30\u0E23\u0E30\u0E22\u0E30\u0E2B\u0E48\u0E32\u0E07\u0E2D\u0E31\u0E19\u0E14\u0E31\u0E1A 1\u20132 = ${top1Top2Gap.toFixed(3)} \u2192 \u0E41\u0E19\u0E30\u0E19\u0E33\u0E23\u0E39\u0E14\u0E2B\u0E19\u0E49\u0E32 2 \u0E15\u0E31\u0E27\u0E40\u0E1E\u0E37\u0E48\u0E2D\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E04\u0E27\u0E32\u0E21\u0E0A\u0E31\u0E27\u0E23\u0E4C`;
+      }
+    }
+  }
+  return {
+    targetDateIso,
+    dayProfile,
+    effectiveWeights,
+    configUsed: {
+      weights: { ...config.weights },
+      dayFactorEnabled: config.dayFactorEnabled,
+      dayFactorMode: config.dayFactorMode
+    },
+    totalHistoryUsed: N,
+    latestDrawDate: latestDraw?.drawDate || null,
+    latestTensPair,
+    latestTop2: latestDraw?.twoDigitsTop || null,
+    latestBot2: latestDraw?.twoDigitsBottom || null,
+    scores: unsortedItems,
+    ranked,
+    top1,
+    top2,
+    top5Spread,
+    top1Top2Gap,
+    greenThreshold,
+    singleProfitThreshold,
+    overheatedDigits,
+    adaptiveCalibration: null,
+    twinGuard,
+    riskZone,
+    riskLabel,
+    riskReason,
+    shouldMaskNumbers,
+    betPlan,
+    shadowDigits,
+    confidencePercent: Math.round(clamp01(s1) * 100),
+    circuitState
+  };
+}
+function simulateThresholdsOnSteps(steps, greenBase, singleProfitThreshold) {
+  let inRed = false;
+  let misses = 0;
+  let greenRounds = 0;
+  let greenHits = 0;
+  let yellowRounds = 0;
+  let yellowHits = 0;
+  let redRounds = 0;
+  let redHits = 0;
+  let netProfitBaht = 0;
+  const cautionThreshold = Math.min(0.95, Math.max(singleProfitThreshold + 0.01, greenBase + 0.07));
+  for (const st of steps) {
+    const gThresh = clamp01(greenBase + st.twinAdj);
+    const isSingle = st.s1 >= singleProfitThreshold && st.top1Top2Gap >= 0.08;
+    const digits = isSingle ? [st.top1Digit] : [st.top1Digit, st.top2Digit];
+    const hits = (digits.includes(st.actualTopTens) ? 1 : 0) + (digits.includes(st.actualBotTens) ? 1 : 0);
+    const isHit = hits > 0;
+    if (inRed || misses >= 2) {
+      redRounds += 1;
+      if (isHit) {
+        redHits += 1;
+        inRed = false;
+        misses = 0;
+      } else {
+        misses += 1;
+        inRed = true;
+      }
+      continue;
+    }
+    const below = st.s1 < gThresh;
+    const flat = st.top5Spread < 0.06;
+    const caution = misses === 1 && st.s1 < cautionThreshold;
+    if (below || flat || caution) {
+      yellowRounds += 1;
+      if (isHit) yellowHits += 1;
+      continue;
+    }
+    greenRounds += 1;
+    const cost = isSingle ? 20 : 40;
+    netProfitBaht += hits * 90 - cost;
+    if (isHit) {
+      greenHits += 1;
+      misses = 0;
+    } else {
+      misses += 1;
+      if (misses >= 2) inRed = true;
+    }
+  }
+  const pct = (h, t) => t > 0 ? Math.round(h / t * 1e3) / 10 : 0;
+  const greenHitRatePercent = pct(greenHits, greenRounds);
+  const yellowHitRatePercent = pct(yellowHits, yellowRounds);
+  return {
+    greenRounds,
+    greenHits,
+    greenHitRatePercent,
+    yellowRounds,
+    yellowHits,
+    yellowHitRatePercent,
+    redRounds,
+    redHits,
+    netProfitBaht,
+    edgeOverYellowPercent: Math.round((greenHitRatePercent - yellowHitRatePercent) * 10) / 10
+  };
+}
+function calibrateAdaptiveThresholdsV3(drawsInput, config = DEFAULT_TENS_CONFIG_V3, windowSize = 200) {
+  const validAsc = sortDrawsAscending(drawsInput).filter((d) => extractTensPair(d) !== null);
+  const minTrainingHistory = 10;
+  const testedDraws = Math.max(0, Math.min(windowSize, validAsc.length - minTrainingHistory));
+  const startIndex = validAsc.length - testedDraws;
+  const steps = [];
+  for (let t = startIndex; t < validAsc.length; t++) {
+    const pastOnly = validAsc.slice(0, t);
+    const target = validAsc[t];
+    const [actualTopTens, actualBotTens] = extractTensPair(target);
+    const pred = computeTensDigitV3Scores(pastOnly, target.drawDate, {
+      ...config,
+      customGreenThreshold: DEFAULT_GREEN_BASE_THRESHOLD,
+      customSingleProfitThreshold: DEFAULT_SINGLE_PROFIT_THRESHOLD
+    }, void 0, true);
+    steps.push({
+      actualTopTens,
+      actualBotTens,
+      s1: pred.top1.finalScore,
+      s2: pred.top2.finalScore,
+      top1Digit: pred.top1.digit,
+      top2Digit: pred.top2.digit,
+      top5Spread: pred.top5Spread,
+      top1Top2Gap: pred.top1Top2Gap,
+      twinAdj: pred.twinGuard.thresholdAdjustment
+    });
+  }
+  const allCandidates = [];
+  for (let g = 46; g <= 84; g += 2) {
+    const greenBase = g / 100;
+    const singleProfit = Math.round(Math.min(0.92, greenBase + 0.06) * 100) / 100;
+    const sim = simulateThresholdsOnSteps(steps, greenBase, singleProfit);
+    allCandidates.push({ greenBase, singleProfit, sim });
+  }
+  const qualifying = allCandidates.filter(
+    (c) => c.sim.greenRounds >= 4 && c.sim.yellowRounds >= 4 && c.sim.edgeOverYellowPercent >= MIN_ANTI_INVERSION_EDGE_PERCENT
+  );
+  let chosen;
+  let meetsRule = false;
+  if (qualifying.length > 0) {
+    meetsRule = true;
+    qualifying.sort((a, b) => {
+      if (b.sim.netProfitBaht !== a.sim.netProfitBaht) return b.sim.netProfitBaht - a.sim.netProfitBaht;
+      if (b.sim.edgeOverYellowPercent !== a.sim.edgeOverYellowPercent) {
+        return b.sim.edgeOverYellowPercent - a.sim.edgeOverYellowPercent;
+      }
+      return b.sim.greenHitRatePercent - a.sim.greenHitRatePercent;
+    });
+    chosen = qualifying[0];
+  } else {
+    const viable = allCandidates.filter((c) => c.sim.greenRounds >= 3 && c.sim.yellowRounds >= 3);
+    const pool = viable.length > 0 ? viable : allCandidates;
+    pool.sort((a, b) => {
+      if (b.sim.edgeOverYellowPercent !== a.sim.edgeOverYellowPercent) {
+        return b.sim.edgeOverYellowPercent - a.sim.edgeOverYellowPercent;
+      }
+      return b.sim.netProfitBaht - a.sim.netProfitBaht;
+    });
+    chosen = pool[0] || {
+      greenBase: DEFAULT_GREEN_BASE_THRESHOLD,
+      singleProfit: DEFAULT_SINGLE_PROFIT_THRESHOLD,
+      sim: simulateThresholdsOnSteps(steps, DEFAULT_GREEN_BASE_THRESHOLD, DEFAULT_SINGLE_PROFIT_THRESHOLD)
+    };
+  }
+  return {
+    enabled: true,
+    greenBaseThreshold: chosen.greenBase,
+    singleProfitThreshold: chosen.singleProfit,
+    greenHitRatePercent: chosen.sim.greenHitRatePercent,
+    yellowShadowHitRatePercent: chosen.sim.yellowHitRatePercent,
+    edgeOverYellowPercent: chosen.sim.edgeOverYellowPercent,
+    greenRounds: chosen.sim.greenRounds,
+    yellowRounds: chosen.sim.yellowRounds,
+    redRounds: chosen.sim.redRounds,
+    netProfitBaht: chosen.sim.netProfitBaht,
+    meetsMin5PercentRule: meetsRule,
+    candidatesTested: allCandidates.length,
+    qualifyingCount: qualifying.length
+  };
+}
+function runTensDigitV3Backtest(drawsInput, config = DEFAULT_TENS_CONFIG_V3, windowSize = 200, precomputedCalibration) {
+  const validAsc = sortDrawsAscending(drawsInput).filter((d) => extractTensPair(d) !== null);
+  const minTrainingHistory = 10;
+  const testedDraws = Math.max(0, Math.min(windowSize, validAsc.length - minTrainingHistory));
+  const startIndex = validAsc.length - testedDraws;
+  const useAdaptive = config.adaptiveCalibrationEnabled !== false && config.customGreenThreshold === void 0;
+  const calibration = precomputedCalibration !== void 0 ? precomputedCalibration : useAdaptive ? calibrateAdaptiveThresholdsV3(validAsc, config, windowSize) : null;
+  const runConfig = {
+    ...config,
+    customGreenThreshold: calibration ? calibration.greenBaseThreshold : config.customGreenThreshold ?? DEFAULT_GREEN_BASE_THRESHOLD,
+    customSingleProfitThreshold: calibration ? calibration.singleProfitThreshold : config.customSingleProfitThreshold ?? DEFAULT_SINGLE_PROFIT_THRESHOLD
+  };
+  const circuitState = createInitialCircuitState();
+  const historyLog = [];
+  let playRounds = 0;
+  let yellowRounds = 0;
+  let yellowShadowHits = 0;
+  let redRounds = 0;
+  let redShadowHits = 0;
+  let hitRounds = 0;
+  let totalCostBaht = 0;
+  let totalPayoutBaht = 0;
+  let cumulativeProfitBaht = 0;
+  let maxConsecutiveMisses = 0;
+  let currentPlayMissStreak = 0;
+  let circuitBreakerTriggers = 0;
+  let estimatedCapitalSavedBaht = 0;
+  let singleProfitRounds = 0;
+  let dualSafeRounds = 0;
+  for (let t = startIndex; t < validAsc.length; t++) {
+    const pastOnly = validAsc.slice(0, t);
+    const targetDraw = validAsc[t];
+    const [actualTopTens, actualBotTens] = extractTensPair(targetDraw);
+    const pred = computeTensDigitV3Scores(pastOnly, targetDraw.drawDate, runConfig, circuitState, true);
+    let isPlayRound = false;
+    let isHit = false;
+    let isShadowHit = false;
+    let hitsCount = 0;
+    let costBaht = 0;
+    let payoutBaht = 0;
+    let triggeredRedHere = false;
+    let unlockedRedHere = false;
+    const countTensHits = (digits) => {
+      let c = 0;
+      if (digits.includes(actualTopTens)) c += 1;
+      if (digits.includes(actualBotTens)) c += 1;
+      return c;
+    };
+    if (pred.riskZone === "RED") {
+      redRounds += 1;
+      const shadowHits = countTensHits(pred.shadowDigits);
+      isShadowHit = shadowHits > 0;
+      if (isShadowHit) redShadowHits += 1;
+      const hypCost = pred.shadowDigits.length === 1 ? 20 : 40;
+      const hypPayout = shadowHits * 90;
+      if (hypPayout < hypCost) {
+        estimatedCapitalSavedBaht += hypCost - hypPayout;
+        circuitState.estimatedCapitalSaved += hypCost - hypPayout;
+      }
+      if (isShadowHit) {
+        circuitState.inRedZone = false;
+        circuitState.shadowActive = false;
+        circuitState.shadowHitSinceRed = true;
+        circuitState.consecutivePlayMisses = 0;
+        circuitState.lastUnlockDate = targetDraw.drawDate;
+        currentPlayMissStreak = 0;
+        unlockedRedHere = true;
+      } else {
+        circuitState.consecutivePlayMisses += 1;
+        circuitState.shadowActive = true;
+      }
+    } else if (pred.riskZone === "YELLOW") {
+      yellowRounds += 1;
+      const shadowHits = countTensHits(pred.shadowDigits);
+      isShadowHit = shadowHits > 0;
+      if (isShadowHit) yellowShadowHits += 1;
+    } else {
+      isPlayRound = true;
+      playRounds += 1;
+      const chosen = pred.betPlan.recommendedDigits;
+      costBaht = pred.betPlan.costBaht;
+      if (pred.betPlan.mode === "SINGLE_PROFIT") singleProfitRounds += 1;
+      else if (pred.betPlan.mode === "DUAL_SAFE") dualSafeRounds += 1;
+      hitsCount = countTensHits(chosen);
+      payoutBaht = hitsCount * 90;
+      isHit = hitsCount > 0;
+      totalCostBaht += costBaht;
+      totalPayoutBaht += payoutBaht;
+      const roundNet = payoutBaht - costBaht;
+      cumulativeProfitBaht += roundNet;
+      circuitState.lastPlayDrawDate = targetDraw.drawDate;
+      if (isHit) {
+        hitRounds += 1;
+        circuitState.lastPlayOutcome = "hit";
+        circuitState.consecutivePlayMisses = 0;
+        currentPlayMissStreak = 0;
+      } else {
+        circuitState.lastPlayOutcome = "miss";
+        circuitState.consecutivePlayMisses += 1;
+        currentPlayMissStreak += 1;
+        if (currentPlayMissStreak > maxConsecutiveMisses) {
+          maxConsecutiveMisses = currentPlayMissStreak;
+        }
+        if (circuitState.consecutivePlayMisses >= 2) {
+          circuitState.inRedZone = true;
+          circuitState.shadowActive = true;
+          circuitState.shadowHitSinceRed = false;
+          circuitState.lastRedTriggerDate = targetDraw.drawDate;
+          circuitState.totalTriggers += 1;
+          circuitBreakerTriggers += 1;
+          triggeredRedHere = true;
+        }
+      }
+    }
+    historyLog.unshift({
+      drawDate: targetDraw.drawDate,
+      drawDateThai: targetDraw.drawDateThai,
+      dayThai: pred.dayProfile.dayThai,
+      actualTop2: targetDraw.twoDigitsTop,
+      actualBot2: targetDraw.twoDigitsBottom,
+      actualTopTens,
+      actualBotTens,
+      top1Digit: pred.top1.digit,
+      top2Digit: pred.top2.digit,
+      top1Score: pred.top1.finalScore,
+      top2Score: pred.top2.finalScore,
+      top5Spread: pred.top5Spread,
+      twinGuardActive: pred.twinGuard.isActive,
+      twinDoubleCount: pred.twinGuard.doubleCount,
+      riskZone: pred.riskZone,
+      betMode: pred.betPlan.mode,
+      betDigits: isPlayRound ? [...pred.betPlan.recommendedDigits] : [],
+      costBaht,
+      payoutBaht,
+      netProfitBaht: payoutBaht - costBaht,
+      hitsCount,
+      isPlayRound,
+      isHit,
+      isShadowHit,
+      consecutivePlayMissesAfter: circuitState.consecutivePlayMisses,
+      inRedZoneAfter: circuitState.inRedZone,
+      triggeredRedHere,
+      unlockedRedHere,
+      historyUsed: pastOnly.length,
+      cumulativeProfitBaht
+    });
+  }
+  const pct = (h, t) => t > 0 ? Math.round(h / t * 1e3) / 10 : 0;
+  const netProfitBaht = totalPayoutBaht - totalCostBaht;
+  const hitRatePercent = pct(hitRounds, playRounds);
+  const yellowHitRatePercent = pct(yellowShadowHits, yellowRounds);
+  const redHitRatePercent = pct(redShadowHits, redRounds);
+  const greenMinusYellowPercent = Math.round((hitRatePercent - yellowHitRatePercent) * 10) / 10;
+  const roiPercent = totalCostBaht > 0 ? Math.round(netProfitBaht / totalCostBaht * 1e3) / 10 : 0;
+  const zoneAudit = {
+    green: {
+      zone: "GREEN",
+      label: "\u{1F7E2} \u0E42\u0E0B\u0E19\u0E40\u0E02\u0E35\u0E22\u0E27 (PLAY)",
+      isShadow: false,
+      totalRounds: playRounds,
+      hitRounds,
+      hitRatePercent
+    },
+    yellow: {
+      zone: "YELLOW",
+      label: "\u{1F7E1} \u0E42\u0E0B\u0E19\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E07 (Shadow Test)",
+      isShadow: true,
+      totalRounds: yellowRounds,
+      hitRounds: yellowShadowHits,
+      hitRatePercent: yellowHitRatePercent
+    },
+    red: {
+      zone: "RED",
+      label: "\u{1F534} \u0E42\u0E0B\u0E19\u0E41\u0E14\u0E07 (Shadow Test)",
+      isShadow: true,
+      totalRounds: redRounds,
+      hitRounds: redShadowHits,
+      hitRatePercent: redHitRatePercent
+    },
+    greenMinusYellowPercent,
+    antiInversionPassed: playRounds > 0 && yellowRounds > 0 && greenMinusYellowPercent >= MIN_ANTI_INVERSION_EDGE_PERCENT
+  };
+  return {
+    testedDraws,
+    playRounds,
+    yellowRounds,
+    redRounds,
+    hitRounds,
+    hitRatePercent,
+    totalCostBaht,
+    totalPayoutBaht,
+    netProfitBaht,
+    roiPercent,
+    maxConsecutiveMisses,
+    currentPlayMissStreak,
+    circuitBreakerTriggers,
+    estimatedCapitalSavedBaht,
+    singleProfitRounds,
+    dualSafeRounds,
+    greenThresholdUsed: runConfig.customGreenThreshold ?? DEFAULT_GREEN_BASE_THRESHOLD,
+    singleProfitThresholdUsed: runConfig.customSingleProfitThreshold ?? DEFAULT_SINGLE_PROFIT_THRESHOLD,
+    adaptiveCalibration: calibration,
+    zoneAudit,
+    finalCircuitState: { ...circuitState },
+    historyLog
+  };
+}
+function computeLiveMarketV3Report(drawsInput, lotteryType, targetDateIso, targetDateThai, config = DEFAULT_TENS_CONFIG_V3, windowSize = 200) {
+  const backtest200 = runTensDigitV3Backtest(drawsInput, config, windowSize);
+  const liveConfig = {
+    ...config,
+    customGreenThreshold: backtest200.greenThresholdUsed,
+    customSingleProfitThreshold: backtest200.singleProfitThresholdUsed
+  };
+  const report = computeTensDigitV3Scores(drawsInput, targetDateIso, liveConfig, backtest200.finalCircuitState);
+  report.adaptiveCalibration = backtest200.adaptiveCalibration;
+  return {
+    lotteryType,
+    targetDateIso,
+    targetDateThai,
+    report,
+    backtest200
+  };
+}
+function sanitizeTelegramPlainText(input) {
+  return String(input ?? "").replace(/</g, "").replace(/>/g, "");
+}
+function sanitizeTelegramHtmlMessage(rawMessage) {
+  const allowedTagPattern = /<\/?(b|i|code|pre|strong|em|u|s)>/gi;
+  const placeholders = [];
+  const tokenized = String(rawMessage ?? "").replace(allowedTagPattern, (match) => {
+    const idx = placeholders.push(match) - 1;
+    return `__TG_TAG_${idx}__`;
+  });
+  const stripped = tokenized.replace(/</g, "").replace(/>/g, "");
+  return stripped.replace(/__TG_TAG_(\d+)__/g, (_m, idxStr) => placeholders[Number(idxStr)] || "");
+}
+function normalizeDrawTimeLabel(rawLabel) {
+  const cleaned = sanitizeTelegramPlainText(rawLabel || "").trim();
+  return cleaned.replace(/\s*น\.\s*$/, "").trim();
+}
+function buildV3TelegramMessage(lotteryType, drawDateThai, report) {
+  const cfg = LOTTERY_CONFIGS[lotteryType];
+  const marketName = sanitizeTelegramPlainText(cfg.name);
+  const safeDate = sanitizeTelegramPlainText(drawDateThai);
+  const drawTime = normalizeDrawTimeLabel(cfg.drawTimeLabel);
+  const headerLines = `${cfg.flag} ${marketName}
+\u{1F4C5} ${safeDate} \u2022 \u0E40\u0E27\u0E25\u0E32 ${drawTime} \u0E19.`;
+  if (report.riskZone === "RED") {
+    const breakerLimit = CIRCUIT_BREAKER_LIMIT;
+    const consecutiveMisses = Math.max(breakerLimit, report.circuitState.consecutivePlayMisses);
+    return sanitizeTelegramPlainText(
+      `${headerLines}
+\u{1F534} \u0E2A\u0E16\u0E32\u0E19\u0E30: COOL-DOWN (\u0E1E\u0E31\u0E01\u0E14\u0E39\u0E40\u0E0A\u0E34\u0E07 - \u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E01\u0E31\u0E19 ${consecutiveMisses} \u0E23\u0E2D\u0E1A / \u0E40\u0E01\u0E13\u0E11\u0E4C ${breakerLimit} \u0E23\u0E2D\u0E1A)
+\u23F8\uFE0F \u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27 \u0E40\u0E19\u0E37\u0E48\u0E2D\u0E07\u0E08\u0E32\u0E01\u0E23\u0E2D\u0E1A PLAY \u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E15\u0E48\u0E2D\u0E01\u0E31\u0E19\u0E04\u0E23\u0E1A ${consecutiveMisses} \u0E23\u0E2D\u0E1A \u0E23\u0E30\u0E1A\u0E1A\u0E08\u0E30\u0E08\u0E33\u0E25\u0E2D\u0E07\u0E1C\u0E25\u0E40\u0E1A\u0E37\u0E49\u0E2D\u0E07\u0E2B\u0E25\u0E31\u0E07\u0E08\u0E19\u0E01\u0E27\u0E48\u0E32\u0E23\u0E2D\u0E1A PLAY \u0E08\u0E30\u0E01\u0E25\u0E31\u0E1A\u0E21\u0E32\u0E40\u0E02\u0E49\u0E32\u0E40\u0E1B\u0E49\u0E32\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E19\u0E49\u0E2D\u0E22 1 \u0E23\u0E2D\u0E1A \u0E08\u0E36\u0E07\u0E08\u0E30\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E01\u0E15\u0E32\u0E21\u0E1B\u0E01\u0E15\u0E34`
+    );
+  }
+  if (report.riskZone === "YELLOW") {
+    return sanitizeTelegramPlainText(
+      `${headerLines}
+\u{1F7E1} \u0E2A\u0E16\u0E32\u0E19\u0E30: WATCH (\u0E2A\u0E31\u0E0D\u0E0D\u0E32\u0E13\u0E01\u0E49\u0E33\u0E01\u0E36\u0E48\u0E07)
+\u26A0\uFE0F \u0E07\u0E14\u0E41\u0E2A\u0E14\u0E07\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E43\u0E19\u0E23\u0E2D\u0E1A\u0E19\u0E35\u0E49\u0E40\u0E1E\u0E37\u0E48\u0E2D\u0E23\u0E31\u0E01\u0E29\u0E32\u0E2B\u0E19\u0E49\u0E32\u0E15\u0E31\u0E01`
+    );
+  }
+  const digitsStr = report.betPlan.recommendedDigits.join(", ");
+  const digitCount = report.betPlan.digitCount;
+  const cost = report.betPlan.costBaht;
+  return sanitizeTelegramPlainText(
+    `${headerLines}
+\u{1F7E2} \u0E2A\u0E16\u0E32\u0E19\u0E30: PLAY (\u0E04\u0E27\u0E32\u0E21\u0E21\u0E31\u0E48\u0E19\u0E43\u0E08 ${report.confidencePercent}%)
+\u{1F3AF} \u0E01\u0E25\u0E22\u0E38\u0E17\u0E18\u0E4C: \u0E23\u0E39\u0E14\u0E2B\u0E19\u0E49\u0E32 ${digitCount} \u0E15\u0E31\u0E27 \u0E1A\u0E19-\u0E25\u0E48\u0E32\u0E07 (\u0E17\u0E38\u0E19 ${cost} \u0E1A.)
+\u{1F525} \u0E40\u0E25\u0E02\u0E2B\u0E25\u0E31\u0E01\u0E2A\u0E34\u0E1A\u0E40\u0E14\u0E48\u0E19: ${digitsStr}`
+  );
+}
+
 // src/server/app.ts
 import_dotenv.default.config();
 var isVercelRuntime = Boolean(process.env.VERCEL);
@@ -16059,12 +16928,13 @@ async function runPostDrawLiveSyncCheck(options) {
 }
 function loadConfig() {
   const parsed = readJsonFile(CONFIG_FILENAME);
-  if (parsed) return parsed;
+  if (parsed) return { pauseOnRedZone: true, ...parsed };
   return {
     pageId: "",
     pageName: "\u0E40\u0E1E\u0E08\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27 AI \u0E21\u0E2B\u0E32\u0E40\u0E2E\u0E07",
     pageAccessToken: "",
     autoPostEnabled: true,
+    pauseOnRedZone: true,
     daysAhead: 5,
     postingTime: "09:30",
     includeImageCard: true,
@@ -16073,6 +16943,18 @@ function loadConfig() {
 }
 function saveConfig(cfg) {
   writeJsonFile(CONFIG_FILENAME, cfg);
+}
+var V3_CONFIGS_FILENAME = ".v3_market_configs.json";
+function loadV3MarketConfigs() {
+  const parsed = readJsonFile(V3_CONFIGS_FILENAME);
+  return parsed && typeof parsed === "object" ? parsed : {};
+}
+function saveV3MarketConfigs(map) {
+  writeJsonFile(V3_CONFIGS_FILENAME, map);
+}
+var v3MarketConfigs = loadV3MarketConfigs();
+function getV3ConfigForMarket(lt) {
+  return v3MarketConfigs[lt] || DEFAULT_TENS_CONFIG_V3;
 }
 function loadPosts() {
   let existing = readJsonFile(POSTS_FILENAME);
@@ -16096,23 +16978,26 @@ function loadPosts() {
       drawDateThai: upcoming.drawDateThai,
       scheduledTime: `${upcoming.postScheduledDate}T09:30:00`,
       status: "scheduled",
-      content: isCoolDown ? `\u{1F1F1}\u{1F1E6} \u0E1B\u0E23\u0E30\u0E01\u0E32\u0E28\u0E2A\u0E16\u0E32\u0E19\u0E30\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27\u0E1E\u0E31\u0E12\u0E19\u0E32 \u0E1B\u0E23\u0E30\u0E08\u0E33${upcoming.drawDateThai} \u{1F1F1}\u{1F1E6}
-(Engine V6.0 \u2022 ${single19.signalActionLabel})
-\u23F8\uFE0F \u0E23\u0E30\u0E1A\u0E1A Circuit Breaker \u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27 \u0E40\u0E19\u0E37\u0E48\u0E2D\u0E07\u0E08\u0E32\u0E01\u0E2A\u0E16\u0E32\u0E19\u0E30 PLAY \u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E15\u0E48\u0E2D\u0E01\u0E31\u0E19\u0E04\u0E23\u0E1A ${single19.circuitBreaker?.consecutivePlayMisses ?? 2} \u0E23\u0E2D\u0E1A \u0E41\u0E25\u0E30\u0E01\u0E33\u0E25\u0E31\u0E07\u0E08\u0E33\u0E25\u0E2D\u0E07\u0E1C\u0E25\u0E40\u0E1A\u0E37\u0E49\u0E2D\u0E07\u0E2B\u0E25\u0E31\u0E07\u0E08\u0E19\u0E01\u0E27\u0E48\u0E32\u0E08\u0E30\u0E01\u0E25\u0E31\u0E1A\u0E21\u0E32\u0E40\u0E02\u0E49\u0E32\u0E40\u0E1B\u0E49\u0E32\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E19\u0E49\u0E2D\u0E22 1 \u0E23\u0E2D\u0E1A
-#\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27 #\u0E2B\u0E27\u0E22\u0E1E\u0E31\u0E12\u0E19\u0E32 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27` : `\u{1F1F1}\u{1F1E6} \u0E2A\u0E23\u0E38\u0E1B\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27\u0E1E\u0E31\u0E12\u0E19\u0E32 \u0E1B\u0E23\u0E30\u0E08\u0E33${upcoming.drawDateThai} \u{1F1F1}\u{1F1E6}
-(Engine V6.0 \u0E23\u0E39\u0E14 1 \u0E15\u0E31\u0E27 19 \u0E1B\u0E23\u0E30\u0E15\u0E39 \u0E1A\u0E19+\u0E25\u0E48\u0E32\u0E07 \u2022 ${single19.signalActionLabel})
-\u{1F4CA} Backtest 35 \u0E07\u0E27\u0E14: ${single19.hitRatePercent}% (PLAY ${single19.gatedHitRatePercent}%) | 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14: ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%)
+      content: isCoolDown ? (() => {
+        const breakerLimit = single19.circuitBreaker?.missThreshold ?? CIRCUIT_BREAKER_LIMIT;
+        const consecutiveMisses = Math.max(breakerLimit, single19.circuitBreaker?.consecutivePlayMisses ?? breakerLimit);
+        return `\u{1F1F1}\u{1F1E6} \u0E1B\u0E23\u0E30\u0E01\u0E32\u0E28\u0E2A\u0E16\u0E32\u0E19\u0E30\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27\u0E1E\u0E31\u0E12\u0E19\u0E32 \u0E1B\u0E23\u0E30\u0E08\u0E33${upcoming.drawDateThai} \u{1F1F1}\u{1F1E6}
+\u{1F534} \u0E2A\u0E16\u0E32\u0E19\u0E30: COOL-DOWN (\u0E1E\u0E31\u0E01\u0E14\u0E39\u0E40\u0E0A\u0E34\u0E07 - \u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E01\u0E31\u0E19 ${consecutiveMisses} \u0E23\u0E2D\u0E1A / \u0E40\u0E01\u0E13\u0E11\u0E4C ${breakerLimit} \u0E23\u0E2D\u0E1A)
+\u23F8\uFE0F \u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27 \u0E40\u0E19\u0E37\u0E48\u0E2D\u0E07\u0E08\u0E32\u0E01\u0E23\u0E2D\u0E1A PLAY \u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E15\u0E48\u0E2D\u0E01\u0E31\u0E19\u0E04\u0E23\u0E1A ${consecutiveMisses} \u0E23\u0E2D\u0E1A \u0E41\u0E25\u0E30\u0E01\u0E33\u0E25\u0E31\u0E07\u0E08\u0E33\u0E25\u0E2D\u0E07\u0E1C\u0E25\u0E40\u0E1A\u0E37\u0E49\u0E2D\u0E07\u0E2B\u0E25\u0E31\u0E07\u0E08\u0E19\u0E01\u0E27\u0E48\u0E32\u0E08\u0E30\u0E01\u0E25\u0E31\u0E1A\u0E21\u0E32\u0E40\u0E02\u0E49\u0E32\u0E40\u0E1B\u0E49\u0E32\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E19\u0E49\u0E2D\u0E22 1 \u0E23\u0E2D\u0E1A
+#\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27 #\u0E2B\u0E27\u0E22\u0E1E\u0E31\u0E12\u0E19\u0E32 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27`;
+      })() : `\u{1F1F1}\u{1F1E6} \u0E2A\u0E23\u0E38\u0E1B\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27\u0E1E\u0E31\u0E12\u0E19\u0E32 \u0E1B\u0E23\u0E30\u0E08\u0E33${upcoming.drawDateThai} \u{1F1F1}\u{1F1E6}
+(Scoring Engine V3 \u0E23\u0E39\u0E14\u0E2B\u0E19\u0E49\u0E32 (\u0E2B\u0E25\u0E31\u0E01\u0E2A\u0E34\u0E1A) \u0E1A\u0E19-\u0E25\u0E48\u0E32\u0E07 \u2022 ${single19.signalActionLabel})
 
-\u{1F525} \u3010 \u0E15\u0E31\u0E27\u0E40\u0E14\u0E35\u0E22\u0E27\u0E40\u0E19\u0E49\u0E19\u0E46 \u0E23\u0E39\u0E14 1 \u0E15\u0E31\u0E27 19 \u0E1B\u0E23\u0E30\u0E15\u0E39 \u0E1A\u0E19+\u0E25\u0E48\u0E32\u0E07 \u3011:  \u2B50 ${mainD} \u2B50  (\u0E04\u0E49\u0E32\u0E07 4 \u0E15\u0E33\u0E41\u0E2B\u0E19\u0E48\u0E07 ${single19.primaryPick.dueGap4Pos} \u0E07\u0E27\u0E14 \u2022 \u0E04\u0E30\u0E41\u0E19\u0E19 ${single19.primaryPick.score}/100)
-\u{1F6E1}\uFE0F \u0E15\u0E31\u0E27\u0E01\u0E31\u0E19\u0E23\u0E2D\u0E07: ${secD} (\u0E04\u0E49\u0E32\u0E07 ${single19.backupPick.dueGap4Pos} \u0E07\u0E27\u0E14)
+\u{1F525} \u3010 \u0E23\u0E39\u0E14\u0E2B\u0E19\u0E49\u0E32 (\u0E2B\u0E25\u0E31\u0E01\u0E2A\u0E34\u0E1A) \u0E1A\u0E19-\u0E25\u0E48\u0E32\u0E07 \u3011: \u2B50 ${mainD} \u2B50 (1 \u0E15\u0E31\u0E27 \u0E17\u0E38\u0E19 20\u0E3F / 2 \u0E15\u0E31\u0E27 \u0E17\u0E38\u0E19 40\u0E3F \u2022 \u0E08\u0E48\u0E32\u0E22 90\u0E3F/\u0E40\u0E14\u0E49\u0E07)
+\u{1F6E1}\uFE0F \u0E15\u0E31\u0E27\u0E01\u0E31\u0E19\u0E23\u0E2D\u0E07: ${secD}
 
 \u{1F3AF} \u0E40\u0E08\u0E32\u0E30 2 \u0E15\u0E31\u0E27\u0E1A\u0E19 (5 \u0E0A\u0E38\u0E14\u0E04\u0E31\u0E14\u0E1E\u0E34\u0E40\u0E28\u0E29): ${top2List.slice(0, 5).join(" - ")}
-\u{1F3AF} \u0E40\u0E08\u0E32\u0E30 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07 (\u0E40\u0E2D\u0E19\u0E08\u0E34\u0E19\u0E25\u0E48\u0E32\u0E07 V6.0): ${bot2List.slice(0, 4).join(" - ")}
+\u{1F3AF} \u0E40\u0E08\u0E32\u0E30 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07: ${bot2List.slice(0, 4).join(" - ")}
 
 \u{1F451} \u3010 \u0E1F\u0E31\u0E19\u0E18\u0E07 3 \u0E15\u0E31\u0E27\u0E40\u0E15\u0E47\u0E07 \u0E40\u0E21\u0E47\u0E14\u0E40\u0E14\u0E35\u0E22\u0E27 \u3011:  \u{1F31F} ${conv3D.mainPick} \u{1F31F}
-\u{1F48E} \u0E0A\u0E38\u0E14 6 \u0E01\u0E25\u0E31\u0E1A (6 \u0E1B\u0E23\u0E30\u0E15\u0E39\u0E40\u0E15\u0E47\u0E07-\u0E42\u0E15\u0E4A\u0E14): ${conv3D.permutations6.join(" - ")}
+\u{1F48E} \u0E0A\u0E38\u0E14 6 \u0E01\u0E25\u0E31\u0E1A: ${conv3D.permutations6.join(" - ")}
 
-\u{1F6E1}\uFE0F \u3010 \u0E1E\u0E2D\u0E23\u0E4C\u0E15 15 \u0E0A\u0E38\u0E14 V6.0 (\u0E04\u0E31\u0E14\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E40\u0E25\u0E02\u0E44\u0E21\u0E48\u0E0B\u0E49\u0E33\u0E2B\u0E25\u0E31\u0E01) \u3011:
+\u{1F6E1}\uFE0F \u3010 \u0E1E\u0E2D\u0E23\u0E4C\u0E15 15 \u0E0A\u0E38\u0E14 (\u0E04\u0E31\u0E14\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E40\u0E25\u0E02\u0E44\u0E21\u0E48\u0E0B\u0E49\u0E33\u0E2B\u0E25\u0E31\u0E01) \u3011:
 \u{1F947} Tier 1 (\u0E40\u0E21\u0E47\u0E14\u0E17\u0E2D\u0E07): ${conv3D.fifteenSetsPortfolio.tier1Gold.join(" - ")}
 \u{1F948} Tier 2 (\u0E40\u0E21\u0E47\u0E14\u0E40\u0E07\u0E34\u0E19): ${conv3D.fifteenSetsPortfolio.tier2Silver.join(" - ")}
 \u{1F949} Tier 3 (\u0E2B\u0E25\u0E31\u0E01\u0E40\u0E2A\u0E23\u0E34\u0E21): ${conv3D.fifteenSetsPortfolio.tier3Shield.join(" - ")}
@@ -16121,7 +17006,7 @@ function loadPosts() {
 \u{1F409} \u0E19\u0E32\u0E21\u0E2A\u0E31\u0E15\u0E27\u0E4C\u0E21\u0E07\u0E04\u0E25: ${conv3D.animalLink.name} (${conv3D.animalLink.number}) / ${conv3D.animalBackup.name} (${conv3D.animalBackup.number})
 
 \u{1F4CC} \u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E04\u0E33\u0E19\u0E27\u0E13\u0E15\u0E32\u0E21\u0E2B\u0E25\u0E31\u0E01\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E22\u0E49\u0E2D\u0E19\u0E2B\u0E25\u0E31\u0E07 \u0E42\u0E1B\u0E23\u0E14\u0E40\u0E2A\u0E35\u0E48\u0E22\u0E07\u0E42\u0E0A\u0E04\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E21\u0E35\u0E2A\u0E15\u0E34
-#\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27 #\u0E23\u0E39\u0E1419\u0E1B\u0E23\u0E30\u0E15\u0E39 #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27 #2\u0E15\u0E31\u0E27\u0E1A\u0E19 #15\u0E0A\u0E38\u0E14\u0E01\u0E31\u0E19\u0E2B\u0E25\u0E38\u0E14 #\u0E2B\u0E27\u0E22\u0E1E\u0E31\u0E12\u0E19\u0E32 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27`,
+#\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27 #\u0E23\u0E39\u0E14\u0E2B\u0E19\u0E49\u0E32\u0E2B\u0E25\u0E31\u0E01\u0E2A\u0E34\u0E1A #\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27 #2\u0E15\u0E31\u0E27\u0E1A\u0E19 #15\u0E0A\u0E38\u0E14\u0E01\u0E31\u0E19\u0E2B\u0E25\u0E38\u0E14 #\u0E2B\u0E27\u0E22\u0E1E\u0E31\u0E12\u0E19\u0E32 #\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E2B\u0E27\u0E22\u0E25\u0E32\u0E27`,
       highlightNumbers: isCoolDown ? {
         main: "\u23F8\uFE0F",
         secondary: "\u23F8\uFE0F",
@@ -16151,6 +17036,23 @@ async function runFacebookAutoPostCheck() {
     if (post.status === "scheduled") {
       const scheduledDate = new Date(post.scheduledTime);
       if (scheduledDate <= now) {
+        if (fbConfig.pauseOnRedZone !== false) {
+          const laoDraws = getAllDraws("lao");
+          const laoLiveV3 = computeLiveMarketV3Report(
+            laoDraws,
+            "lao",
+            post.drawDate,
+            post.drawDateThai,
+            getV3ConfigForMarket("lao"),
+            200
+          );
+          if (laoLiveV3.report.riskZone === "RED") {
+            console.log(`[AutoScheduler] Paused Facebook post for ${post.drawDate}: RED ZONE (Circuit Breaker Active)`);
+            post.errorLog = `\u0E2B\u0E22\u0E38\u0E14\u0E42\u0E1E\u0E2A\u0E15\u0E4C\u0E2D\u0E31\u0E15\u0E42\u0E19\u0E21\u0E31\u0E15\u0E34: \u0E15\u0E34\u0E14\u0E42\u0E0B\u0E19\u0E41\u0E14\u0E07 CIRCUIT BREAKER (${laoLiveV3.report.circuitState.consecutivePlayMisses}/2 \u0E23\u0E2D\u0E1A)`;
+            savePosts(scheduledPosts);
+            continue;
+          }
+        }
         console.log(`[AutoScheduler] Executing scheduled post for draw ${post.drawDate}...`);
         if (fbConfig.pageId && fbConfig.pageAccessToken && fbConfig.pageAccessToken.length > 20) {
           try {
@@ -16382,29 +17284,29 @@ app.post("/api/ai/analyze", async (req, res) => {
   const thirdD = String(stats.recommendedRunDigits?.[2] ?? stats.hotDigits[2] ?? defaultConv3D.mainPick[2]);
   const buildV3FbPost = (dateLabel, pick3, perms, jackpot4, top2, bot2, d1, d2) => {
     if (single19.signalAction === "COOL_DOWN") {
+      const breakerLimit = single19.circuitBreaker?.missThreshold ?? CIRCUIT_BREAKER_LIMIT;
+      const consecutiveMisses = Math.max(breakerLimit, single19.circuitBreaker?.consecutivePlayMisses ?? breakerLimit);
       return `${cfg.flag} \u0E1B\u0E23\u0E30\u0E01\u0E32\u0E28\u0E2A\u0E16\u0E32\u0E19\u0E30${cfg.name} \u0E1B\u0E23\u0E30\u0E08\u0E33${dateLabel} ${cfg.flag}
-(Engine V6.0 Dual-Regime + Circuit Breaker)
-\u{1F6A6} \u0E2A\u0E16\u0E32\u0E19\u0E30: ${single19.signalActionLabel}
+\u{1F534} \u0E2A\u0E16\u0E32\u0E19\u0E30: COOL-DOWN (\u0E1E\u0E31\u0E01\u0E14\u0E39\u0E40\u0E0A\u0E34\u0E07 - \u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E01\u0E31\u0E19 ${consecutiveMisses} \u0E23\u0E2D\u0E1A / \u0E40\u0E01\u0E13\u0E11\u0E4C ${breakerLimit} \u0E23\u0E2D\u0E1A)
 
-\u23F8\uFE0F \u0E23\u0E30\u0E1A\u0E1A Circuit Breaker \u0E17\u0E33\u0E07\u0E32\u0E19\u0E2D\u0E31\u0E15\u0E42\u0E19\u0E21\u0E31\u0E15\u0E34: \u0E2A\u0E16\u0E32\u0E19\u0E30 PLAY \u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E15\u0E48\u0E2D\u0E01\u0E31\u0E19\u0E04\u0E23\u0E1A ${single19.circuitBreaker?.consecutivePlayMisses ?? 2} \u0E23\u0E2D\u0E1A \u0E08\u0E36\u0E07\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19\u0E2A\u0E16\u0E32\u0E19\u0E30\u0E23\u0E2D\u0E1A\u0E1B\u0E31\u0E08\u0E08\u0E38\u0E1A\u0E31\u0E19\u0E40\u0E1B\u0E47\u0E19 COOL-DOWN \u0E41\u0E25\u0E30\u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27 \u0E08\u0E19\u0E01\u0E27\u0E48\u0E32\u0E23\u0E30\u0E1A\u0E1A\u0E08\u0E30\u0E08\u0E33\u0E25\u0E2D\u0E07\u0E1C\u0E25\u0E41\u0E25\u0E49\u0E27\u0E01\u0E25\u0E31\u0E1A\u0E21\u0E32\u0E40\u0E02\u0E49\u0E32\u0E40\u0E1B\u0E49\u0E32\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E19\u0E49\u0E2D\u0E22 1 \u0E23\u0E2D\u0E1A\u0E08\u0E36\u0E07\u0E08\u0E30\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E01\u0E15\u0E32\u0E21\u0E1B\u0E01\u0E15\u0E34
+\u23F8\uFE0F \u0E23\u0E30\u0E1A\u0E1A Circuit Breaker \u0E17\u0E33\u0E07\u0E32\u0E19\u0E2D\u0E31\u0E15\u0E42\u0E19\u0E21\u0E31\u0E15\u0E34: \u0E2A\u0E16\u0E32\u0E19\u0E30 PLAY \u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E15\u0E48\u0E2D\u0E01\u0E31\u0E19\u0E04\u0E23\u0E1A ${consecutiveMisses} \u0E23\u0E2D\u0E1A \u0E08\u0E36\u0E07\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19\u0E2A\u0E16\u0E32\u0E19\u0E30\u0E23\u0E2D\u0E1A\u0E1B\u0E31\u0E08\u0E08\u0E38\u0E1A\u0E31\u0E19\u0E40\u0E1B\u0E47\u0E19 COOL-DOWN \u0E41\u0E25\u0E30\u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27 \u0E08\u0E19\u0E01\u0E27\u0E48\u0E32\u0E23\u0E30\u0E1A\u0E1A\u0E08\u0E30\u0E08\u0E33\u0E25\u0E2D\u0E07\u0E1C\u0E25\u0E41\u0E25\u0E49\u0E27\u0E01\u0E25\u0E31\u0E1A\u0E21\u0E32\u0E40\u0E02\u0E49\u0E32\u0E40\u0E1B\u0E49\u0E32\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E19\u0E49\u0E2D\u0E22 1 \u0E23\u0E2D\u0E1A\u0E08\u0E36\u0E07\u0E08\u0E30\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E01\u0E15\u0E32\u0E21\u0E1B\u0E01\u0E15\u0E34
 ${cfg.hashtags}`;
     }
     const animalLine = cfg.hasAnimals ? `
 \u{1F409} \u0E19\u0E32\u0E21\u0E2A\u0E31\u0E15\u0E27\u0E4C\u0E21\u0E07\u0E04\u0E25: ${defaultConv3D.animalLink.name} (${defaultConv3D.animalLink.number}) / ${defaultConv3D.animalBackup.name} (${defaultConv3D.animalBackup.number})` : "";
     return `${cfg.flag} \u0E2A\u0E23\u0E38\u0E1B\u0E41\u0E19\u0E27\u0E17\u0E32\u0E07${cfg.name} \u0E1B\u0E23\u0E30\u0E08\u0E33${dateLabel} ${cfg.flag}
-(Engine V6.0 Dual-Regime \u2022 ${single19.signalActionLabel})
-\u{1F4CA} Backtest 35 \u0E07\u0E27\u0E14: ${single19.hitRatePercent}% (PLAY ${single19.gatedHitRatePercent}%) | 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14: ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%)
+(Scoring Engine V3 \u2022 ${single19.signalActionLabel})
 
-\u{1F525} \u3010 \u0E15\u0E31\u0E27\u0E40\u0E14\u0E35\u0E22\u0E27\u0E40\u0E19\u0E49\u0E19\u0E46 \u0E23\u0E39\u0E14 1 \u0E15\u0E31\u0E27 19 \u0E1B\u0E23\u0E30\u0E15\u0E39 \u0E1A\u0E19+\u0E25\u0E48\u0E32\u0E07 \u3011:  \u2B50 ${d1} \u2B50  (\u0E04\u0E49\u0E32\u0E07 4 \u0E15\u0E33\u0E41\u0E2B\u0E19\u0E48\u0E07 ${single19.primaryPick.dueGap4Pos} \u0E07\u0E27\u0E14 \u2022 \u0E04\u0E30\u0E41\u0E19\u0E19 ${single19.primaryPick.score}/100)
-\u{1F6E1}\uFE0F \u0E15\u0E31\u0E27\u0E01\u0E31\u0E19\u0E23\u0E2D\u0E07: ${d2} (\u0E04\u0E49\u0E32\u0E07 ${single19.backupPick.dueGap4Pos} \u0E07\u0E27\u0E14)
+\u{1F525} \u3010 \u0E23\u0E39\u0E14\u0E2B\u0E19\u0E49\u0E32 (\u0E2B\u0E25\u0E31\u0E01\u0E2A\u0E34\u0E1A) \u0E1A\u0E19-\u0E25\u0E48\u0E32\u0E07 \u3011: \u2B50 ${d1} \u2B50 (1 \u0E15\u0E31\u0E27 \u0E17\u0E38\u0E19 20\u0E3F / 2 \u0E15\u0E31\u0E27 \u0E17\u0E38\u0E19 40\u0E3F \u2022 \u0E08\u0E48\u0E32\u0E22 90\u0E3F/\u0E40\u0E14\u0E49\u0E07)
+\u{1F6E1}\uFE0F \u0E15\u0E31\u0E27\u0E01\u0E31\u0E19\u0E23\u0E2D\u0E07: ${d2}
 
 \u{1F3AF} \u0E40\u0E08\u0E32\u0E30 2 \u0E15\u0E31\u0E27\u0E1A\u0E19 (5 \u0E0A\u0E38\u0E14\u0E04\u0E31\u0E14\u0E1E\u0E34\u0E40\u0E28\u0E29): ${top2.slice(0, 5).join(" - ")}
-\u{1F3AF} \u0E40\u0E08\u0E32\u0E30 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07 (\u0E40\u0E2D\u0E19\u0E08\u0E34\u0E19\u0E25\u0E48\u0E32\u0E07 V6.0): ${bot2.slice(0, 4).join(" - ")}
+\u{1F3AF} \u0E40\u0E08\u0E32\u0E30 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07: ${bot2.slice(0, 4).join(" - ")}
 
 \u{1F451} \u3010 \u0E1F\u0E31\u0E19\u0E18\u0E07 3 \u0E15\u0E31\u0E27\u0E40\u0E15\u0E47\u0E07 \u0E40\u0E21\u0E47\u0E14\u0E40\u0E14\u0E35\u0E22\u0E27 \u3011:  \u{1F31F} ${pick3} \u{1F31F}
-\u{1F48E} \u0E0A\u0E38\u0E14 6 \u0E01\u0E25\u0E31\u0E1A (6 \u0E1B\u0E23\u0E30\u0E15\u0E39\u0E40\u0E15\u0E47\u0E07-\u0E42\u0E15\u0E4A\u0E14): ${perms.join(" - ")}
+\u{1F48E} \u0E0A\u0E38\u0E14 6 \u0E01\u0E25\u0E31\u0E1A: ${perms.join(" - ")}
 
-\u{1F6E1}\uFE0F \u3010 \u0E1E\u0E2D\u0E23\u0E4C\u0E15 15 \u0E0A\u0E38\u0E14 V6.0 (\u0E04\u0E31\u0E14\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E40\u0E25\u0E02\u0E44\u0E21\u0E48\u0E0B\u0E49\u0E33\u0E2B\u0E25\u0E31\u0E01) \u3011:
+\u{1F6E1}\uFE0F \u3010 \u0E1E\u0E2D\u0E23\u0E4C\u0E15 15 \u0E0A\u0E38\u0E14 (\u0E04\u0E31\u0E14\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E40\u0E25\u0E02\u0E44\u0E21\u0E48\u0E0B\u0E49\u0E33\u0E2B\u0E25\u0E31\u0E01) \u3011:
 \u{1F947} Tier 1 (\u0E40\u0E21\u0E47\u0E14\u0E17\u0E2D\u0E07): ${defaultConv3D.fifteenSetsPortfolio.tier1Gold.join(" - ")}
 \u{1F948} Tier 2 (\u0E40\u0E21\u0E47\u0E14\u0E40\u0E07\u0E34\u0E19): ${defaultConv3D.fifteenSetsPortfolio.tier2Silver.join(" - ")}
 \u{1F949} Tier 3 (\u0E2B\u0E25\u0E31\u0E01\u0E40\u0E2A\u0E23\u0E34\u0E21): ${defaultConv3D.fifteenSetsPortfolio.tier3Shield.join(" - ")}
@@ -16468,17 +17370,17 @@ ${cfg.hashtags}`;
 \u0E1C\u0E25 Walk-Forward Backtest \u0E22\u0E49\u0E2D\u0E19\u0E2B\u0E25\u0E31\u0E07 ${single19.testedDraws} \u0E07\u0E27\u0E14\u0E08\u0E23\u0E34\u0E07: \u0E40\u0E02\u0E49\u0E32 ${single19.hitDraws}/${single19.testedDraws} \u0E07\u0E27\u0E14 (${single19.hitRatePercent}% | \u0E23\u0E2D\u0E1A PLAY \u0E40\u0E02\u0E49\u0E32 ${single19.gatedHitRatePercent}%) | 12 \u0E07\u0E27\u0E14\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E40\u0E02\u0E49\u0E32 ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%)
 
 \u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E08\u0E32\u0E01\u0E40\u0E04\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E22\u0E19\u0E15\u0E4C V6.0 \u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A\u0E07\u0E27\u0E14\u0E40\u0E1B\u0E49\u0E32\u0E2B\u0E21\u0E32\u0E22 ${drawDateThai} (${day}):
-1. \u0E15\u0E31\u0E27\u0E40\u0E14\u0E35\u0E22\u0E27\u0E40\u0E19\u0E49\u0E19\u0E46 \u0E23\u0E39\u0E14 1 \u0E15\u0E31\u0E27 19 \u0E1B\u0E23\u0E30\u0E15\u0E39 \u0E1A\u0E19+\u0E25\u0E48\u0E32\u0E07 (${lotteryType === "hanoi" ? "Hanoi Flow-Momentum + C10\u22644 PLAY Gate" : "Sweet-Spot Gap 3\u20134 PLAY / Gap 3\u20135 LIGHT"}): \u0E40\u0E14\u0E48\u0E19\u0E2A\u0E38\u0E14 "${mainD}" (\u0E04\u0E49\u0E32\u0E07 ${single19.primaryPick.dueGap4Pos} \u0E07\u0E27\u0E14, \u0E04\u0E30\u0E41\u0E19\u0E19 ${single19.primaryPick.score}) | \u0E01\u0E31\u0E19\u0E23\u0E2D\u0E07 "${secD}"
+1. \u0E23\u0E39\u0E14\u0E2B\u0E19\u0E49\u0E32 (\u0E2B\u0E25\u0E31\u0E01\u0E2A\u0E34\u0E1A) \u0E1A\u0E19-\u0E25\u0E48\u0E32\u0E07 (1 \u0E15\u0E31\u0E27 \u0E17\u0E38\u0E19 20\u0E3F / 2 \u0E15\u0E31\u0E27 \u0E17\u0E38\u0E19 40\u0E3F \u0E08\u0E48\u0E32\u0E22 90\u0E3F/\u0E40\u0E14\u0E49\u0E07): \u0E40\u0E14\u0E48\u0E19\u0E2A\u0E38\u0E14 "${mainD}" | \u0E01\u0E31\u0E19\u0E23\u0E2D\u0E07 "${secD}"
 2. \u0E2A\u0E16\u0E34\u0E15\u0E34\u0E40\u0E09\u0E1E\u0E32\u0E30${day}: \u0E40\u0E14\u0E48\u0E19\u0E1B\u0E23\u0E30\u0E08\u0E33\u0E27\u0E31\u0E19 ${stats.dayStats[upcoming.dayOfWeek]?.topDigits.map((t) => t.digit).join(", ") || "\u0E23\u0E2D\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E40\u0E15\u0E34\u0E21"}
 3. \u0E40\u0E25\u0E02\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14 3 \u0E07\u0E27\u0E14 (Flow): ${stats.flowDigits.join(", ")}
-4. \u0E0A\u0E38\u0E14\u0E2B\u0E25\u0E31\u0E01\u0E08\u0E32\u0E01 V6.0 Matrix (\u0E22\u0E31\u0E07\u0E40\u0E01\u0E47\u0E1A\u0E44\u0E27\u0E49\u0E1B\u0E01\u0E15\u0E34 + \u0E40\u0E2D\u0E19\u0E08\u0E34\u0E19\u0E25\u0E48\u0E32\u0E07\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E17\u0E32\u0E07):
+4. \u0E0A\u0E38\u0E14\u0E2B\u0E25\u0E31\u0E01\u0E08\u0E32\u0E01 Scoring Matrix:
    - 3 \u0E15\u0E31\u0E27\u0E40\u0E15\u0E47\u0E07\u0E41\u0E19\u0E30\u0E19\u0E33: ${defaultConv3D.mainPick}
    - \u0E0A\u0E38\u0E14 6 \u0E01\u0E25\u0E31\u0E1A: ${defaultConv3D.permutations6.join(", ")}
-   - \u0E1E\u0E2D\u0E23\u0E4C\u0E15 15 \u0E0A\u0E38\u0E14 V6.0: ${defaultConv3D.wheeling15Sets.join(", ")}
+   - \u0E1E\u0E2D\u0E23\u0E4C\u0E15 15 \u0E0A\u0E38\u0E14: ${defaultConv3D.wheeling15Sets.join(", ")}
    - 2 \u0E15\u0E31\u0E27\u0E1A\u0E19\u0E40\u0E14\u0E48\u0E19 (00-99 Matrix): ${defaultConv3D.derivedTwoDigits.topList.join(", ")}
-   - 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07\u0E40\u0E14\u0E48\u0E19 (Dedicated V5 Bottom): ${defaultConv3D.derivedTwoDigits.bottomList.join(", ")}
+   - 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07\u0E40\u0E14\u0E48\u0E19: ${defaultConv3D.derivedTwoDigits.bottomList.join(", ")}
 
-\u0E2A\u0E48\u0E07\u0E1C\u0E25\u0E25\u0E31\u0E1E\u0E18\u0E4C\u0E40\u0E1B\u0E47\u0E19 JSON \u0E15\u0E32\u0E21\u0E42\u0E04\u0E23\u0E07\u0E2A\u0E23\u0E49\u0E32\u0E07\u0E19\u0E35\u0E49 (\u0E2B\u0E49\u0E32\u0E21\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E23\u0E39\u0E14\u0E2B\u0E25\u0E31\u0E01 "${mainD}" \u0E17\u0E35\u0E48\u0E1C\u0E48\u0E32\u0E19 Backtest 35 \u0E07\u0E27\u0E14\u0E40\u0E14\u0E47\u0E14\u0E02\u0E32\u0E14):
+\u0E2A\u0E48\u0E07\u0E1C\u0E25\u0E25\u0E31\u0E1E\u0E18\u0E4C\u0E40\u0E1B\u0E47\u0E19 JSON \u0E15\u0E32\u0E21\u0E42\u0E04\u0E23\u0E07\u0E2A\u0E23\u0E49\u0E32\u0E07\u0E19\u0E35\u0E49 (\u0E2B\u0E49\u0E32\u0E21\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E23\u0E39\u0E14\u0E2B\u0E19\u0E49\u0E32\u0E2B\u0E25\u0E31\u0E01 "${mainD}" \u0E40\u0E14\u0E47\u0E14\u0E02\u0E32\u0E14):
 {
   "highlightMain": "${mainD}",
   "highlightSecondary": "${secD}",
@@ -16684,6 +17586,30 @@ app.post("/api/facebook/config", (req, res) => {
   fbConfig = newConfig;
   saveConfig(fbConfig);
   res.json({ success: true, config: fbConfig });
+});
+app.get("/api/v3/config", (_req, res) => {
+  res.json({ success: true, configs: v3MarketConfigs });
+});
+app.post("/api/v3/config", (req, res) => {
+  const { lotteryType: rawType, config } = req.body || {};
+  const lt = resolveLotteryType(rawType);
+  if (!config || typeof config !== "object" || !config.weights) {
+    return res.status(400).json({ success: false, error: "\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E01\u0E32\u0E23\u0E15\u0E31\u0E49\u0E07\u0E04\u0E48\u0E32 V3 \u0E44\u0E21\u0E48\u0E16\u0E39\u0E01\u0E15\u0E49\u0E2D\u0E07" });
+  }
+  const cleanCfg = {
+    weights: {
+      w1: Math.max(0, Number(config.weights.w1) || 0),
+      w2: Math.max(0, Number(config.weights.w2) || 0),
+      w3: Math.max(0, Number(config.weights.w3) || 0),
+      w4: Math.max(0, Number(config.weights.w4) || 0)
+    },
+    dayFactorEnabled: Boolean(config.dayFactorEnabled),
+    dayFactorMode: config.dayFactorMode === "traditional" ? "traditional" : "empirical",
+    adaptiveCalibrationEnabled: config.adaptiveCalibrationEnabled !== false
+  };
+  v3MarketConfigs = { ...v3MarketConfigs, [lt]: cleanCfg };
+  saveV3MarketConfigs(v3MarketConfigs);
+  return res.json({ success: true, lotteryType: lt, config: cleanCfg, configs: v3MarketConfigs });
 });
 app.post("/api/facebook/test-token", async (req, res) => {
   const { pageId, pageAccessToken } = req.body;
@@ -16893,9 +17819,6 @@ function saveTelegramLogs(logs) {
 }
 var telegramConfig = loadTelegramConfig();
 var telegramLogs = loadTelegramLogs();
-function escapeHtml(text) {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
 function getAlertTimeInfoForLottery(lt) {
   if (lt === "lao") {
     return computeTargetAlertTime(telegramConfig.hoursAhead, telegramConfig.customAlertTime);
@@ -16908,33 +17831,17 @@ function getAlertTimeInfoForLottery(lt) {
   }
   return computeTargetAlertTime(2, telegramConfig.preDrawAlertTime || LOTTERY_CONFIGS[lt].defaultAlertTime);
 }
-function buildDefaultTelegramMessage(upcoming, stats, lotteryType = "lao") {
-  const cfg = LOTTERY_CONFIGS[lotteryType];
-  const conv3D = stats.threeDigitConviction;
-  const single19 = stats.singleDigit19Door;
-  const mainD = single19.primaryPick.digit;
-  const secD = single19.backupPick.digit;
-  const top2Str = (conv3D.derivedTwoDigits.topList || [conv3D.derivedTwoDigits.top]).slice(0, 5).join(" - ");
-  const bot2Str = (conv3D.derivedTwoDigits.bottomList || [conv3D.derivedTwoDigits.bottom]).slice(0, 4).join(" - ");
-  const direct3D5Str = Array.from(/* @__PURE__ */ new Set([conv3D.mainPick, ...conv3D.supportingPicks || []])).slice(0, 5).join(" - ");
-  if (single19.signalAction === "COOL_DOWN") {
-    const missCount = single19.circuitBreaker?.consecutivePlayMisses ?? 2;
-    return `${cfg.flag} <b>${escapeHtml(cfg.name)}</b>
-\u{1F4C5} ${escapeHtml(upcoming.drawDateThai)} \u2022 \u0E40\u0E27\u0E25\u0E32\u0E2D\u0E2D\u0E01\u0E1C\u0E25 ${cfg.drawTimeLabel}
-\u{1F6A6} <b>\u0E2A\u0E16\u0E32\u0E19\u0E30\u0E23\u0E2D\u0E1A\u0E19\u0E35\u0E49:</b> ${escapeHtml(single19.signalActionLabel)}
-
-\u23F8\uFE0F <b>\u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27</b>
-\u0E2A\u0E16\u0E32\u0E19\u0E30 PLAY \u0E2B\u0E25\u0E38\u0E14\u0E15\u0E34\u0E14\u0E15\u0E48\u0E2D\u0E01\u0E31\u0E19\u0E04\u0E23\u0E1A ${missCount} \u0E23\u0E2D\u0E1A \u0E23\u0E30\u0E1A\u0E1A\u0E08\u0E30\u0E08\u0E33\u0E25\u0E2D\u0E07\u0E1C\u0E25\u0E08\u0E19\u0E01\u0E27\u0E48\u0E32\u0E23\u0E2D\u0E1A PLAY \u0E01\u0E25\u0E31\u0E1A\u0E21\u0E32\u0E40\u0E02\u0E49\u0E32\u0E40\u0E1B\u0E49\u0E32\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E19\u0E49\u0E2D\u0E22 1 \u0E23\u0E2D\u0E1A \u0E08\u0E36\u0E07\u0E08\u0E30\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E01\u0E15\u0E32\u0E21\u0E1B\u0E01\u0E15\u0E34`;
-  }
-  return `${cfg.flag} <b>${escapeHtml(cfg.name)}</b>
-\u{1F4C5} ${escapeHtml(upcoming.drawDateThai)} \u2022 \u0E40\u0E27\u0E25\u0E32\u0E2D\u0E2D\u0E01\u0E1C\u0E25 ${cfg.drawTimeLabel}
-\u{1F6A6} <b>\u0E2A\u0E16\u0E32\u0E19\u0E30\u0E23\u0E2D\u0E1A\u0E19\u0E35\u0E49:</b> ${escapeHtml(single19.signalActionLabel)}
-
-\u{1F525} <b>\u0E40\u0E25\u0E02\u0E23\u0E39\u0E14\u0E2B\u0E25\u0E31\u0E01:</b> <code>${mainD}</code>
-\u{1F6E1}\uFE0F <b>\u0E40\u0E25\u0E02\u0E23\u0E39\u0E14\u0E23\u0E2D\u0E07:</b> <code>${secD}</code>
-\u{1F3AF} <b>\u0E40\u0E08\u0E32\u0E30 2 \u0E15\u0E31\u0E27\u0E1A\u0E19:</b> <code>${top2Str}</code>
-\u{1F3AF} <b>\u0E40\u0E08\u0E32\u0E30 2 \u0E15\u0E31\u0E27\u0E25\u0E48\u0E32\u0E07:</b> <code>${bot2Str}</code>
-\u{1F451} <b>\u0E40\u0E08\u0E32\u0E30 3 \u0E15\u0E31\u0E27\u0E15\u0E23\u0E07 5 \u0E0A\u0E38\u0E14:</b> <code>${direct3D5Str}</code>`;
+function buildDefaultTelegramMessage(upcoming, _stats, lotteryType = "lao", drawsInput) {
+  const draws = drawsInput && drawsInput.length > 0 ? drawsInput : getAllDraws(lotteryType);
+  const liveV3 = computeLiveMarketV3Report(
+    draws,
+    lotteryType,
+    upcoming.drawDate,
+    upcoming.drawDateThai,
+    getV3ConfigForMarket(lotteryType),
+    200
+  );
+  return buildV3TelegramMessage(lotteryType, upcoming.drawDateThai, liveV3.report);
 }
 function getTelegramSchedulerStatus() {
   const now = /* @__PURE__ */ new Date();
@@ -17033,6 +17940,27 @@ async function execRedisRestCommand(args) {
     return null;
   }
 }
+var inFlightSentLogKeys = /* @__PURE__ */ new Set();
+function buildSentLogKey(marketId, dateStr) {
+  return `${marketId}_${dateStr}`;
+}
+function hasSentLog(marketId, dateStr) {
+  const key = buildSentLogKey(marketId, dateStr);
+  return Boolean(inFlightSentLogKeys.has(key) || telegramConfig.sentLog?.[key]);
+}
+function pruneSentLog(logMap) {
+  const out = {};
+  if (!logMap || typeof logMap !== "object") return out;
+  const cutoffMs = Date.now() - 35 * 24 * 60 * 60 * 1e3;
+  for (const [k, ts] of Object.entries(logMap)) {
+    if (!ts) continue;
+    const parsed = Date.parse(ts);
+    if (Number.isNaN(parsed) || parsed >= cutoffMs) {
+      out[k] = ts;
+    }
+  }
+  return out;
+}
 function buildTelegramClaimKey(chatIds, lotteryType, todayStr) {
   const sortedChats = [...chatIds].sort().join(",");
   const chatHash = import_crypto.default.createHash("sha256").update(sortedChats || "default").digest("hex").slice(0, 12);
@@ -17059,6 +17987,10 @@ function syncTelegramConfigFlagsFromDisk() {
     disk.lastAttemptByType,
     telegramConfig.lastAttemptByType
   );
+  telegramConfig.sentLog = pruneSentLog({
+    ...telegramConfig.sentLog || {},
+    ...disk.sentLog || {}
+  });
   if (disk.lastNotifiedDate && (!telegramConfig.lastNotifiedDate || disk.lastNotifiedDate > telegramConfig.lastNotifiedDate)) {
     telegramConfig.lastNotifiedDate = disk.lastNotifiedDate;
   }
@@ -17164,7 +18096,8 @@ async function dispatchTelegramNotification(message, overrideChatId, overrideTok
     const threadId = threadIdStr && /^\d+$/.test(threadIdStr) ? parseInt(threadIdStr, 10) : void 0;
     const shouldPin = options?.pinMessage ?? telegramConfig.pinMessage ?? false;
     const silent = options?.disableNotification ?? telegramConfig.disableNotification ?? false;
-    const looksLikeHtml = /<(b|i|code|pre|strong|em|a)\b/i.test(message);
+    const looksLikeHtml = /<(b|i|code|pre|strong|em|u|s)\b/i.test(message);
+    const safeText = looksLikeHtml ? sanitizeTelegramHtmlMessage(message) : message.replace(/</g, "").replace(/>/g, "");
     const successes = [];
     const failures = [];
     for (const cid of chatIds) {
@@ -17172,7 +18105,7 @@ async function dispatchTelegramNotification(message, overrideChatId, overrideTok
         const endpoint = `https://api.telegram.org/bot${token}/sendMessage`;
         const payload = {
           chat_id: cid,
-          text: message,
+          text: safeText,
           disable_notification: silent
         };
         if (looksLikeHtml) payload.parse_mode = "HTML";
@@ -17312,6 +18245,10 @@ async function runTelegramAutoScheduler(options) {
           skipReasons.push(`${cfg.shortName}: \u0E40\u0E25\u0E22\u0E40\u0E27\u0E25\u0E32\u0E2A\u0E48\u0E07\u0E41\u0E25\u0E49\u0E27`);
           continue;
         }
+        if (hasSentLog(lt, todayStr)) {
+          skipReasons.push(`${cfg.shortName}: \u0E01\u0E31\u0E19\u0E0B\u0E49\u0E33 (${buildSentLogKey(lt, todayStr)} \u0E2A\u0E48\u0E07\u0E41\u0E25\u0E49\u0E27)`);
+          continue;
+        }
         if (telegramConfig.lastNotifiedByType?.[lt] === todayStr) {
           skipReasons.push(`${cfg.shortName}: \u0E2A\u0E48\u0E07\u0E41\u0E25\u0E49\u0E27\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49`);
           continue;
@@ -17345,10 +18282,12 @@ async function runTelegramAutoScheduler(options) {
     const targetChatIds = parseTelegramChatIds(getEffectiveTelegramChatId());
     telegramConfig.lastNotifiedByType = telegramConfig.lastNotifiedByType || {};
     telegramConfig.lastAttemptByType = telegramConfig.lastAttemptByType || {};
+    telegramConfig.sentLog = pruneSentLog(telegramConfig.sentLog);
     for (const lt of dueTypes) {
       syncTelegramConfigFlagsFromDisk();
-      if (!options?.force && telegramConfig.lastNotifiedByType?.[lt] === todayStr) {
-        skipReasons.push(`${LOTTERY_CONFIGS[lt].shortName}: \u0E2A\u0E48\u0E07\u0E41\u0E25\u0E49\u0E27\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49`);
+      const sentLogKey = buildSentLogKey(lt, todayStr);
+      if (!options?.force && (hasSentLog(lt, todayStr) || telegramConfig.lastNotifiedByType?.[lt] === todayStr)) {
+        skipReasons.push(`${LOTTERY_CONFIGS[lt].shortName}: \u0E01\u0E31\u0E19\u0E2A\u0E48\u0E07\u0E0B\u0E49\u0E33 (${sentLogKey})`);
         continue;
       }
       const cfg = LOTTERY_CONFIGS[lt];
@@ -17360,27 +18299,44 @@ async function runTelegramAutoScheduler(options) {
           skipReasons.push(`${cfg.shortName}: \u0E1B\u0E49\u0E2D\u0E07\u0E01\u0E31\u0E19\u0E2A\u0E48\u0E07\u0E0B\u0E49\u0E33 (${claim.reason || "locked"})`);
           continue;
         }
+        inFlightSentLogKeys.add(sentLogKey);
       }
       const draws = getAllDraws(lt);
-      const stats = computeComprehensiveStats(draws, /* @__PURE__ */ new Date(), lt);
       const upcoming = getUpcomingLaoDraw(/* @__PURE__ */ new Date(), cfg.defaultDaysAheadPost, draws, lt);
-      const conv3D = stats.threeDigitConviction;
-      const autoMsg = buildDefaultTelegramMessage(upcoming, stats, lt);
-      const res = await dispatchTelegramNotification(autoMsg, void 0, void 0, {
-        dedupWindowMs: options?.force ? MANUAL_DEDUP_MS : CLAIM_SENT_TTL_SEC * 1e3
-      });
+      const liveV3 = computeLiveMarketV3Report(
+        draws,
+        lt,
+        upcoming.drawDate,
+        upcoming.drawDateThai,
+        getV3ConfigForMarket(lt),
+        200
+      );
+      const autoMsg = buildV3TelegramMessage(lt, upcoming.drawDateThai, liveV3.report);
+      let res;
+      try {
+        res = await dispatchTelegramNotification(autoMsg, void 0, void 0, {
+          dedupWindowMs: options?.force ? MANUAL_DEDUP_MS : CLAIM_SENT_TTL_SEC * 1e3
+        });
+      } catch (dispatchErr) {
+        inFlightSentLogKeys.delete(sentLogKey);
+        if (claim) await releaseTelegramSendClaimOnFailure(claim);
+        throw dispatchErr;
+      }
       telegramConfig.lastSyncTime = (/* @__PURE__ */ new Date()).toISOString();
       if (res.success && !res.isSimulated) {
+        telegramConfig.sentLog[sentLogKey] = (/* @__PURE__ */ new Date()).toISOString();
         telegramConfig.lastNotifiedByType[lt] = todayStr;
         if (lt === "lao") telegramConfig.lastNotifiedDate = todayStr;
         delete telegramConfig.lastAttemptByType[lt];
         if (claim) await markTelegramSendClaimSent(claim);
         saveTelegramConfig(telegramConfig);
       } else if (res.isSimulated) {
+        telegramConfig.sentLog[sentLogKey] = (/* @__PURE__ */ new Date()).toISOString();
         telegramConfig.lastAttemptByType[lt] = todayStr;
         if (claim) await markTelegramSendClaimSent(claim);
         saveTelegramConfig(telegramConfig);
       } else {
+        inFlightSentLogKeys.delete(sentLogKey);
         telegramConfig.lastAttemptByType[lt] = todayStr;
         if (claim) await releaseTelegramSendClaimOnFailure(claim);
         saveTelegramConfig(telegramConfig);
@@ -17389,7 +18345,10 @@ async function runTelegramAutoScheduler(options) {
         skipReasons.push(`${cfg.shortName}: \u0E02\u0E49\u0E32\u0E21\u0E02\u0E49\u0E2D\u0E04\u0E27\u0E32\u0E21\u0E0B\u0E49\u0E33\u0E2D\u0E31\u0E15\u0E42\u0E19\u0E21\u0E31\u0E15\u0E34`);
         continue;
       }
+      const breakerLimit = CIRCUIT_BREAKER_LIMIT;
+      const consecutiveMisses = Math.max(breakerLimit, liveV3.report.circuitState.consecutivePlayMisses);
       const targetRecipient = getEffectiveTelegramChatId() || (res.isSimulated ? "\u0E08\u0E33\u0E25\u0E2D\u0E07" : "Telegram Group");
+      const v3Summary = liveV3.report.riskZone === "RED" ? `[${cfg.shortName} \u{1F534}COOL-DOWN] \u0E1E\u0E31\u0E01\u0E14\u0E39\u0E40\u0E0A\u0E34\u0E07 (\u0E2B\u0E25\u0E38\u0E14 ${consecutiveMisses}/${breakerLimit} \u0E23\u0E2D\u0E1A) \u2014 \u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E17\u0E31\u0E49\u0E07\u0E2B\u0E21\u0E14` : liveV3.report.riskZone === "YELLOW" ? `[${cfg.shortName} \u{1F7E1}WATCH] \u0E2A\u0E31\u0E0D\u0E0D\u0E32\u0E13\u0E01\u0E49\u0E33\u0E01\u0E36\u0E48\u0E07 \u2014 \u0E07\u0E14\u0E41\u0E2A\u0E14\u0E07\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E43\u0E19\u0E23\u0E2D\u0E1A\u0E19\u0E35\u0E49` : `[${cfg.shortName} \u{1F7E2}PLAY] \u0E23\u0E39\u0E14\u0E2B\u0E19\u0E49\u0E32 (\u0E2B\u0E25\u0E31\u0E01\u0E2A\u0E34\u0E1A) \u0E1A\u0E19-\u0E25\u0E48\u0E32\u0E07 ${liveV3.report.betPlan.digitCount} \u0E15\u0E31\u0E27: ${liveV3.report.betPlan.recommendedDigits.join(",")} (\u0E17\u0E38\u0E19 ${liveV3.report.betPlan.costBaht}\u0E3F \u2022 \u0E08\u0E48\u0E32\u0E22 90\u0E3F \u2022 ${liveV3.report.confidencePercent}%)`;
       const logItem = {
         id: `tg_auto_${lt}_${Date.now()}`,
         sentAt: (/* @__PURE__ */ new Date()).toISOString(),
@@ -17398,8 +18357,8 @@ async function runTelegramAutoScheduler(options) {
         drawDateThai: `${cfg.flag} ${cfg.shortName} \u2022 ${upcoming.drawDateThai}`,
         status: res.success ? res.isSimulated ? "simulated" : "success" : "failed",
         recipient: targetRecipient,
-        numbersSummary: stats.singleDigit19Door.signalAction === "COOL_DOWN" ? `[${cfg.shortName} \u23F8\uFE0FCOOL-DOWN] \u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27 (PLAY \u0E2B\u0E25\u0E38\u0E14 ${stats.singleDigit19Door.circuitBreaker?.consecutivePlayMisses ?? 2} \u0E23\u0E2D\u0E1A\u0E15\u0E34\u0E14)` : `[${cfg.shortName} ${stats.singleDigit19Door.signalAction === "BET_STANDARD" ? "\u{1F7E2}PLAY" : stats.singleDigit19Door.signalAction === "BET_LIGHT" ? "\u{1F7E1}LIGHT" : "\u{1F534}SKIP"}] \u0E23\u0E39\u0E14: ${stats.singleDigit19Door.primaryPick.digit} (\u0E01\u0E31\u0E19 ${stats.singleDigit19Door.backupPick.digit}) | 3 \u0E15\u0E31\u0E27: ${conv3D.mainPick}`,
-        messagePreview: autoMsg.replace(/<[^>]+>/g, "").slice(0, 120) + "...",
+        numbersSummary: v3Summary,
+        messagePreview: autoMsg.replace(/<[^>]+>/g, "").slice(0, 140) + "...",
         error: res.success ? void 0 : res.message
       };
       telegramLogs.unshift(logItem);
@@ -17574,12 +18533,23 @@ app.post("/api/telegram/test-send", async (req, res) => {
     telegramConfig.lastAttemptByType = {};
     saveTelegramConfig(telegramConfig);
   }
-  const messageToSend = customMessage || buildDefaultTelegramMessage(upcoming, stats, lotteryType);
+  const liveV3 = computeLiveMarketV3Report(
+    draws,
+    lotteryType,
+    upcoming.drawDate,
+    upcoming.drawDateThai,
+    getV3ConfigForMarket(lotteryType),
+    200
+  );
+  const messageToSend = customMessage || buildV3TelegramMessage(lotteryType, upcoming.drawDateThai, liveV3.report);
   const result = await dispatchTelegramNotification(messageToSend, chatIdToUse, tokenToUse, {
     topicThreadId,
     pinMessage,
     disableNotification
   });
+  const testBreakerLimit = CIRCUIT_BREAKER_LIMIT;
+  const testConsecutiveMisses = Math.max(testBreakerLimit, liveV3.report.circuitState.consecutivePlayMisses);
+  const v3Summary = liveV3.report.riskZone === "RED" ? `[${cfg.shortName} \u{1F534}COOL-DOWN] \u0E1E\u0E31\u0E01\u0E14\u0E39\u0E40\u0E0A\u0E34\u0E07 (\u0E2B\u0E25\u0E38\u0E14 ${testConsecutiveMisses}/${testBreakerLimit} \u0E23\u0E2D\u0E1A) \u2014 \u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E17\u0E31\u0E49\u0E07\u0E2B\u0E21\u0E14` : liveV3.report.riskZone === "YELLOW" ? `[${cfg.shortName} \u{1F7E1}WATCH] \u0E2A\u0E31\u0E0D\u0E0D\u0E32\u0E13\u0E01\u0E49\u0E33\u0E01\u0E36\u0E48\u0E07 \u2014 \u0E07\u0E14\u0E41\u0E2A\u0E14\u0E07\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E43\u0E19\u0E23\u0E2D\u0E1A\u0E19\u0E35\u0E49` : `[${cfg.shortName} \u{1F7E2}PLAY] \u0E23\u0E39\u0E14\u0E2B\u0E19\u0E49\u0E32 (\u0E2B\u0E25\u0E31\u0E01\u0E2A\u0E34\u0E1A) \u0E1A\u0E19-\u0E25\u0E48\u0E32\u0E07 ${liveV3.report.betPlan.digitCount} \u0E15\u0E31\u0E27: ${liveV3.report.betPlan.recommendedDigits.join(",")} (\u0E17\u0E38\u0E19 ${liveV3.report.betPlan.costBaht}\u0E3F \u2022 \u0E08\u0E48\u0E32\u0E22 90\u0E3F \u2022 ${liveV3.report.confidencePercent}%)`;
   const newLog = {
     id: `tg_log_${Date.now()}`,
     sentAt: (/* @__PURE__ */ new Date()).toISOString(),
@@ -17588,8 +18558,8 @@ app.post("/api/telegram/test-send", async (req, res) => {
     drawDateThai: `${cfg.flag} ${cfg.shortName} \u2022 ${upcoming.drawDateThai}`,
     status: result.success ? result.isSimulated ? "simulated" : "success" : "failed",
     recipient: chatIdToUse || (result.isSimulated ? "\u0E08\u0E33\u0E25\u0E2D\u0E07" : "Telegram Group"),
-    numbersSummary: stats.singleDigit19Door.signalAction === "COOL_DOWN" ? `[${cfg.shortName} \u23F8\uFE0FCOOL-DOWN] \u0E0B\u0E48\u0E2D\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E41\u0E19\u0E30\u0E19\u0E33\u0E0A\u0E31\u0E48\u0E27\u0E04\u0E23\u0E32\u0E27 (PLAY \u0E2B\u0E25\u0E38\u0E14 ${stats.singleDigit19Door.circuitBreaker?.consecutivePlayMisses ?? 2} \u0E23\u0E2D\u0E1A\u0E15\u0E34\u0E14)` : `[${cfg.shortName} ${stats.singleDigit19Door.signalAction === "BET_STANDARD" ? "\u{1F7E2}PLAY" : stats.singleDigit19Door.signalAction === "BET_LIGHT" ? "\u{1F7E1}LIGHT" : "\u{1F534}SKIP"}] \u0E23\u0E39\u0E14: ${stats.singleDigit19Door.primaryPick.digit} (\u0E01\u0E31\u0E19 ${stats.singleDigit19Door.backupPick.digit}) | 3 \u0E15\u0E31\u0E27: ${conv3D.mainPick}`,
-    messagePreview: messageToSend.replace(/<[^>]+>/g, "").slice(0, 120) + "...",
+    numbersSummary: v3Summary,
+    messagePreview: messageToSend.replace(/<[^>]+>/g, "").slice(0, 140) + "...",
     error: result.success ? void 0 : result.message
   };
   telegramLogs.unshift(newLog);

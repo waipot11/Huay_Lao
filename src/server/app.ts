@@ -30,6 +30,7 @@ import { fetchLiveResultsByType } from '../utils/liveResultFetcher.ts';
 import {
   TensDigitEngineConfig,
   DEFAULT_TENS_CONFIG_V3,
+  CIRCUIT_BREAKER_LIMIT,
   computeLiveMarketV3Report,
   buildV3TelegramMessage,
   sanitizeTelegramHtmlMessage,
@@ -568,7 +569,11 @@ function loadPosts(): ScheduledPost[] {
       scheduledTime: `${upcoming.postScheduledDate}T09:30:00`,
       status: 'scheduled',
       content: isCoolDown
-        ? `🇱🇦 ประกาศสถานะหวยลาวพัฒนา ประจำ${upcoming.drawDateThai} 🇱🇦\n(Scoring Engine V3 • ${single19.signalActionLabel})\n⏸️ ระบบ Circuit Breaker ซ่อนตัวเลขแนะนำชั่วคราว เนื่องจากสถานะ PLAY ล่าสุดหลุดติดต่อกันครบ ${single19.circuitBreaker?.consecutivePlayMisses ?? 2} รอบ และกำลังจำลองผลเบื้องหลังจนกว่าจะกลับมาเข้าเป้าอย่างน้อย 1 รอบ\n#หวยลาว #หวยพัฒนา #สถิติหวยลาว`
+        ? (() => {
+            const breakerLimit = single19.circuitBreaker?.missThreshold ?? CIRCUIT_BREAKER_LIMIT;
+            const consecutiveMisses = Math.max(breakerLimit, single19.circuitBreaker?.consecutivePlayMisses ?? breakerLimit);
+            return `🇱🇦 ประกาศสถานะหวยลาวพัฒนา ประจำ${upcoming.drawDateThai} 🇱🇦\n🔴 สถานะ: COOL-DOWN (พักดูเชิง - หลุดติดกัน ${consecutiveMisses} รอบ / เกณฑ์ ${breakerLimit} รอบ)\n⏸️ ซ่อนตัวเลขแนะนำชั่วคราว เนื่องจากรอบ PLAY หลุดติดต่อกันครบ ${consecutiveMisses} รอบ และกำลังจำลองผลเบื้องหลังจนกว่าจะกลับมาเข้าเป้าอย่างน้อย 1 รอบ\n#หวยลาว #หวยพัฒนา #สถิติหวยลาว`;
+          })()
         : `🇱🇦 สรุปแนวทางหวยลาวพัฒนา ประจำ${upcoming.drawDateThai} 🇱🇦\n(Scoring Engine V3 รูดหน้า (หลักสิบ) บน-ล่าง • ${single19.signalActionLabel})\n\n🔥 【 รูดหน้า (หลักสิบ) บน-ล่าง 】: ⭐ ${mainD} ⭐ (1 ตัว ทุน 20฿ / 2 ตัว ทุน 40฿ • จ่าย 90฿/เด้ง)\n🛡️ ตัวกันรอง: ${secD}\n\n🎯 เจาะ 2 ตัวบน (5 ชุดคัดพิเศษ): ${top2List.slice(0, 5).join(' - ')}\n🎯 เจาะ 2 ตัวล่าง: ${bot2List.slice(0, 4).join(' - ')}\n\n👑 【 ฟันธง 3 ตัวเต็ง เม็ดเดียว 】:  🌟 ${conv3D.mainPick} 🌟\n💎 ชุด 6 กลับ: ${conv3D.permutations6.join(' - ')}\n\n🛡️ 【 พอร์ต 15 ชุด (คัดเฉพาะเลขไม่ซ้ำหลัก) 】:\n🥇 Tier 1 (เม็ดทอง): ${conv3D.fifteenSetsPortfolio.tier1Gold.join(' - ')}\n🥈 Tier 2 (เม็ดเงิน): ${conv3D.fifteenSetsPortfolio.tier2Silver.join(' - ')}\n🥉 Tier 3 (หลักเสริม): ${conv3D.fifteenSetsPortfolio.tier3Shield.join(' - ')}\n\n⭐ 4 ตัวแจ็กพอตเสริม: ${conv3D.fourDigitJackpot}\n🐉 นามสัตว์มงคล: ${conv3D.animalLink.name} (${conv3D.animalLink.number}) / ${conv3D.animalBackup.name} (${conv3D.animalBackup.number})\n\n📌 ข้อมูลคำนวณตามหลักสถิติย้อนหลัง โปรดเสี่ยงโชคอย่างมีสติ\n#หวยลาว #รูดหน้าหลักสิบ #แนวทางหวยลาว #2ตัวบน #15ชุดกันหลุด #หวยพัฒนา #สถิติหวยลาว`,
       highlightNumbers: isCoolDown
         ? {
@@ -902,7 +907,9 @@ app.post('/api/ai/analyze', async (req: Request, res: Response) => {
     d2: string
   ) => {
     if (single19.signalAction === 'COOL_DOWN') {
-      return `${cfg.flag} ประกาศสถานะ${cfg.name} ประจำ${dateLabel} ${cfg.flag}\n(Engine V6.0 Dual-Regime + Circuit Breaker)\n🚦 สถานะ: ${single19.signalActionLabel}\n\n⏸️ ระบบ Circuit Breaker ทำงานอัตโนมัติ: สถานะ PLAY ล่าสุดหลุดติดต่อกันครบ ${single19.circuitBreaker?.consecutivePlayMisses ?? 2} รอบ จึงเปลี่ยนสถานะรอบปัจจุบันเป็น COOL-DOWN และซ่อนตัวเลขแนะนำชั่วคราว จนกว่าระบบจะจำลองผลแล้วกลับมาเข้าเป้าอย่างน้อย 1 รอบจึงจะปลดล็อกตามปกติ\n${cfg.hashtags}`;
+      const breakerLimit = single19.circuitBreaker?.missThreshold ?? CIRCUIT_BREAKER_LIMIT;
+      const consecutiveMisses = Math.max(breakerLimit, single19.circuitBreaker?.consecutivePlayMisses ?? breakerLimit);
+      return `${cfg.flag} ประกาศสถานะ${cfg.name} ประจำ${dateLabel} ${cfg.flag}\n🔴 สถานะ: COOL-DOWN (พักดูเชิง - หลุดติดกัน ${consecutiveMisses} รอบ / เกณฑ์ ${breakerLimit} รอบ)\n\n⏸️ ระบบ Circuit Breaker ทำงานอัตโนมัติ: สถานะ PLAY ล่าสุดหลุดติดต่อกันครบ ${consecutiveMisses} รอบ จึงเปลี่ยนสถานะรอบปัจจุบันเป็น COOL-DOWN และซ่อนตัวเลขแนะนำชั่วคราว จนกว่าระบบจะจำลองผลแล้วกลับมาเข้าเป้าอย่างน้อย 1 รอบจึงจะปลดล็อกตามปกติ\n${cfg.hashtags}`;
     }
     const animalLine = cfg.hasAnimals
       ? `\n🐉 นามสัตว์มงคล: ${defaultConv3D.animalLink.name} (${defaultConv3D.animalLink.number}) / ${defaultConv3D.animalBackup.name} (${defaultConv3D.animalBackup.number})`
@@ -1396,6 +1403,7 @@ export interface TelegramNotificationConfig {
   lastAttemptDate?: string;
   lastNotifiedByType?: Partial<Record<LotteryType, string>>;
   lastAttemptByType?: Partial<Record<LotteryType, string>>;
+  sentLog?: Record<string, string>; // key: "${marketId}_${YYYY-MM-DD}" -> ISO timestamp
   lastSyncTime?: string;
 }
 
@@ -1682,6 +1690,31 @@ async function execRedisRestCommand(args: Array<string | number>): Promise<any |
   }
 }
 
+const inFlightSentLogKeys = new Set<string>();
+
+function buildSentLogKey(marketId: LotteryType, dateStr: string): string {
+  return `${marketId}_${dateStr}`;
+}
+
+function hasSentLog(marketId: LotteryType, dateStr: string): boolean {
+  const key = buildSentLogKey(marketId, dateStr);
+  return Boolean(inFlightSentLogKeys.has(key) || telegramConfig.sentLog?.[key]);
+}
+
+function pruneSentLog(logMap?: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!logMap || typeof logMap !== 'object') return out;
+  const cutoffMs = Date.now() - 35 * 24 * 60 * 60 * 1000;
+  for (const [k, ts] of Object.entries(logMap)) {
+    if (!ts) continue;
+    const parsed = Date.parse(ts);
+    if (Number.isNaN(parsed) || parsed >= cutoffMs) {
+      out[k] = ts;
+    }
+  }
+  return out;
+}
+
 function buildTelegramClaimKey(chatIds: string[], lotteryType: LotteryType, todayStr: string): string {
   const sortedChats = [...chatIds].sort().join(',');
   const chatHash = crypto.createHash('sha256').update(sortedChats || 'default').digest('hex').slice(0, 12);
@@ -1714,6 +1747,10 @@ function syncTelegramConfigFlagsFromDisk() {
     disk.lastAttemptByType,
     telegramConfig.lastAttemptByType
   );
+  telegramConfig.sentLog = pruneSentLog({
+    ...(telegramConfig.sentLog || {}),
+    ...(disk.sentLog || {}),
+  });
   if (
     disk.lastNotifiedDate &&
     (!telegramConfig.lastNotifiedDate || disk.lastNotifiedDate > telegramConfig.lastNotifiedDate)
@@ -2058,6 +2095,10 @@ export async function runTelegramAutoScheduler(options?: {
           skipReasons.push(`${cfg.shortName}: เลยเวลาส่งแล้ว`);
           continue;
         }
+        if (hasSentLog(lt, todayStr)) {
+          skipReasons.push(`${cfg.shortName}: กันซ้ำ (${buildSentLogKey(lt, todayStr)} ส่งแล้ว)`);
+          continue;
+        }
         if (telegramConfig.lastNotifiedByType?.[lt] === todayStr) {
           skipReasons.push(`${cfg.shortName}: ส่งแล้ววันนี้`);
           continue;
@@ -2099,11 +2140,14 @@ export async function runTelegramAutoScheduler(options?: {
     telegramConfig.lastNotifiedByType = telegramConfig.lastNotifiedByType || {};
     telegramConfig.lastAttemptByType = telegramConfig.lastAttemptByType || {};
 
+    telegramConfig.sentLog = pruneSentLog(telegramConfig.sentLog);
+
     for (const lt of dueTypes) {
       syncTelegramConfigFlagsFromDisk();
-      // Re-check persisted flag after async live-sync wait to eliminate overlapping duplicate sends
-      if (!options?.force && telegramConfig.lastNotifiedByType?.[lt] === todayStr) {
-        skipReasons.push(`${LOTTERY_CONFIGS[lt].shortName}: ส่งแล้ววันนี้`);
+      const sentLogKey = buildSentLogKey(lt, todayStr);
+      // Re-check persistent sentLog + flag after async live-sync wait to guarantee zero duplicate sends
+      if (!options?.force && (hasSentLog(lt, todayStr) || telegramConfig.lastNotifiedByType?.[lt] === todayStr)) {
+        skipReasons.push(`${LOTTERY_CONFIGS[lt].shortName}: กันส่งซ้ำ (${sentLogKey})`);
         continue;
       }
 
@@ -2116,10 +2160,11 @@ export async function runTelegramAutoScheduler(options?: {
           skipReasons.push(`${cfg.shortName}: ป้องกันส่งซ้ำ (${claim.reason || 'locked'})`);
           continue;
         }
+        // Reserve sentLog key immediately in memory BEFORE awaiting network dispatch
+        inFlightSentLogKeys.add(sentLogKey);
       }
 
       const draws = getAllDraws(lt);
-      const stats = computeComprehensiveStats(draws, new Date(), lt);
       const upcoming = getUpcomingLaoDraw(new Date(), cfg.defaultDaysAheadPost, draws, lt);
       const liveV3 = computeLiveMarketV3Report(
         draws,
@@ -2131,23 +2176,33 @@ export async function runTelegramAutoScheduler(options?: {
       );
       const autoMsg = buildV3TelegramMessage(lt, upcoming.drawDateThai, liveV3.report);
 
-      const res = await dispatchTelegramNotification(autoMsg, undefined, undefined, {
-        dedupWindowMs: options?.force ? MANUAL_DEDUP_MS : CLAIM_SENT_TTL_SEC * 1000,
-      });
+      let res: { success: boolean; message: string; isSimulated?: boolean; skippedDuplicate?: boolean };
+      try {
+        res = await dispatchTelegramNotification(autoMsg, undefined, undefined, {
+          dedupWindowMs: options?.force ? MANUAL_DEDUP_MS : CLAIM_SENT_TTL_SEC * 1000,
+        });
+      } catch (dispatchErr: any) {
+        inFlightSentLogKeys.delete(sentLogKey);
+        if (claim) await releaseTelegramSendClaimOnFailure(claim);
+        throw dispatchErr;
+      }
       telegramConfig.lastSyncTime = new Date().toISOString();
 
       if (res.success && !res.isSimulated) {
+        telegramConfig.sentLog[sentLogKey] = new Date().toISOString();
         telegramConfig.lastNotifiedByType[lt] = todayStr;
         if (lt === 'lao') telegramConfig.lastNotifiedDate = todayStr;
         delete telegramConfig.lastAttemptByType[lt];
         if (claim) await markTelegramSendClaimSent(claim);
-        // Persist immediately after each successful send so crashes/restarts never re-send
+        // Persist immediately after each successful send so crashes/restarts/overlapping crons never re-send
         saveTelegramConfig(telegramConfig);
       } else if (res.isSimulated) {
+        telegramConfig.sentLog[sentLogKey] = new Date().toISOString();
         telegramConfig.lastAttemptByType[lt] = todayStr;
         if (claim) await markTelegramSendClaimSent(claim);
         saveTelegramConfig(telegramConfig);
       } else {
+        inFlightSentLogKeys.delete(sentLogKey);
         telegramConfig.lastAttemptByType[lt] = todayStr;
         if (claim) await releaseTelegramSendClaimOnFailure(claim);
         saveTelegramConfig(telegramConfig);
@@ -2158,10 +2213,12 @@ export async function runTelegramAutoScheduler(options?: {
         continue;
       }
 
+      const breakerLimit = CIRCUIT_BREAKER_LIMIT;
+      const consecutiveMisses = Math.max(breakerLimit, liveV3.report.circuitState.consecutivePlayMisses);
       const targetRecipient = getEffectiveTelegramChatId() || (res.isSimulated ? 'จำลอง' : 'Telegram Group');
       const v3Summary =
         liveV3.report.riskZone === 'RED'
-          ? `[${cfg.shortName} 🔴CIRCUIT BREAKER] พักดูเชิง (หลุด ${Math.max(2, liveV3.report.circuitState.consecutivePlayMisses)}/2 รอบ) — ซ่อนตัวเลขทั้งหมด`
+          ? `[${cfg.shortName} 🔴COOL-DOWN] พักดูเชิง (หลุด ${consecutiveMisses}/${breakerLimit} รอบ) — ซ่อนตัวเลขทั้งหมด`
           : liveV3.report.riskZone === 'YELLOW'
           ? `[${cfg.shortName} 🟡WATCH] สัญญาณก้ำกึ่ง — งดแสดงตัวเลขในรอบนี้`
           : `[${cfg.shortName} 🟢PLAY] รูดหน้า (หลักสิบ) บน-ล่าง ${liveV3.report.betPlan.digitCount} ตัว: ${liveV3.report.betPlan.recommendedDigits.join(',')} (ทุน ${liveV3.report.betPlan.costBaht}฿ • จ่าย 90฿ • ${liveV3.report.confidencePercent}%)`;
@@ -2398,9 +2455,11 @@ app.post('/api/telegram/test-send', async (req: Request, res: Response) => {
     disableNotification,
   });
 
+  const testBreakerLimit = CIRCUIT_BREAKER_LIMIT;
+  const testConsecutiveMisses = Math.max(testBreakerLimit, liveV3.report.circuitState.consecutivePlayMisses);
   const v3Summary =
     liveV3.report.riskZone === 'RED'
-      ? `[${cfg.shortName} 🔴CIRCUIT BREAKER] พักดูเชิง (หลุด ${Math.max(2, liveV3.report.circuitState.consecutivePlayMisses)}/2 รอบ) — ซ่อนตัวเลขทั้งหมด`
+      ? `[${cfg.shortName} 🔴COOL-DOWN] พักดูเชิง (หลุด ${testConsecutiveMisses}/${testBreakerLimit} รอบ) — ซ่อนตัวเลขทั้งหมด`
       : liveV3.report.riskZone === 'YELLOW'
       ? `[${cfg.shortName} 🟡WATCH] สัญญาณก้ำกึ่ง — งดแสดงตัวเลขในรอบนี้`
       : `[${cfg.shortName} 🟢PLAY] รูดหน้า (หลักสิบ) บน-ล่าง ${liveV3.report.betPlan.digitCount} ตัว: ${liveV3.report.betPlan.recommendedDigits.join(',')} (ทุน ${liveV3.report.betPlan.costBaht}฿ • จ่าย 90฿ • ${liveV3.report.confidencePercent}%)`;
