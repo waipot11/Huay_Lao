@@ -1440,7 +1440,8 @@ export function buildV3TelegramMessage(
   const marketName = sanitizeTelegramPlainText(cfg.name);
   const safeDate = sanitizeTelegramPlainText(drawDateThai);
   const drawTime = normalizeDrawTimeLabel(cfg.drawTimeLabel);
-  const headerLines = `${cfg.flag} ${marketName}\n📅 ${safeDate} • เวลา ${drawTime} น.`;
+  const marketIcon = cfg.category === 'stock' ? '📊' : '🏆';
+  const headerLines = `${marketIcon} ${marketName}\n📅 ${safeDate} • เวลา ${drawTime} น.`;
 
   if (report.riskZone === 'RED') {
     const breakerLimit = CIRCUIT_BREAKER_LIMIT;

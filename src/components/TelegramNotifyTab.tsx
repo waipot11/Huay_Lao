@@ -241,14 +241,15 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
     breakerLimit,
     v3Report ? v3Report.circuitState.consecutivePlayMisses : circuitBreaker?.consecutivePlayMisses ?? breakerLimit
   );
+  const fallbackIcon = cfg.category === 'stock' ? '📊' : '🏆';
   const telegramHtmlPreviewMessage = v3Report
     ? buildV3TelegramMessage(lotteryType, upcoming.drawDateThai, v3Report)
     : isCoolDown
-    ? `${cfg.flag} ${cfg.name}
+    ? `${fallbackIcon} ${cfg.name}
 📅 ${upcoming.drawDateThai} • เวลา ${cfg.drawTimeLabel.replace(/\s*น\.\s*$/, '')} น.
 🔴 สถานะ: COOL-DOWN (พักดูเชิง - หลุดติดกัน ${consecutiveMisses} รอบ / เกณฑ์ ${breakerLimit} รอบ)
 ⏸️ ซ่อนตัวเลขแนะนำชั่วคราว เนื่องจากรอบ PLAY หลุดติดต่อกันครบ ${consecutiveMisses} รอบ ระบบจะจำลองผลเบื้องหลังจนกว่ารอบ PLAY จะกลับมาเข้าเป้าอย่างน้อย 1 รอบ จึงจะปลดล็อกตามปกติ`
-    : `${cfg.flag} ${cfg.name}
+    : `${fallbackIcon} ${cfg.name}
 📅 ${upcoming.drawDateThai} • เวลา ${cfg.drawTimeLabel.replace(/\s*น\.\s*$/, '')} น.
 🟢 สถานะ: PLAY
 🎯 กลยุทธ์: รูดหน้า 1 ตัว บน-ล่าง (ทุน 20 บ.)
