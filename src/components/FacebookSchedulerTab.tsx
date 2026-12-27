@@ -46,6 +46,7 @@ export interface FacebookConfig {
   pageName: string;
   pageAccessToken: string;
   autoPostEnabled: boolean;
+  pauseOnRedZone?: boolean;
   daysAhead: number;
   postingTime: string;
   includeImageCard: boolean;
@@ -87,6 +88,7 @@ export const FacebookSchedulerTab: React.FC<FacebookSchedulerTabProps> = ({
   const [daysAheadInput, setDaysAheadInput] = useState(config.daysAhead || 5);
   const [postingTimeInput, setPostingTimeInput] = useState(config.postingTime || '09:30');
   const [autoPostEnabled, setAutoPostEnabled] = useState(config.autoPostEnabled);
+  const [pauseOnRedZone, setPauseOnRedZone] = useState(config.pauseOnRedZone ?? true);
   const [testingToken, setTestingToken] = useState(false);
 
   const handleTestToken = async () => {
@@ -106,6 +108,7 @@ export const FacebookSchedulerTab: React.FC<FacebookSchedulerTabProps> = ({
           daysAhead: Number(daysAheadInput),
           postingTime: postingTimeInput,
           autoPostEnabled,
+          pauseOnRedZone,
         });
       }
     } finally {
@@ -123,6 +126,7 @@ export const FacebookSchedulerTab: React.FC<FacebookSchedulerTabProps> = ({
         daysAhead: Number(daysAheadInput),
         postingTime: postingTimeInput,
         autoPostEnabled,
+        pauseOnRedZone,
       });
       setStatusMessage({ type: 'success', text: 'บันทึกการตั้งค่าระบบโพสต์เรียบร้อยแล้ว' });
     } catch (e: any) {
@@ -502,6 +506,23 @@ export const FacebookSchedulerTab: React.FC<FacebookSchedulerTabProps> = ({
                 />
                 <label htmlFor="autoPostCheck" className="text-xs text-slate-200 cursor-pointer">
                   เปิดระบบโพสต์อัตโนมัติเมื่อถึงเวลากำหนด (Auto Background Trigger)
+                </label>
+              </div>
+
+              <div className="flex items-center gap-3 pt-1">
+                <input
+                  type="checkbox"
+                  id="pauseOnRedZoneCheck"
+                  checked={pauseOnRedZone}
+                  onChange={(e) => {
+                    const next = e.target.checked;
+                    setPauseOnRedZone(next);
+                    onSaveConfig({ pauseOnRedZone: next });
+                  }}
+                  className="w-4 h-4 rounded text-rose-500 focus:ring-0 bg-slate-900 border-slate-700 accent-rose-500"
+                />
+                <label htmlFor="pauseOnRedZoneCheck" className="text-xs text-rose-200 font-medium cursor-pointer">
+                  หยุดโพสต์ลง Facebook อัตโนมัติเมื่อติดโซนแดง (Circuit Breaker Active)
                 </label>
               </div>
             </div>

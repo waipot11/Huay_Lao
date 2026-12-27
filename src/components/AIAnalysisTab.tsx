@@ -33,6 +33,17 @@ import {
 } from 'lucide-react';
 import { ComprehensiveStats, UpcomingDrawInfo, FourDigitConviction, ThreeDigitConviction, DataSourceItem } from '../utils/lotteryStats';
 import { LotteryType, LOTTERY_CONFIGS, LiveSyncStatusInfo } from '../utils/lotteryTypes';
+import { LaoLotteryDraw } from '../data/laoLotteryHistory';
+import {
+  TensDigitEngineConfig,
+  TensDigitScoringReport,
+  TensDigitBacktestSummary,
+  DEFAULT_TENS_CONFIG_V3,
+  OVERHEATED_PENALTY,
+  autoTuneMarketWeightsV3,
+  computeLiveMarketV3Report,
+  getEffectiveWeightsV3,
+} from '../utils/tensDigitEngineV3';
 
 export interface AIAnalysisResult {
   targetDrawDate: string;
@@ -66,6 +77,7 @@ export interface RecordDrawPayload {
 
 interface AIAnalysisTabProps {
   lotteryType?: LotteryType;
+  draws?: LaoLotteryDraw[];
   stats: ComprehensiveStats;
   upcoming: UpcomingDrawInfo;
   analysis: AIAnalysisResult | null;
@@ -77,10 +89,15 @@ interface AIAnalysisTabProps {
   onSyncLive?: () => Promise<{ success: boolean; message?: string }>;
   isSyncingLive?: boolean;
   syncStatus?: LiveSyncStatusInfo | null;
+  marketConfigV3?: TensDigitEngineConfig;
+  onUpdateMarketConfigV3?: (lotteryType: LotteryType, nextConfig: TensDigitEngineConfig) => void;
+  v3Report?: TensDigitScoringReport;
+  v3Backtest?: TensDigitBacktestSummary;
 }
 
 export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
   lotteryType = 'lao',
+  draws = [],
   stats,
   upcoming,
   analysis,
@@ -92,6 +109,10 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
   onSyncLive,
   isSyncingLive = false,
   syncStatus = null,
+  marketConfigV3,
+  onUpdateMarketConfigV3,
+  v3Report: externalV3Report,
+  v3Backtest: externalV3Backtest,
 }) => {
   const cfg = LOTTERY_CONFIGS[lotteryType];
   const [copied, setCopied] = useState(false);
@@ -119,16 +140,70 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
   const [liveSyncFeedback, setLiveSyncFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [showAll35SingleAudits, setShowAll35SingleAudits] = useState(false);
 
+  const [isAutoTuningV3, setIsAutoTuningV3] = useState(false);
+  const [tuneFeedbackV3, setTuneFeedbackV3] = useState<string | null>(null);
+
   useEffect(() => {
     setRecordDate(upcoming.drawDate || new Date().toISOString().slice(0, 10));
     setRecordFeedback(null);
     setLiveSyncFeedback(null);
+    setTuneFeedbackV3(null);
   }, [lotteryType, upcoming.drawDate]);
 
-  // Active Single-Digit 19-Door V4 Winner & 35-Draw Backtest Report
+  // Active Scoring Engine V3 (Per-Market 200-Draw Walk-Forward Backtest & Adaptive Thresholds)
+  const effectiveCfgV3 = marketConfigV3 || DEFAULT_TENS_CONFIG_V3;
+  const fallbackLiveV3 = React.useMemo(() => {
+    if (externalV3Report && externalV3Backtest) return null;
+    return computeLiveMarketV3Report(draws, lotteryType, upcoming.drawDate, upcoming.drawDateThai, effectiveCfgV3, 200);
+  }, [externalV3Report, externalV3Backtest, draws, lotteryType, upcoming.drawDate, upcoming.drawDateThai, effectiveCfgV3]);
+
+  const v3Report = externalV3Report || fallbackLiveV3!.report;
+  const v3Backtest = externalV3Backtest || fallbackLiveV3!.backtest200;
+  const zoneAudit = v3Backtest.zoneAudit;
+  const effWeightsV3 = getEffectiveWeightsV3(effectiveCfgV3);
+
+  const handleToggleDayFactorV3 = () => {
+    if (!onUpdateMarketConfigV3) return;
+    onUpdateMarketConfigV3(lotteryType, {
+      ...effectiveCfgV3,
+      dayFactorEnabled: !effectiveCfgV3.dayFactorEnabled,
+    });
+  };
+
+  const handleQuickAutoTuneV3 = () => {
+    if (!onUpdateMarketConfigV3 || draws.length < 20) return;
+    setIsAutoTuningV3(true);
+    setTuneFeedbackV3(null);
+    setTimeout(() => {
+      try {
+        const result = autoTuneMarketWeightsV3(draws, effectiveCfgV3, 200);
+        const bestW = result.bestPreset.weights;
+        onUpdateMarketConfigV3(lotteryType, {
+          ...effectiveCfgV3,
+          weights: { ...bestW },
+          dayFactorEnabled: bestW.w4 > 0 ? effectiveCfgV3.dayFactorEnabled : false,
+        });
+        setTuneFeedbackV3(
+          `ปรับจูน ${cfg.shortName} สำเร็จ: ใช้ "${result.bestPreset.label}" (กำไร ${result.bestOutcome.netProfitBaht >= 0 ? '+' : ''}${result.bestOutcome.netProfitBaht.toLocaleString()}฿ • Hit Rate ${result.bestOutcome.hitRatePercent}% จาก ${result.testedDraws} งวด)`
+        );
+      } finally {
+        setIsAutoTuningV3(false);
+      }
+    }, 25);
+  };
+
+  // Legacy secondary helpers (for 3D/4D/15-set sections)
   const single19 = stats.singleDigit19Door;
-  const isCoolDown = single19.signalAction === 'COOL_DOWN';
+  const isMaskedV3 = v3Report.shouldMaskNumbers;
+  const isCoolDown = v3Report.riskZone === 'RED' || v3Report.riskZone === 'YELLOW';
   const circuitBreaker = single19.circuitBreaker;
+  const betDigitsV3 = v3Report.betPlan.recommendedDigits;
+  const dynamicBetLabel =
+    v3Report.betPlan.digitCount === 1
+      ? 'รูดหน้า (หลักสิบ) บน-ล่าง • 1 ตัว ทุน 20฿'
+      : v3Report.betPlan.digitCount === 2
+      ? 'รูดหน้า (หลักสิบ) บน-ล่าง • 2 ตัว ทุน 40฿'
+      : 'รูดหน้า (หลักสิบ) บน-ล่าง • พักดูเชิง (ซ่อนตัวเลข)';
 
   // Active 3-Digit Prime Conviction (เต็งๆ เม็ดเดียว)
   const threeConviction = analysis?.threeDigitConviction || stats.threeDigitConviction;
@@ -141,9 +216,9 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
   // Secondary 4-Digit Jackpot (ตัวเสริม)
   const conviction4D = analysis?.fourDigitConviction || stats.fourDigitConviction;
   const main4D = conviction4D.mainPick || threeConviction.fourDigitJackpot;
-  const highlightMain = single19?.primaryPick?.digit ?? analysis?.highlightMain ?? String(stats.recommendedRunDigits?.[0] ?? main3D[0] ?? '0');
-  const highlightSecondary = single19?.backupPick?.digit ?? analysis?.highlightSecondary ?? String(stats.recommendedRunDigits?.[1] ?? main3D[1] ?? '0');
-  const runningPair = analysis?.runningDigits || [highlightMain, highlightSecondary];
+  const highlightMain = !isMaskedV3 && betDigitsV3[0] !== undefined ? String(betDigitsV3[0]) : String(v3Report.top1.digit);
+  const highlightSecondary = !isMaskedV3 && betDigitsV3[1] !== undefined ? String(betDigitsV3[1]) : String(v3Report.top2.digit);
+  const runningPair = isMaskedV3 ? [] : betDigitsV3.map(String);
   const topPairsList = analysis?.twoDigitsTop || threeConviction.derivedTwoDigits.topList || [threeConviction.derivedTwoDigits.top];
   const bottomPairsList = analysis?.twoDigitsBottom || threeConviction.derivedTwoDigits.bottomList || [threeConviction.derivedTwoDigits.bottom];
   const animalMain = analysis?.animalPicks?.[0] || { name: threeConviction.animalLink.name, number: threeConviction.animalLink.number };
@@ -152,17 +227,21 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
   const autopsy = conviction4D.systemAutopsy;
   const backtest = stats.backtestReport;
 
-  const coolDownFbPostText = `${cfg.flag} ประกาศสถานะ${cfg.name} ประจำ${upcoming.drawDateThai} ${cfg.flag}\n(Engine V6.0 Dual-Regime + Circuit Breaker)\n🚦 สถานะ Signal Gate: ${single19.signalActionLabel}\n\n⏸️ ระบบ Circuit Breaker ทำงานอัตโนมัติ:\nตรวจสอบประวัติย้อนหลังเฉพาะรอบที่ระบบสั่ง PLAY พบว่าหลุดติดต่อกันครบ ${circuitBreaker?.consecutivePlayMisses ?? 2} รอบ ระบบจึงเปลี่ยนสถานะเป็น COOL-DOWN (พักดูเชิง) และซ่อนตัวเลขแนะนำชั่วคราว\n\n🔄 เงื่อนไขการปลดล็อก:\nระบบจะจำลองผลเบื้องหลังต่อเนื่อง จนกว่ารอบ PLAY จะกลับมาเข้าเป้าอย่างน้อย 1 รอบ จึงจะปลดล็อกกลับมาแสดงตัวเลขและสถานะ PLAY ได้ตามปกติ\n\n📊 สถิติย้อนหลัง 35 งวด: เข้า ${single19.hitRatePercent}% (เฉพาะรอบ PLAY เข้า ${single19.gatedHitRatePercent}%)\n📌 พักดูเชิง ถนอมเงินต้น เพื่อรอจังหวะสถิติที่แม่นยำที่สุด\n${cfg.hashtags}`;
+  const coolDownFbPostText = `${cfg.flag} ประกาศสถานะ${cfg.name} ประจำ${upcoming.drawDateThai} ${cfg.flag}\n(Scoring Engine V3 • รูดหน้า (หลักสิบ) บน-ล่าง)\n🚦 สถานะ Signal Gate: ${v3Report.riskLabel}\n\n${
+    v3Report.riskZone === 'RED'
+      ? `⏸️ ระบบ Circuit Breaker ทำงานอัตโนมัติ: รอบ PLAY ล่าสุดหลุดติดต่อกันครบ ${v3Report.circuitState.consecutivePlayMisses}/2 รอบ จึงซ่อนตัวเลขแนะนำชั่วคราว และกำลังจำลองผลเบื้องหลังจนกว่ารอบจำลองจะกลับมาเข้าเป้าอย่างน้อย 1 รอบ`
+      : '🟡 สัญญาณอยู่ในโซนเหลือง (WATCH): ค่าความมั่นใจยังไม่ผ่านเกณฑ์โซนเขียว จึงงดแสดงตัวเลขในรอบนี้เพื่อรักษาหน้าตัก'
+  }\n\n📊 Backtest ${v3Backtest.testedDraws} งวด (เฉพาะรอบ PLAY): เข้า ${v3Backtest.hitRatePercent}% (${v3Backtest.hitRounds}/${v3Backtest.playRounds}) | กำไรสุทธิ ${v3Backtest.netProfitBaht >= 0 ? '+' : ''}${v3Backtest.netProfitBaht.toLocaleString()}฿\n📌 พักดูเชิง ถนอมเงินต้น เพื่อรอจังหวะสถิติที่แม่นยำที่สุด\n${cfg.hashtags}`;
 
-  const defaultFbPostText = isCoolDown
+  const defaultFbPostText = isMaskedV3
     ? coolDownFbPostText
-    : `${cfg.flag} สรุปแนวทาง${cfg.name} ประจำ${upcoming.drawDateThai} ${cfg.flag}\n(Engine V6.0 Dual-Regime + Dedicated Top/Bot + Signal Gate)\n📌 สัญญาณรอบนี้: ${single19.signalActionLabel}\n📊 ฟอร์ม 12 งวดล่าสุด: ${single19.last12HitRatePercent}% | 35 งวด: ${single19.hitRatePercent}% | PLAY Gate: ${single19.gatedHitRatePercent}%\n\n🔥 【 ตัวเดียวเน้นๆ รูด 19 ประตู บน+ล่าง 】:  ⭐ ${highlightMain} ⭐  (ค้าง 4 ตำแหน่ง ${single19.primaryPick.dueGap4Pos} งวด • คะแนน ${single19.primaryPick.score}/100)\n🛡️ ตัวกันรอง: ${highlightSecondary} (ค้าง ${single19.backupPick.dueGap4Pos} งวด)\n\n🎯 เจาะ 2 ตัวบน (V6.0): ${topPairsList.slice(0, 5).join(' - ')}\n🎯 เจาะ 2 ตัวล่าง (V6.0): ${bottomPairsList.slice(0, 4).join(' - ')}\n\n👑 【 ฟันธง 3 ตัวเต็ง เม็ดเดียว 】:  🌟 ${main3D} 🌟\n💎 ชุด 6 กลับ (6 ประตูเต็ง-โต๊ด): ${threeConviction.permutations6.join(' - ')}\n\n🛡️ 【 พอร์ต 15 ชุด V6.0 (คัดเฉพาะเลขไม่ซ้ำหลัก) 】:\n🥇 Tier 1 (เม็ดทองเน้นหนัก): ${portfolio15.tier1Gold.join(' - ')}\n🥈 Tier 2 (เม็ดเงินเต็งรอง): ${portfolio15.tier2Silver.join(' - ')}\n🥉 Tier 3 (แกนเสริม): ${portfolio15.tier3Shield.join(' - ')}\n\n⭐ ${cfg.fourDigitsLabel} แจ็กพอตเสริม: ${main4D}${
+    : `${cfg.flag} สรุปแนวทาง${cfg.name} ประจำ${upcoming.drawDateThai} ${cfg.flag}\n(Scoring Engine V3 • รูดหน้า (หลักสิบ) บน-ล่าง)\n📌 สัญญาณรอบนี้: ${v3Report.riskLabel}\n📊 Backtest ${v3Backtest.testedDraws} งวด (PLAY): ${v3Backtest.hitRatePercent}% (${v3Backtest.hitRounds}/${v3Backtest.playRounds}) | กำไรสุทธิ ${v3Backtest.netProfitBaht >= 0 ? '+' : ''}${v3Backtest.netProfitBaht.toLocaleString()}฿ | Max Miss ${v3Backtest.maxConsecutiveMisses} งวด\n\n🔥 【 ${dynamicBetLabel} 】:  ⭐ ${betDigitsV3.join(' - ')} ⭐ (อัตราจ่าย 90฿/เด้ง)\n\n🎯 เจาะ 2 ตัวบน: ${topPairsList.slice(0, 5).join(' - ')}\n🎯 เจาะ 2 ตัวล่าง: ${bottomPairsList.slice(0, 4).join(' - ')}\n\n👑 【 ฟันธง 3 ตัวเต็ง เม็ดเดียว 】:  🌟 ${main3D} 🌟\n💎 ชุด 6 กลับ: ${threeConviction.permutations6.join(' - ')}\n\n🛡️ 【 พอร์ต 15 ชุด (คัดเฉพาะเลขไม่ซ้ำหลัก) 】:\n🥇 Tier 1 (เม็ดทอง): ${portfolio15.tier1Gold.join(' - ')}\n🥈 Tier 2 (เม็ดเงิน): ${portfolio15.tier2Silver.join(' - ')}\n🥉 Tier 3 (แกนเสริม): ${portfolio15.tier3Shield.join(' - ')}\n\n⭐ ${cfg.fourDigitsLabel} แจ็กพอตเสริม: ${main4D}${
         cfg.hasAnimals
           ? `\n\n🐉 นามสัตว์มงคล: ${animalMain.name} (${animalMain.number}) / ${animalBackup.name} (${animalBackup.number})`
           : ''
       }\n\n📌 สนับสนุนการเสี่ยงโชคอย่างมีสติ ข้อมูลนี้คำนวณตามหลักคณิตศาสตร์สถิติและความน่าจะเป็น\n${cfg.hashtags}`;
 
-  const effectiveFbPostText = isCoolDown ? coolDownFbPostText : analysis?.facebookPostContent || defaultFbPostText;
+  const effectiveFbPostText = isMaskedV3 ? coolDownFbPostText : analysis?.facebookPostContent || defaultFbPostText;
 
   const handleCopyPermutations3D = () => {
     if (isCoolDown || !threeConviction?.permutations6) return;
@@ -295,21 +374,23 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
           <div className="space-y-3 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-semibold">
               <Crown className="w-3.5 h-3.5 text-amber-400" />
-              <span>{cfg.flag} Engine V6.0 Dual-Regime (Real 90D + Signal Gate) • {cfg.name} ({cfg.drawTimeLabel})</span>
+              <span>{cfg.flag} Scoring Engine V3 (รูดหน้า หลักสิบ บน-ล่าง + Signal Gate) • {cfg.name} ({cfg.drawTimeLabel})</span>
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">
-              เม็ดเดี่ยวรูด 1 ตัว 19 ประตู บน+ล่าง{cfg.shortName} & ชุดเจาะ 2 ตัว / 3 ตัวครบ
+              รูดหน้า (หลักสิบ) บน-ล่าง{cfg.shortName} & ชุดเจาะ 2 ตัว / 3 ตัวครบ
             </h1>
 
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              ยกเครื่องระบบใหม่ <strong>Engine V6.0 Dual-Regime</strong>{' '}
-              {lotteryType === 'hanoi'
-                ? 'ใช้สูตรเฉพาะ XSMB (Hanoi Flow-Momentum: PrevTop + Hot20 + Markov + กันอิ่มตัว C10≥6)'
-                : 'ล็อก PLAY โซนทอง Gap 3–4 + กันหวยต่ำกว่าค่าสุ่ม 35% + ตัดเลขตาย Gap ≥ 6 + เลขร้อน C10 ≥ 5'}{' '}
-              + <strong>Signal Gate (เตือนรอบควรเล่น/พัก)</strong> ตรวจจริง{' '}
-              <strong>12 งวดล่าสุด ({single19.last12HitRatePercent}%)</strong> •{' '}
-              <strong>35 งวด ({single19.hitRatePercent}%)</strong> • เฉพาะรอบ PLAY ({single19.gatedHitRatePercent}%) พร้อมเอนจินเจาะ 2 ตัวล่างแยกส่วนและ 3 ตัวครบชุด
+              ระบบปรับขนาดเงินทุนอัตโนมัติ (<strong>รูด 1 ตัว ทุน 20฿</strong> / <strong>รูด 2 ตัว ทุน 40฿</strong> • อัตราจ่าย 90฿/เด้ง)
+              พร้อม <strong>Overheated Penalty (-{OVERHEATED_PENALTY.toFixed(2)})</strong>,{' '}
+              <strong>Adaptive Zone Calibration</strong> และผลตรวจจริง{' '}
+              <strong>Backtest {v3Backtest.testedDraws} งวด: PLAY Hit Rate {v3Backtest.hitRatePercent}% ({v3Backtest.hitRounds}/{v3Backtest.playRounds})</strong> •{' '}
+              กำไรสุทธิ{' '}
+              <strong className={v3Backtest.netProfitBaht >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
+                {v3Backtest.netProfitBaht >= 0 ? '+' : ''}{v3Backtest.netProfitBaht.toLocaleString()}฿
+              </strong>{' '}
+              • Max Miss <strong>{v3Backtest.maxConsecutiveMisses} งวด</strong>
             </p>
 
             <div className="flex items-center gap-3 text-xs text-slate-300 pt-1 flex-wrap">
@@ -527,67 +608,142 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
       )}
 
       {/* ======================================================== */}
-      {/* 🔥 V5 PRIMARY FOCUS: รูด 1 ตัว 19 ประตู บน+ล่าง + Signal Gate */}
+      {/* 📱 MOBILE CONTROL BAR: Auto-Tune (200 งวด) & Day Factor   */}
+      {/* ======================================================== */}
+      <div className="bg-slate-900/95 border border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-lg space-y-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center justify-between sm:justify-start gap-2.5">
+            <span className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+              <Sliders className="w-4 h-4 text-amber-400" />
+              <span>ควบคุมด่วน V3 ({cfg.shortName})</span>
+            </span>
+            <span className="text-[10px] font-mono text-slate-400 bg-slate-950 border border-slate-800 px-2 py-0.5 rounded-lg">
+              W {Math.round(effWeightsV3.w1 * 100)}/{Math.round(effWeightsV3.w2 * 100)}/{Math.round(effWeightsV3.w3 * 100)}/{Math.round(effWeightsV3.w4 * 100)}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:flex sm:items-center gap-2">
+            {/* Easy-tap Toggle: สูตรกำลังวัน */}
+            <button
+              type="button"
+              onClick={handleToggleDayFactorV3}
+              disabled={!onUpdateMarketConfigV3}
+              className={`w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-between sm:justify-center gap-3 transition-all cursor-pointer disabled:opacity-50 ${
+                effectiveCfgV3.dayFactorEnabled
+                  ? 'bg-purple-950/60 border-purple-400/50 text-purple-100'
+                  : 'bg-slate-950 border-slate-700 text-slate-300'
+              }`}
+            >
+              <span>สูตรกำลังวัน ({v3Report.dayProfile.dayThai.replace('วัน', '')})</span>
+              <span
+                className={`inline-flex items-center w-11 h-6 rounded-full p-0.5 transition-colors ${
+                  effectiveCfgV3.dayFactorEnabled ? 'bg-emerald-500 justify-end' : 'bg-slate-700 justify-start'
+                }`}
+              >
+                <span className="w-5 h-5 rounded-full bg-white shadow" />
+              </span>
+            </button>
+
+            {/* Easy-tap Button: Auto-Tune Market Weights (200 draws) */}
+            <button
+              type="button"
+              onClick={handleQuickAutoTuneV3}
+              disabled={isAutoTuningV3 || !onUpdateMarketConfigV3 || draws.length < 20}
+              className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 text-xs font-black shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+            >
+              <Zap className={`w-4 h-4 ${isAutoTuningV3 ? 'animate-pulse' : ''}`} />
+              <span>{isAutoTuningV3 ? 'กำลังจูน 15 รูปแบบ...' : 'Auto-Tune น้ำหนักตลาดนี้ (200 งวด)'}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-slate-400 pt-1 border-t border-slate-800/80">
+          <span>
+            เกณฑ์โซนเขียว: <strong className="text-emerald-300">{v3Backtest.greenThresholdUsed.toFixed(2)}</strong> • โหมดเน้นกำไร:{' '}
+            <strong className="text-amber-300">{v3Backtest.singleProfitThresholdUsed.toFixed(2)}</strong>
+          </span>
+          {v3Report.overheatedDigits.length > 0 ? (
+            <span className="text-rose-300 font-bold">
+              Overheated (-{OVERHEATED_PENALTY.toFixed(2)}): [{v3Report.overheatedDigits.join(', ')}]
+            </span>
+          ) : (
+            <span className="text-emerald-300">ไม่มีเลขติด Overheated (-{OVERHEATED_PENALTY.toFixed(2)})</span>
+          )}
+        </div>
+
+        {tuneFeedbackV3 && (
+          <div className="rounded-xl bg-emerald-950/60 border border-emerald-500/40 px-3 py-2 text-[11px] text-emerald-200 flex items-center justify-between gap-2">
+            <span>{tuneFeedbackV3}</span>
+            <button type="button" onClick={() => setTuneFeedbackV3(null)} className="text-emerald-300 underline cursor-pointer shrink-0">
+              ปิด
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* ======================================================== */}
+      {/* 🔥 V3 PRIMARY FOCUS: รูดหน้า (หลักสิบ) บน-ล่าง + Signal Gate */}
       {/* ======================================================== */}
       <div
-        className={`relative overflow-hidden rounded-3xl border-2 p-6 sm:p-8 shadow-2xl space-y-6 ${
-          isCoolDown
-            ? 'border-orange-500/70 bg-gradient-to-br from-orange-950/45 via-slate-900 to-slate-950'
+        className={`relative overflow-hidden rounded-3xl border-2 p-5 sm:p-8 shadow-2xl space-y-6 ${
+          v3Report.riskZone === 'RED'
+            ? 'border-rose-500/70 bg-gradient-to-br from-rose-950/50 via-slate-900 to-slate-950'
+            : v3Report.riskZone === 'YELLOW'
+            ? 'border-amber-500/60 bg-gradient-to-br from-amber-950/40 via-slate-900 to-slate-950'
             : 'border-emerald-400/70 bg-gradient-to-br from-emerald-950/55 via-slate-900 to-slate-950'
         }`}
       >
-        <div className={`flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b pb-5 ${isCoolDown ? 'border-orange-500/30' : 'border-emerald-500/30'}`}>
+        <div
+          className={`flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b pb-5 ${
+            v3Report.riskZone === 'RED'
+              ? 'border-rose-500/30'
+              : v3Report.riskZone === 'YELLOW'
+              ? 'border-amber-500/30'
+              : 'border-emerald-500/30'
+          }`}
+        >
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 text-xs font-black flex items-center gap-1.5">
                 <Flame className="w-3.5 h-3.5 text-amber-400" />
-                <span>กลยุทธ์หลัก V5: รูด 1 ตัว 19 ประตู บน+ล่าง (Anti-Dead-Digit)</span>
+                <span>รูดหน้า (หลักสิบ) บน-ล่าง • ปรับขนาดทุนอัตโนมัติ</span>
               </span>
               <span
                 className={`px-3 py-1 rounded-full text-xs font-bold border ${
-                  single19.signalAction === 'BET_STANDARD'
+                  v3Report.riskZone === 'GREEN'
                     ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/60'
-                    : single19.signalAction === 'BET_LIGHT'
+                    : v3Report.riskZone === 'YELLOW'
                     ? 'bg-amber-400/20 text-amber-300 border-amber-400/60'
-                    : single19.signalAction === 'COOL_DOWN'
-                    ? 'bg-orange-500/20 text-orange-300 border-orange-400/70'
-                    : 'bg-rose-500/20 text-rose-300 border-rose-400/60'
+                    : 'bg-rose-500/20 text-rose-300 border-rose-400/70'
                 }`}
               >
-                {single19.signalActionLabel}
+                {v3Report.riskLabel}
               </span>
-              <span
-                className={`px-3 py-1 rounded-full text-xs font-bold border ${
-                  isCoolDown
-                    ? 'bg-orange-950/80 text-orange-200 border-orange-500/50'
-                    : single19.passesStandardFilter
-                    ? 'bg-amber-400/15 text-amber-300 border-amber-400/50'
-                    : 'bg-slate-800 text-slate-300 border-slate-700'
-                }`}
-              >
-                {isCoolDown
-                  ? `⏸️ ซ่อนเลขแนะนำชั่วคราว (PLAY หลุด ${circuitBreaker?.consecutivePlayMisses ?? 2} รอบติด)`
-                  : single19.passesStandardFilter
-                  ? `✅ ผ่านตัวกรอง (${single19.hitRatePercent}% ≥ ${single19.standardTargetRate}%)`
-                  : `⏳ เฝ้าระวัง (${single19.hitRatePercent}% / PLAY ${single19.gatedHitRatePercent}%)`}
+              <span className="px-3 py-1 rounded-full text-xs font-bold border bg-slate-950 text-amber-300 border-slate-700 font-mono">
+                {v3Report.betPlan.digitCount === 1
+                  ? 'รูด 1 ตัว • ทุน 20฿'
+                  : v3Report.betPlan.digitCount === 2
+                  ? 'รูด 2 ตัว • ทุน 40฿'
+                  : 'ซ่อนเลข • งดลงทุน'}
               </span>
             </div>
             <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-              {cfg.flag} เม็ดเดี่ยวเน้นรูด 19 ประตู บน+ล่าง ประจำ{upcoming.drawDateThai}
+              {cfg.flag} รูดหน้า (หลักสิบ) บน-ล่าง ประจำ{upcoming.drawDateThai}
             </h2>
             <p className="text-xs text-slate-300 leading-relaxed max-w-3xl">
-              {single19.filterSummary}
+              {v3Report.riskReason}
             </p>
           </div>
 
+          {/* Dynamic Cost & Breakeven Box (20฿ / 40฿ -> 90฿ payout) */}
           <div className="flex items-center gap-3 shrink-0 bg-slate-950/90 border border-emerald-500/40 rounded-2xl px-4 py-3">
-            <div className="text-right">
-              <div className="text-[11px] text-slate-400">เกณฑ์เทียบ 40฿ → 100฿ (ไม่บวกเข้าทบ)</div>
-              <div className="text-xs font-bold text-emerald-300">
-                สุ่ม 34.4% • คุ้มทุน 40.0% • PLAY Gate {single19.gatedHitRatePercent}%
+            <div className="text-left sm:text-right space-y-0.5">
+              <div className="text-[11px] text-slate-400">เกณฑ์ต้นทุน & จุดคุ้มทุน (อัตราจ่าย 90฿/เด้ง)</div>
+              <div className="text-xs font-bold text-emerald-300 font-mono-tabular">
+                1 ตัว ทุน 20฿ (คุ้มทุน 22.2%) • 2 ตัว ทุน 40฿ (คุ้มทุน 44.4%)
               </div>
-              <div className="text-sm font-black text-amber-300 font-mono-tabular">
-                12 งวดล่าสุด {single19.last12HitRatePercent}% • 35 งวด {single19.hitRatePercent}%
+              <div className="text-xs sm:text-sm font-black text-amber-300 font-mono-tabular">
+                Backtest {v3Backtest.testedDraws} งวด • PLAY Hit Rate {v3Backtest.hitRatePercent}%
               </div>
             </div>
           </div>
@@ -596,237 +752,292 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
         {/* Signal Gate Callout Banner */}
         <div
           className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-            single19.signalAction === 'BET_STANDARD'
+            v3Report.riskZone === 'GREEN'
               ? 'bg-emerald-950/50 border-emerald-500/50 text-emerald-100'
-              : single19.signalAction === 'BET_LIGHT'
+              : v3Report.riskZone === 'YELLOW'
               ? 'bg-amber-950/50 border-amber-500/50 text-amber-100'
-              : single19.signalAction === 'COOL_DOWN'
-              ? 'bg-orange-950/65 border-orange-500/70 text-orange-100'
               : 'bg-rose-950/55 border-rose-500/60 text-rose-100'
           }`}
         >
           <div className="space-y-1.5">
             <div className="text-xs sm:text-sm font-black flex items-center gap-2 flex-wrap">
-              {isCoolDown && <PauseCircle className="w-4 h-4 text-orange-300 shrink-0" />}
+              {isMaskedV3 && <PauseCircle className="w-4 h-4 text-amber-300 shrink-0" />}
               <span>สถานะ Signal Gate ประจำงวด:</span>
-              <span>{single19.signalActionLabel}</span>
+              <span>{v3Report.riskLabel}</span>
             </div>
-            <p className="text-xs opacity-90 leading-relaxed">{single19.signalReason}</p>
-            {isCoolDown && (
-              <div className="text-[11px] text-orange-200/90 pt-1">
-                🔒 เงื่อนไขปลดล็อก Circuit Breaker: ระบบยังคงจำลองผลเบื้องหลังทุกงวด — เมื่อรอบที่สั่ง <strong>PLAY</strong> กลับมาเข้าเป้าอย่างน้อย <strong>1 รอบ</strong> ระบบจะปลดล็อกให้กลับมาแสดงสถานะ PLAY และเปิดตัวเลขแนะนำตามปกติ
-              </div>
-            )}
+            <p className="text-xs opacity-90 leading-relaxed">
+              {v3Report.riskZone === 'GREEN'
+                ? v3Report.betPlan.digitCount === 1
+                  ? `โหมดเน้นกำไร: รูดหน้า (หลักสิบ) บน-ล่าง 1 ตัว (${v3Report.betPlan.recommendedDigits.join(', ')}) ทุน 20฿ • ถูก 1 เด้งกำไร +70฿ / 2 เด้งกำไร +160฿`
+                  : `โหมดเน้นชัวร์: รูดหน้า (หลักสิบ) บน-ล่าง 2 ตัว (${v3Report.betPlan.recommendedDigits.join(', ')}) ทุน 40฿ • ถูก 1 เด้งกำไร +50฿ / 2 เด้งกำไร +140฿`
+                : v3Report.riskZone === 'RED'
+                ? 'ระบบ Circuit Breaker ทำงาน: ซ่อนตัวเลขแนะนำชั่วคราว และกำลังจำลองผลเบื้องหลัง (Shadow Simulation) จนกว่ารอบจำลองจะกลับมาเข้าเป้าอย่างน้อย 1 รอบ'
+                : 'โซนเหลือง (WATCH): คะแนนยังไม่ผ่านเกณฑ์โซนเขียว จึงซ่อนตัวเลขแนะนำในรอบนี้และไม่นับเป็นรอบ PLAY'}
+            </p>
           </div>
           <div className="shrink-0 text-right font-mono-tabular text-xs bg-slate-950/75 border border-white/10 rounded-xl px-3.5 py-2">
             <div className="text-slate-400 text-[10px]">
-              {isCoolDown ? 'รอบ PLAY หลุดติดกัน' : 'สถิติเฉพาะรอบ PLAY'}
+              {v3Report.riskZone === 'RED' ? 'รอบ PLAY หลุดติดกัน' : 'สถิติเฉพาะรอบ PLAY (200 งวด)'}
             </div>
-            <div className={`font-black text-sm ${isCoolDown ? 'text-orange-300' : 'text-white'}`}>
-              {isCoolDown
-                ? `${circuitBreaker?.consecutivePlayMisses ?? 2}/${circuitBreaker?.missThreshold ?? 2} รอบ`
-                : `${single19.gatedHitDraws}/${single19.gatedTestedDraws} (${single19.gatedHitRatePercent}%)`}
+            <div className={`font-black text-sm ${v3Report.riskZone === 'RED' ? 'text-rose-300' : 'text-white'}`}>
+              {v3Report.riskZone === 'RED'
+                ? `${v3Report.circuitState.consecutivePlayMisses}/2 รอบ`
+                : `${v3Backtest.hitRounds}/${v3Backtest.playRounds} (${v3Backtest.hitRatePercent}%)`}
             </div>
           </div>
         </div>
 
-        {/* Giant Primary Pick + Runner-up + 4 Dual-Window Filter Metrics */}
+        {/* Zone Accuracy Audit Table (Green vs Yellow vs Red) right under Signal Gate */}
+        <div className="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-xs sm:text-sm font-bold text-white">
+                ตาราง Audit รายโซนสี — เปรียบเทียบความแม่นยำ (Backtest {v3Backtest.testedDraws} งวด)
+              </h3>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                ตรวจสอบ % การเข้าเป้าจริงของโซนเขียว เทียบกับผลจำลอง Shadow Test ของโซนเหลืองและโซนแดง
+              </p>
+            </div>
+            <span
+              className={`px-2.5 py-1 rounded-lg border text-[11px] font-mono font-bold ${
+                zoneAudit.antiInversionPassed
+                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                  : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+              }`}
+            >
+              Green − Yellow = {zoneAudit.greenMinusYellowPercent >= 0 ? '+' : ''}
+              {zoneAudit.greenMinusYellowPercent.toFixed(1)}%{' '}
+              {zoneAudit.antiInversionPassed ? '✓ ผ่านเกณฑ์ ≥ +5%' : '⚠ ต่ำกว่า +5%'}
+            </span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left border-collapse">
+              <thead className="bg-slate-900/90 text-slate-400 border-b border-slate-800">
+                <tr>
+                  <th className="py-2 px-3">โซนสัญญาณ</th>
+                  <th className="py-2 px-3 text-right">จำนวนรอบ</th>
+                  <th className="py-2 px-3 text-right">เข้าเป้า</th>
+                  <th className="py-2 px-3 text-right">% Hit Rate</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/70 font-mono">
+                {[zoneAudit.green, zoneAudit.yellow, zoneAudit.red].map((z) => {
+                  const rowCls =
+                    z.zone === 'GREEN'
+                      ? 'bg-emerald-950/25 text-emerald-100'
+                      : z.zone === 'YELLOW'
+                      ? 'bg-amber-950/20 text-amber-100'
+                      : 'bg-rose-950/20 text-rose-100';
+                  const rateCls =
+                    z.zone === 'GREEN'
+                      ? 'text-emerald-300'
+                      : z.zone === 'YELLOW'
+                      ? 'text-amber-300'
+                      : 'text-rose-300';
+                  const emoji = z.zone === 'GREEN' ? '🟢' : z.zone === 'YELLOW' ? '🟡' : '🔴';
+
+                  return (
+                    <tr key={z.zone} className={rowCls}>
+                      <td className="py-2.5 px-3 font-sans font-bold">
+                        {emoji} {z.label}
+                      </td>
+                      <td className="py-2.5 px-3 text-right">{z.totalRounds} รอบ</td>
+                      <td className="py-2.5 px-3 text-right">{z.hitRounds} รอบ</td>
+                      <td className={`py-2.5 px-3 text-right font-black text-sm ${rateCls}`}>
+                        {z.hitRatePercent.toFixed(1)}%
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Hero Digit Box + Real 200-Draw Backtest KPIs & Log */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          {/* Giant Single Digit Hero Box */}
-          {isCoolDown ? (
-            <div className="lg:col-span-4 bg-gradient-to-b from-orange-500/15 via-slate-950 to-slate-950 border-2 border-orange-500/70 rounded-3xl p-6 flex flex-col items-center justify-between text-center shadow-xl shadow-orange-500/10">
-              <span className="text-xs font-black uppercase tracking-wider text-orange-300 flex items-center gap-1.5">
-                <ShieldAlert className="w-4 h-4 text-orange-400" />
-                <span>CIRCUIT BREAKER ACTIVE</span>
+          {isMaskedV3 ? (
+            <div className="lg:col-span-4 bg-gradient-to-b from-rose-500/10 via-slate-950 to-slate-950 border-2 border-slate-700 rounded-3xl p-6 flex flex-col items-center justify-between text-center shadow-xl">
+              <span className="text-xs font-black uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                <ShieldAlert className="w-4 h-4 text-rose-400" />
+                <span>{v3Report.riskZone === 'RED' ? 'CIRCUIT BREAKER ACTIVE' : 'YELLOW WATCH ZONE'}</span>
               </span>
 
-              <div className="my-4 w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-slate-900 border-2 border-orange-500/50 text-orange-300 font-black flex flex-col items-center justify-center shadow-2xl shadow-orange-500/20">
-                <Lock className="w-10 h-10 mb-1 text-orange-400" />
-                <span className="text-[11px] font-bold tracking-wide text-orange-200">ซ่อนชั่วคราว</span>
+              <div className="my-4 w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-slate-900 border-2 border-slate-700 text-slate-300 font-black flex flex-col items-center justify-center shadow-2xl">
+                <Lock className="w-10 h-10 mb-1 text-amber-400" />
+                <span className="text-[11px] font-bold tracking-wide text-slate-300">ซ่อนชั่วคราว</span>
               </div>
 
               <div className="w-full space-y-2 text-xs">
-                <div className="flex items-center justify-between bg-slate-900/90 border border-orange-500/30 rounded-xl px-3 py-2">
+                <div className="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2">
                   <span className="text-slate-400">สถานะรอบปัจจุบัน:</span>
-                  <span className="font-black text-orange-300">COOL-DOWN</span>
+                  <span className={`font-black ${v3Report.riskZone === 'RED' ? 'text-rose-300' : 'text-amber-300'}`}>
+                    {v3Report.riskZone === 'RED' ? 'COOL-DOWN' : 'WATCH'}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2">
                   <span className="text-slate-400">PLAY หลุดติดต่อกัน:</span>
                   <span className="font-black font-mono text-rose-400">
-                    {circuitBreaker?.consecutivePlayMisses ?? 2} รอบ
+                    {v3Report.circuitState.consecutivePlayMisses} / 2 รอบ
                   </span>
                 </div>
                 <div className="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2">
                   <span className="text-slate-400">เงื่อนไขปลดล็อก:</span>
-                  <span className="font-black text-emerald-300">PLAY เข้าเป้า ≥ 1 รอบ</span>
+                  <span className="font-black text-emerald-300">เข้าเกณฑ์เขียว / จำลองเข้า ≥ 1</span>
                 </div>
               </div>
             </div>
           ) : (
             <div className="lg:col-span-4 bg-gradient-to-b from-amber-500/20 via-slate-950 to-slate-950 border-2 border-amber-400 rounded-3xl p-6 flex flex-col items-center justify-between text-center shadow-xl shadow-amber-500/10">
-              <span className="text-xs font-black uppercase tracking-wider text-amber-300">
-                ⭐ ตัวเดียวเน้นๆ (19 ประตู บน+ล่าง)
+              <span className="text-xs font-black tracking-wider text-amber-300">
+                ⭐ {dynamicBetLabel}
               </span>
 
-              <div className="my-4 w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-gradient-to-tr from-amber-500 via-yellow-300 to-amber-200 text-slate-950 font-black text-6xl sm:text-7xl flex items-center justify-center shadow-2xl shadow-amber-500/40 font-mono-tabular">
-                {single19.primaryPick.digit}
+              <div className="my-4 flex items-center justify-center gap-3">
+                {betDigitsV3.map((digit, i) => (
+                  <div
+                    key={digit}
+                    className={`w-24 h-24 sm:w-28 sm:h-28 rounded-3xl font-black text-5xl sm:text-6xl flex flex-col items-center justify-center shadow-2xl font-mono-tabular ${
+                      i === 0
+                        ? 'bg-gradient-to-tr from-amber-500 via-yellow-300 to-amber-200 text-slate-950 shadow-amber-500/40'
+                        : 'bg-gradient-to-tr from-emerald-500 via-teal-300 to-emerald-200 text-slate-950 shadow-emerald-500/30'
+                    }`}
+                  >
+                    <span className="leading-none">{digit}</span>
+                    <span className="text-[10px] font-bold opacity-80 mt-0.5">{i === 0 ? 'TOP 1' : 'TOP 2'}</span>
+                  </div>
+                ))}
               </div>
 
               <div className="w-full space-y-2 text-xs">
                 <div className="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2">
-                  <span className="text-slate-400">คะแนนกรอง V6.0:</span>
-                  <span className="font-black text-amber-300 font-mono">{single19.primaryPick.score} / 100</span>
-                </div>
-                <div className="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2">
-                  <span className="text-slate-400">ค้าง 2 ตัวบน-ล่าง:</span>
-                  <span className={`font-black font-mono ${single19.primaryPick.isDeadZone ? 'text-rose-400' : 'text-emerald-300'}`}>
-                    {single19.primaryPick.dueGap4Pos} งวด{' '}
-                    {single19.primaryPick.isDeadZone
-                      ? '(โซนเสี่ยง/เลขตาย)'
-                      : lotteryType === 'hanoi'
-                      ? '(Flow Momentum)'
-                      : '(Golden Gap)'}
+                  <span className="text-slate-400">ความมั่นใจ (S1):</span>
+                  <span className="font-black text-amber-300 font-mono">
+                    {v3Report.top1.finalScore.toFixed(3)} ({v3Report.confidencePercent}%)
                   </span>
                 </div>
                 <div className="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2">
-                  <span className="text-slate-400">ตัวกันรอง (คุม 2 ตัว):</span>
-                  <span className="font-black text-cyan-300 font-mono text-base">
-                    {single19.backupPick.digit}{' '}
-                    <span className="text-[11px] font-normal text-slate-400">(ค้าง {single19.backupPick.dueGap4Pos} งวด)</span>
+                  <span className="text-slate-400">ต้นทุนรอบนี้:</span>
+                  <span className="font-black text-emerald-300 font-mono">
+                    {v3Report.betPlan.costBaht}฿ ({v3Report.betPlan.digitCount} ตัว • จ่าย 90฿)
+                  </span>
+                </div>
+                <div className="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2">
+                  <span className="text-slate-400">จุดคุ้มทุน:</span>
+                  <span className="font-black text-cyan-300 font-mono">
+                    {v3Report.betPlan.digitCount === 1 ? '22.2% (+70฿/เด้ง)' : '44.4% (+50฿/เด้ง)'}
                   </span>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Right 8 cols: Dual-Window Proof KPIs + Ranked Candidate Bar */}
+          {/* Right 8 cols: Real 200-Draw Backtest KPIs + Ranked 0-9 + History Log */}
           <div className="lg:col-span-8 flex flex-col justify-between gap-4">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="bg-slate-950/90 border border-emerald-500/40 rounded-2xl p-4 space-y-1">
-                <span className="text-[11px] text-emerald-300/80 block">35 งวด / เฉพาะรอบ PLAY</span>
+                <span className="text-[11px] text-emerald-300/80 block">Hit Rate (รอบ PLAY)</span>
                 <div className="text-2xl sm:text-3xl font-black text-emerald-400 font-mono-tabular">
-                  {single19.hitRatePercent}%
+                  {v3Backtest.hitRatePercent}%
                 </div>
-                <span className="text-[11px] text-slate-400 block">
-                  รวม {single19.hitDraws}/{single19.testedDraws} • PLAY {single19.gatedHitRatePercent}%
-                </span>
-              </div>
-
-              <div className="bg-slate-950/90 border border-sky-500/40 rounded-2xl p-4 space-y-1">
-                <span className="text-[11px] text-sky-300/80 block">ฟอร์ม 12 งวดล่าสุด</span>
-                <div className={`text-2xl sm:text-3xl font-black font-mono-tabular ${single19.last12HitRatePercent >= 50 ? 'text-sky-300' : 'text-amber-300'}`}>
-                  {single19.last12HitRatePercent}%
-                </div>
-                <span className="text-[11px] text-slate-400 block">
-                  เดี่ยว {single19.last12HitDraws}/{single19.last12Tested} • 2ตัว {single19.last12DualHitDraws}/{single19.last12Tested} ({single19.last12DualRatePercent}%)
+                <span className="text-[11px] text-slate-400 block font-mono">
+                  {v3Backtest.hitRounds} / {v3Backtest.playRounds} รอบ PLAY
                 </span>
               </div>
 
               <div className="bg-slate-950/90 border border-amber-500/40 rounded-2xl p-4 space-y-1">
-                <span className="text-[11px] text-amber-300/80 block">กำไรจำลอง (ไม้ละ {single19.simulatedBetPerDraw}฿)</span>
-                <div className={`text-2xl sm:text-3xl font-black font-mono-tabular ${single19.simulatedNetProfit >= 0 ? 'text-amber-300' : 'text-rose-400'}`}>
-                  {single19.simulatedNetProfit >= 0 ? '+' : ''}
-                  {single19.simulatedNetProfit.toLocaleString()}฿
+                <span className="text-[11px] text-amber-300/80 block">กำไร/ขาดทุนสุทธิ ({v3Backtest.testedDraws} งวด)</span>
+                <div
+                  className={`text-2xl sm:text-3xl font-black font-mono-tabular ${
+                    v3Backtest.netProfitBaht >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                  }`}
+                >
+                  {v3Backtest.netProfitBaht >= 0 ? '+' : ''}
+                  {v3Backtest.netProfitBaht.toLocaleString()}฿
                 </div>
-                <span className="text-[11px] text-slate-400 block">
-                  ROI {single19.simulatedRoiPercent >= 0 ? '+' : ''}{single19.simulatedRoiPercent}% (+{single19.doubleHitDraws} เด้ง)
+                <span className="text-[11px] text-slate-400 block font-mono">
+                  ROI {v3Backtest.roiPercent >= 0 ? '+' : ''}{v3Backtest.roiPercent}%
+                </span>
+              </div>
+
+              <div className="bg-slate-950/90 border border-sky-500/40 rounded-2xl p-4 space-y-1">
+                <span className="text-[11px] text-sky-300/80 block">หลุดติดสูงสุด (Max Miss)</span>
+                <div
+                  className={`text-2xl sm:text-3xl font-black font-mono-tabular ${
+                    v3Backtest.maxConsecutiveMisses <= 3 ? 'text-sky-300' : 'text-amber-300'
+                  }`}
+                >
+                  {v3Backtest.maxConsecutiveMisses} งวด
+                </div>
+                <span className="text-[11px] text-slate-400 block font-mono">
+                  20฿: {v3Backtest.singleProfitRounds} • 40฿: {v3Backtest.dualSafeRounds}
                 </span>
               </div>
 
               <div className="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-1">
-                <span className="text-[11px] text-slate-400 block">หลุดติดกันสูงสุด (Max Miss)</span>
-                <div className={`text-2xl sm:text-3xl font-black font-mono-tabular ${single19.maxMissStreak <= 3 ? 'text-emerald-300' : 'text-rose-400'}`}>
-                  {single19.maxMissStreak} งวด
+                <span className="text-[11px] text-slate-400 block">Circuit Breaker</span>
+                <div className="text-2xl sm:text-3xl font-black font-mono-tabular text-rose-400">
+                  {v3Backtest.circuitBreakerTriggers} ครั้ง
                 </div>
-                <span className="text-[11px] text-slate-400 block">
-                  {isCoolDown
-                    ? `PLAY ล่าสุดหลุด ${circuitBreaker?.consecutivePlayMisses ?? 2} รอบติด`
-                    : `25 งวดล่าสุด ${single19.primaryPick.countLast10} (10งวด) • ${upcoming.dayOfWeekThai} ${single19.primaryPick.dayCount}`}
+                <span className="text-[11px] text-slate-400 block font-mono">
+                  เซฟทุน ~{v3Backtest.estimatedCapitalSavedBaht.toLocaleString()}฿
                 </span>
               </div>
             </div>
 
-            {/* Top 5 Candidate Filter Bar (or Circuit Breaker Log during COOL-DOWN) */}
-            {isCoolDown ? (
-              <div className="bg-slate-950/90 border border-orange-500/50 rounded-2xl p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="font-bold text-orange-300 flex items-center gap-1.5">
-                    <PauseCircle className="w-4 h-4 text-orange-400" />
-                    <span>โหมดพักดูเชิง (COOL-DOWN) — ประวัติเฉพาะรอบ PLAY ล่าสุด ({upcoming.drawDateThai})</span>
-                  </span>
-                  <span className="text-[11px] text-slate-400">
-                    จำลองผลเบื้องหลังจนกว่ารอบ PLAY จะเข้าเป้า ≥ 1 รอบ
-                  </span>
+            {/* Top 5 Candidate Ranks (masked when YELLOW / RED) */}
+            {isMaskedV3 ? (
+              <div className="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 text-center space-y-1.5">
+                <div className="text-xs font-bold text-slate-300 flex items-center justify-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-amber-400" />
+                  <span>ซ่อนอันดับหลักสิบ 0–9 ชั่วคราวตามกฎ Number Masking</span>
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                  {(circuitBreaker?.lastPlayDraws || []).map((pd) => (
-                    <div
-                      key={pd.drawDate}
-                      className={`rounded-xl p-3 border text-xs space-y-1 ${
-                        pd.hitCount > 0
-                          ? 'bg-emerald-950/30 border-emerald-500/40'
-                          : 'bg-rose-950/30 border-rose-500/40'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-slate-300 font-medium">{pd.drawDateThai}</span>
-                        <span className={`font-bold ${pd.hitCount > 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
-                          {pd.hitCount > 0 ? `เข้า ${pd.hitCount} เด้ง` : 'หลุด (PLAY)'}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between font-mono text-[11px] text-slate-400">
-                        <span>วางรูด: <strong className="text-amber-300">{pd.predictedDigit}</strong></span>
-                        <span>ออก: {pd.actual2Top} / {pd.actual2Bottom}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <p className="text-[11px] text-slate-400">
+                  {v3Report.riskZone === 'RED'
+                    ? 'ติด Circuit Breaker — ระบบกำลังจำลองผลเบื้องหลังจนกว่ารอบจำลองจะกลับมาเข้าเป้า'
+                    : 'คะแนนอยู่ในโซนเหลือง (WATCH) — รอรอบที่ความมั่นใจผ่านเกณฑ์โซนเขียว'}
+                </p>
               </div>
             ) : (
               <div className="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-bold text-white flex items-center gap-1.5">
                     <Target className="w-4 h-4 text-emerald-400" />
-                    <span>จัดอันดับตัวกรอง V6.0 (0–9) สำหรับรูด 19 ประตู ({upcoming.drawDateThai})</span>
+                    <span>จัดอันดับหลักสิบ (0–9) รูดหน้า บน-ล่าง ({upcoming.drawDateThai})</span>
                   </span>
-                  <span className="text-[11px] text-slate-400">
-                    {lotteryType === 'hanoi'
-                      ? 'สูตรฮานอย V6.0: ไหลซ้ำ 2 บน + โมเมนตัม 20 งวด + Markov • PLAY C10≤4 / SKIP C10≥6'
-                      : 'สูตร V6.0: PLAY โซนทอง Gap 3–4 • LIGHT Gap 3–5 • กันเลขตาย Gap≥6 / C10≥5 + Cooldown'}
+                  <span className="text-[11px] text-slate-400 font-mono">
+                    Green ≥ {v3Backtest.greenThresholdUsed.toFixed(2)} • Single ≥ {v3Backtest.singleProfitThresholdUsed.toFixed(2)}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                  {single19.allRanked.slice(0, 5).map((cand, idx) => (
+                  {v3Report.ranked.slice(0, 5).map((cand, idx) => (
                     <div
                       key={cand.digit}
                       className={`rounded-xl p-3 border text-center space-y-1 ${
                         idx === 0
                           ? 'bg-amber-500/20 border-amber-400 shadow-md'
-                          : cand.isDeadZone
-                          ? 'bg-rose-950/35 border-rose-500/40'
-                          : cand.passesFilter
+                          : idx === 1 && v3Report.betPlan.digitCount === 2
                           ? 'bg-emerald-950/40 border-emerald-500/40'
+                          : cand.isOverheated
+                          ? 'bg-rose-950/35 border-rose-500/40'
                           : 'bg-slate-900 border-slate-800'
                       }`}
                     >
                       <div className="flex items-center justify-between text-[10px]">
-                        <span className={idx === 0 ? 'text-amber-300 font-black' : 'text-slate-400'}>อันดับ {idx + 1}</span>
-                        <span className="font-mono text-slate-300">{cand.score}pt</span>
+                        <span className={idx === 0 ? 'text-amber-300 font-black' : 'text-slate-400'}>#{idx + 1}</span>
+                        <span className="font-mono text-slate-300">{cand.finalScore.toFixed(2)}</span>
                       </div>
-                      <div className={`text-2xl font-black font-mono ${idx === 0 ? 'text-amber-300' : cand.isDeadZone ? 'text-rose-300' : 'text-white'}`}>
+                      <div
+                        className={`text-2xl font-black font-mono ${
+                          idx === 0 ? 'text-amber-300' : cand.isOverheated ? 'text-rose-300' : 'text-white'
+                        }`}
+                      >
                         {cand.digit}
                       </div>
                       <div className="text-[10px] text-slate-400 leading-tight">
-                        ค้าง {cand.dueGap4Pos} งวด •{' '}
-                        {cand.isDeadZone
-                          ? '⚠️ เลขตาย'
-                          : cand.missStreak > 0
-                          ? `พัก ${cand.missStreak} รอบ`
-                          : cand.passesFilter
-                          ? '✅ ผ่านเกณฑ์'
-                          : '⚪ รอง'}
+                        {cand.isOverheated ? `⚠ พัก (-${OVERHEATED_PENALTY.toFixed(2)})` : `ค้าง ${cand.currentGap} งวด`}
                       </div>
                     </div>
                   ))}
@@ -834,20 +1045,20 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
               </div>
             )}
 
-            {/* 35-Draw Real Verification Strip */}
+            {/* 200-Draw Walk-Forward Verification Table */}
             <div className="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
                   <BarChart2 className="w-4 h-4 text-emerald-400" />
-                  <span>หลักฐานตรวจจริงย้อนหลัง {single19.recentAudits.length} งวด (ไม่แอบดูเฉลย • 40฿ → 100฿/เด้ง)</span>
+                  <span>หลักฐานตรวจจริง Backtest {v3Backtest.historyLog.length} งวด (รูดหน้า บน-ล่าง • 20฿/40฿ → 90฿/เด้ง)</span>
                 </span>
-                {single19.recentAudits.length > 8 && (
+                {v3Backtest.historyLog.length > 8 && (
                   <button
                     type="button"
                     onClick={() => setShowAll35SingleAudits((v) => !v)}
                     className="px-3 py-1 text-[11px] font-bold text-cyan-300 bg-cyan-950/60 hover:bg-cyan-900/70 border border-cyan-500/40 rounded-lg cursor-pointer"
                   >
-                    {showAll35SingleAudits ? 'ย่อเหลือ 8 งวดล่าสุด' : `ดูครบทั้ง ${single19.recentAudits.length} งวด`}
+                    {showAll35SingleAudits ? 'ย่อเหลือ 8 งวดล่าสุด' : `ดูครบทั้ง ${v3Backtest.historyLog.length} งวด`}
                   </button>
                 )}
               </div>
@@ -857,51 +1068,66 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
                   <thead className="sticky top-0 bg-slate-950">
                     <tr className="text-slate-400 border-b border-slate-800">
                       <th className="py-1.5 pr-3">งวด</th>
-                      <th className="py-1.5 pr-3">วางรูด</th>
-                      <th className="py-1.5 pr-3">ค้างก่อนออก</th>
-                      <th className="py-1.5 pr-3">Signal</th>
-                      <th className="py-1.5 pr-3">2 บน</th>
-                      <th className="py-1.5 pr-3">2 ล่าง</th>
-                      <th className="py-1.5 pr-3">ผลตรวจจริง</th>
+                      <th className="py-1.5 pr-2">โซน</th>
+                      <th className="py-1.5 pr-2">รูดหน้า</th>
+                      <th className="py-1.5 pr-2">ผลจริง (สิบ)</th>
+                      <th className="py-1.5 pr-2 text-right">ทุน</th>
+                      <th className="py-1.5 pr-2">ผลตรวจ</th>
                       <th className="py-1.5 text-right">กำไร/ขาดทุน</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60">
-                    {(showAll35SingleAudits ? single19.recentAudits : single19.recentAudits.slice(0, 8)).map((row) => (
+                  <tbody className="divide-y divide-slate-800/60 font-mono">
+                    {(showAll35SingleAudits ? v3Backtest.historyLog : v3Backtest.historyLog.slice(0, 8)).map((row) => (
                       <tr key={row.drawDate} className="text-slate-300">
-                        <td className="py-1.5 pr-3 whitespace-nowrap">{row.drawDateThai}</td>
-                        <td className="py-1.5 pr-3 font-mono font-black text-amber-300 text-xs">{row.predictedDigit}</td>
-                        <td className="py-1.5 pr-3 font-mono text-slate-400">{row.dueGapBeforeDraw} งวด ({row.edgeScore}pt)</td>
-                        <td className="py-1.5 pr-3 font-mono">
+                        <td className="py-1.5 pr-3 font-sans whitespace-nowrap">{row.drawDateThai}</td>
+                        <td className="py-1.5 pr-2">
                           <span
                             className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                              row.effectiveSignalGate === 'COOL_DOWN'
-                                ? 'bg-orange-500/20 text-orange-300'
-                                : row.signalGate === 'PLAY'
+                              row.riskZone === 'GREEN'
                                 ? 'bg-emerald-500/20 text-emerald-300'
-                                : row.signalGate === 'LIGHT'
+                                : row.riskZone === 'YELLOW'
                                 ? 'bg-amber-500/20 text-amber-300'
                                 : 'bg-rose-500/20 text-rose-300'
                             }`}
                           >
-                            {row.effectiveSignalGate === 'COOL_DOWN' ? `COOL-DOWN (จำลอง ${row.signalGate})` : row.signalGate}
+                            {row.riskZone}
                           </span>
                         </td>
-                        <td className={`py-1.5 pr-3 font-mono font-bold ${row.hitTop ? 'text-emerald-300' : 'text-slate-400'}`}>{row.actual2Top}</td>
-                        <td className={`py-1.5 pr-3 font-mono font-bold ${row.hitBottom ? 'text-emerald-300' : 'text-slate-400'}`}>{row.actual2Bottom}</td>
-                        <td className="py-1.5 pr-3 whitespace-nowrap">
-                          {row.hitCount === 2 ? (
-                            <span className="px-2 py-0.5 rounded bg-amber-500/25 text-amber-300 font-bold">เข้า 2 เด้ง บน+ล่าง!</span>
-                          ) : row.hitTop ? (
-                            <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">เข้า 2 ตัวบน</span>
-                          ) : row.hitBottom ? (
-                            <span className="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-bold">เข้า 2 ตัวล่าง</span>
+                        <td className="py-1.5 pr-2 font-black text-amber-300">
+                          {row.isPlayRound ? row.betDigits.join(',') : '-'}
+                        </td>
+                        <td className="py-1.5 pr-2 text-slate-200">
+                          {row.actualTop2}/{row.actualBot2}{' '}
+                          <span className="text-amber-300/90">[{row.actualTopTens},{row.actualBotTens}]</span>
+                        </td>
+                        <td className="py-1.5 pr-2 text-right text-slate-400">
+                          {row.costBaht > 0 ? `${row.costBaht}฿` : '-'}
+                        </td>
+                        <td className="py-1.5 pr-2 font-sans whitespace-nowrap">
+                          {row.isPlayRound ? (
+                            row.isHit ? (
+                              <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">
+                                เข้า {row.hitsCount} เด้ง
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded bg-slate-900 text-rose-400">หลุด</span>
+                            )
+                          ) : row.isShadowHit ? (
+                            <span className="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300">Shadow เข้า</span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded bg-slate-900 text-slate-500">หลุดงวดนี้</span>
+                            <span className="px-2 py-0.5 rounded bg-slate-900 text-slate-500">พัก/ข้าม</span>
                           )}
                         </td>
-                        <td className={`py-1.5 font-mono font-bold text-right ${row.netBaht >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                          {row.netBaht >= 0 ? `+${row.netBaht}` : row.netBaht}฿
+                        <td
+                          className={`py-1.5 font-bold text-right ${
+                            row.netProfitBaht > 0
+                              ? 'text-emerald-400'
+                              : row.netProfitBaht < 0
+                              ? 'text-rose-400'
+                              : 'text-slate-500'
+                          }`}
+                        >
+                          {row.isPlayRound ? `${row.netProfitBaht >= 0 ? '+' : ''}${row.netProfitBaht}฿` : '-'}
                         </td>
                       </tr>
                     ))}
@@ -913,8 +1139,10 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
         </div>
 
         <div className="text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/80">
-          <span>📌 เลข 2 ตัวบน-ล่าง (เอนจินล่าง V5 แยกเฉพาะ) และชุด 3 ตัวเต็ง-โต๊ด / พอร์ต 15 ชุดด้านล่างแสดงผลครบทุกส่วน</span>
-          <span className="text-emerald-300 font-semibold">ทุนรูด 1 ตัว บน+ล่าง = 40฿ (38 ประตูจริง) • ถูก 1 เด้งกำไร +60฿ • 2 เด้งกำไร +160฿</span>
+          <span>📌 เลข 2 ตัวบน-ล่าง และชุด 3 ตัวเต็ง-โต๊ด / พอร์ต 15 ชุดด้านล่างแสดงผลครบทุกส่วน</span>
+          <span className="text-emerald-300 font-semibold">
+            รูดหน้า (หลักสิบ) บน-ล่าง: 1 ตัว ทุน 20฿ (คุ้มทุน 22.2% • +70฿/เด้ง) | 2 ตัว ทุน 40฿ (คุ้มทุน 44.4% • +50฿/เด้ง) • จ่าย 90฿
+          </span>
         </div>
       </div>
 
@@ -1983,13 +2211,13 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
           <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-2">
             <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
               <Scale className="w-3.5 h-3.5 text-emerald-400" />
-              <span>{cfg.hasAnimals ? 'สายวิ่ง/รูด 19 ประตู & นามสัตว์' : 'สายวิ่ง/รูด 19 ประตู & Backtest V5'}</span>
+              <span>{cfg.hasAnimals ? 'รูดหน้า (หลักสิบ) บน-ล่าง & นามสัตว์' : 'รูดหน้า (หลักสิบ) บน-ล่าง & Backtest 200 งวด'}</span>
             </span>
             <div className="space-y-1.5 pt-1 text-xs text-slate-300">
               <div className="flex items-center justify-between">
-                <span className="text-slate-400">วิ่ง/รูด 19 ประตู:</span>
+                <span className="text-slate-400">รูดหน้า (หลักสิบ) บน-ล่าง:</span>
                 <span className="font-bold text-amber-300 font-mono-tabular">
-                  เด่น {highlightMain} — รอง {highlightSecondary}
+                  {isMaskedV3 ? 'ซ่อนชั่วคราว' : `เด่น ${highlightMain} (${v3Report.betPlan.digitCount === 1 ? '20฿' : `รอง ${highlightSecondary} • 40฿`})`}
                 </span>
               </div>
               {cfg.hasAnimals ? (
@@ -2164,9 +2392,9 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
 
           <div className="mt-5 pt-3 border-t border-slate-800 text-center">
             <span className="text-xs text-slate-400">
-              สายวิ่ง/รูด 19 ประตู:{' '}
-              <strong className={`${isCoolDown ? 'text-orange-300' : 'text-white'} font-mono-tabular`}>
-                {isCoolDown ? '⏸️ ซ่อนชั่วคราว' : runningPair.join(' - ')}
+              รูดหน้า (หลักสิบ) บน-ล่าง:{' '}
+              <strong className={`${isMaskedV3 ? 'text-orange-300' : 'text-white'} font-mono-tabular`}>
+                {isMaskedV3 ? '⏸️ ซ่อนชั่วคราว' : `${runningPair.join(' - ')} (${v3Report.betPlan.costBaht}฿)`}
               </strong>
             </span>
           </div>

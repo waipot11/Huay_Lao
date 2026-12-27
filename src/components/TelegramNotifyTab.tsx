@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { UpcomingDrawInfo, ComprehensiveStats } from '../utils/lotteryStats';
 import { LotteryType, LOTTERY_CONFIGS, MAIN_LOTTERY_TYPES, STOCK_LOTTERY_TYPES, ALL_LOTTERY_TYPES } from '../utils/lotteryTypes';
+import { TensDigitScoringReport, buildV3TelegramMessage } from '../utils/tensDigitEngineV3';
 
 export interface TelegramConfig {
   enabled: boolean;
@@ -118,6 +119,7 @@ interface TelegramNotifyTabProps {
   schedulerStatus?: TelegramSchedulerStatus | null;
   upcoming: UpcomingDrawInfo;
   stats: ComprehensiveStats;
+  v3Report?: TensDigitScoringReport;
   logs: TelegramNotificationLog[];
   onSaveConfig: (cfg: Partial<TelegramConfig>) => Promise<void>;
   onTestSend: (
@@ -147,6 +149,7 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
   schedulerStatus,
   upcoming,
   stats,
+  v3Report,
   logs,
   onSaveConfig,
   onTestSend,
@@ -233,7 +236,9 @@ export const TelegramNotifyTab: React.FC<TelegramNotifyTabProps> = ({
   const cronTriggerUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/api/telegram/cron-trigger` : '/api/telegram/cron-trigger';
 
-  const telegramHtmlPreviewMessage = isCoolDown
+  const telegramHtmlPreviewMessage = v3Report
+    ? buildV3TelegramMessage(lotteryType, upcoming.drawDateThai, v3Report)
+    : isCoolDown
     ? `${cfg.flag} <b>${cfg.name}</b>
 📅 ${upcoming.drawDateThai} • เวลาออกผล ${cfg.drawTimeLabel}
 🚦 <b>สถานะรอบนี้:</b> ${signalGateLine}

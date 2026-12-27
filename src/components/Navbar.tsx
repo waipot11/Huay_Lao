@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, CalendarClock, BarChart3, Image as ImageIcon, Facebook, CheckCircle2, AlertCircle, Send } from 'lucide-react';
+import { Sparkles, Activity, CalendarClock, BarChart3, Image as ImageIcon, Facebook, CheckCircle2, AlertCircle, Send } from 'lucide-react';
 import {
   LotteryType,
   LOTTERY_CONFIGS,
@@ -10,8 +10,8 @@ import {
 } from '../utils/lotteryTypes';
 
 interface NavbarProps {
-  activeTab: 'ai' | 'facebook' | 'telegram' | 'banner' | 'stats';
-  setActiveTab: (tab: 'ai' | 'facebook' | 'telegram' | 'banner' | 'stats') => void;
+  activeTab: 'ai' | 'hybrid' | 'facebook' | 'telegram' | 'banner' | 'stats';
+  setActiveTab: (tab: 'ai' | 'hybrid' | 'facebook' | 'telegram' | 'banner' | 'stats') => void;
   fbConnected: boolean;
   upcomingDateThai: string;
   lotteryType: LotteryType;
@@ -91,6 +91,21 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
             <span>วิเคราะห์ AI</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('hybrid')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+              activeTab === 'hybrid'
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40 shadow-sm'
+                : 'text-slate-300 hover:text-amber-300 hover:bg-amber-500/10 border border-amber-500/15'
+            }`}
+          >
+            <Activity className="w-3.5 h-3.5 text-amber-400" />
+            <span>V3 หลักสิบ</span>
+            <span className="text-[10px] px-1.5 py-0.2 bg-emerald-500/20 text-emerald-300 rounded font-mono">
+              200 งวด
+            </span>
           </button>
 
           <button

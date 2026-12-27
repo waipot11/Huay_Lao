@@ -13211,7 +13211,7 @@ var LOTTERY_CONFIGS = {
     drawMinute: 0,
     drawTimeLabel: "20:00 \u0E19.",
     cutoffTotalMin: 20 * 60 + 5,
-    defaultAlertTime: "19:00",
+    defaultAlertTime: "18:30",
     defaultDaysAheadPost: 1,
     fullDigitsLabel: "\u0E14\u0E31\u0E0A\u0E19\u0E35\u0E1B\u0E34\u0E14 (\u0E17\u0E49\u0E32\u0E22 6 \u0E2B\u0E25\u0E31\u0E01)",
     fullDigitsLength: 6,
@@ -13259,7 +13259,7 @@ var LOTTERY_CONFIGS = {
     drawMinute: 0,
     drawTimeLabel: "23:00 \u0E19.",
     cutoffTotalMin: 23 * 60 + 5,
-    defaultAlertTime: "22:00",
+    defaultAlertTime: "18:30",
     defaultDaysAheadPost: 1,
     fullDigitsLabel: "\u0E14\u0E31\u0E0A\u0E19\u0E35 DAX (\u0E17\u0E49\u0E32\u0E22 6 \u0E2B\u0E25\u0E31\u0E01)",
     fullDigitsLength: 6,
@@ -13283,7 +13283,7 @@ var LOTTERY_CONFIGS = {
     drawMinute: 0,
     drawTimeLabel: "23:00 \u0E19.",
     cutoffTotalMin: 23 * 60 + 5,
-    defaultAlertTime: "22:00",
+    defaultAlertTime: "18:30",
     defaultDaysAheadPost: 1,
     fullDigitsLabel: "\u0E14\u0E31\u0E0A\u0E19\u0E35 FTSE (\u0E17\u0E49\u0E32\u0E22 6 \u0E2B\u0E25\u0E31\u0E01)",
     fullDigitsLength: 6,
@@ -13307,7 +13307,7 @@ var LOTTERY_CONFIGS = {
     drawMinute: 0,
     drawTimeLabel: "04:00 \u0E19.",
     cutoffTotalMin: 4 * 60 + 5,
-    defaultAlertTime: "23:00",
+    defaultAlertTime: "18:30",
     defaultDaysAheadPost: 1,
     fullDigitsLabel: "\u0E14\u0E31\u0E0A\u0E19\u0E35 DJI (\u0E17\u0E49\u0E32\u0E22 6 \u0E2B\u0E25\u0E31\u0E01)",
     fullDigitsLength: 6,
@@ -17252,7 +17252,9 @@ var STOCK_CRON_GROUPS = {
   stock_morning: ["stock_nikkei_m", "stock_china_m", "stock_hangseng_m", "stock_taiwan"],
   stock_afternoon: ["stock_nikkei_a", "stock_korea", "stock_china_a", "stock_hangseng_a"],
   stock_evening: ["stock_singapore", "stock_thai", "stock_india", "stock_egypt"],
-  stock_night: ["stock_russia", "stock_germany", "stock_uk", "stock_dowjones"]
+  stock_night: ["stock_russia", "stock_germany", "stock_uk", "stock_dowjones"],
+  stock_1530: ["stock_singapore", "stock_thai"],
+  stock_1830: ["stock_egypt", "stock_germany", "stock_uk", "stock_dowjones"]
 };
 async function runTelegramAutoScheduler(options) {
   if (isTelegramSchedulerRunning) {
@@ -17615,7 +17617,9 @@ app.all("/api/telegram/cron-trigger", async (req, res) => {
     "stock_morning",
     "stock_afternoon",
     "stock_evening",
-    "stock_night"
+    "stock_night",
+    "stock_1530",
+    "stock_1830"
   ]);
   const slot = validSlots.has(rawSlot) ? rawSlot : void 0;
   const ua = String(req.headers["user-agent"] || "").toLowerCase();
@@ -17630,7 +17634,7 @@ app.all("/api/telegram/cron-trigger", async (req, res) => {
     source: force ? "manual-force" : isVercelCron ? "vercel-cron" : "external-cron",
     lotteryType,
     slot,
-    allowCronHourGrace: isVercelCron || Boolean(slot),
+    allowCronHourGrace: isVercelCron || Boolean(slot) || Boolean(lotteryType),
     skipInternalSync: true
   });
   res.json({

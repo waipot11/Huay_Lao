@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { Download, Copy, Check, RefreshCw, Sparkles, Facebook } from 'lucide-react';
 import { LotteryType, LOTTERY_CONFIGS } from '../utils/lotteryTypes';
+import { TensDigitScoringReport, TensDigitBacktestSummary } from '../utils/tensDigitEngineV3';
 
 interface BannerData {
   lotteryType?: LotteryType;
@@ -22,6 +23,8 @@ interface BannerData {
   portfolio15Sets?: string[];
   animalPicks: Array<{ name: string; number: string }>;
   pageName: string;
+  v3Report?: TensDigitScoringReport;
+  v3Backtest?: TensDigitBacktestSummary;
 }
 
 interface BannerCardStudioProps {
@@ -75,12 +78,284 @@ export const BannerCardStudio: React.FC<BannerCardStudioProps> = ({
     if (!ctx) return;
 
     const palette = themeColors[lType];
+    const v3 = bannerData.v3Report;
+    const v3Bt = bannerData.v3Backtest;
 
     // Set 1200x630 (standard Facebook OpenGraph / feed landscape post resolution)
     const width = 1200;
     const height = 630;
     canvas.width = width;
     canvas.height = height;
+
+    // === V3 3-Zone Dedicated HD Cards ===
+    if (v3) {
+      if (v3.riskZone === 'RED' || v3.riskZone === 'YELLOW') {
+        const isRed = v3.riskZone === 'RED';
+        const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+        if (isRed) {
+          bgGrad.addColorStop(0, '#1A060B');
+          bgGrad.addColorStop(0.5, '#2A0A12');
+          bgGrad.addColorStop(1, '#090407');
+        } else {
+          bgGrad.addColorStop(0, '#1C1404');
+          bgGrad.addColorStop(0.5, '#2B1F06');
+          bgGrad.addColorStop(1, '#090805');
+        }
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.strokeStyle = isRed ? '#E11D48' : '#F59E0B';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(20, 20, width - 40, height - 40);
+        ctx.strokeStyle = isRed ? '#FDA4AF' : '#FDE68A';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(30, 30, width - 60, height - 60);
+
+        // Header Badge
+        ctx.fillStyle = isRed ? '#9F1239' : '#B45309';
+        ctx.beginPath();
+        ctx.roundRect(width / 2 - 330, 46, 660, 50, 25);
+        ctx.fill();
+        ctx.strokeStyle = isRed ? '#FECDD3' : '#FEF08A';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 22px Prompt, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(
+          `${cfg.flag} ${cfg.name} • การ์ดแจ้งเตือนความเสี่ยง ${cfg.flag}`,
+          width / 2,
+          71
+        );
+
+        ctx.fillStyle = isRed ? '#FECDD3' : '#FDE68A';
+        ctx.font = '600 22px Prompt, sans-serif';
+        ctx.fillText(
+          `งวดประจำ${bannerData.drawDateThai} • ออกผล ${cfg.drawTimeLabel}`,
+          width / 2,
+          132
+        );
+
+        // Main Risk Card Box (NO NUMBERS SHOWN!)
+        ctx.fillStyle = isRed ? 'rgba(136, 19, 55, 0.35)' : 'rgba(146, 64, 14, 0.32)';
+        ctx.beginPath();
+        ctx.roundRect(80, 175, 1040, 330, 26);
+        ctx.fill();
+        ctx.strokeStyle = isRed ? '#FB7185' : '#FBBF24';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        const missCount = Math.max(2, v3.circuitState.consecutivePlayMisses);
+        ctx.fillStyle = isRed ? '#FDA4AF' : '#FDE68A';
+        ctx.font = 'bold 34px Prompt, sans-serif';
+        ctx.fillText(
+          isRed
+            ? `🚨 CIRCUIT BREAKER ACTIVE (หลุดติดกัน ${missCount}/2 รอบ)`
+            : '⚠️ โซนเหลือง (WATCH - สัญญาณก้ำกึ่ง)',
+          width / 2,
+          250
+        );
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 28px Prompt, sans-serif';
+        ctx.fillText(
+          isRed
+            ? 'พักดูเชิงชั่วคราว — งดแสดงตัวเลขแนะนำ 100%'
+            : 'ระบบงดแสดงตัวเลขในรอบนี้เพื่อรักษาหน้าตัก',
+          width / 2,
+          318
+        );
+
+        ctx.fillStyle = '#CBD5E1';
+        ctx.font = '500 20px Prompt, sans-serif';
+        if (isRed) {
+          ctx.fillText(
+            'ระบบกำลังจำลองผลเบื้องหลัง (Shadow Simulation) อย่างต่อเนื่อง',
+            width / 2,
+            382
+          );
+          ctx.fillText(
+            'และจะปลดล็อกกลับมาแนะนำปกติทันทีเมื่อรอบจำลองเข้าเป้าอย่างน้อย 1 รอบ',
+            width / 2,
+            418
+          );
+        } else {
+          ctx.fillText(
+            'ค่าความมั่นใจยังไม่ผ่านเกณฑ์โซนเขียว หรือการกระจายคะแนนแบนราบเกินไป',
+            width / 2,
+            382
+          );
+          ctx.fillText(
+            'แนะนำรอสัญญาณชัดเจนในรอบถัดไปเพื่อบริหารความเสี่ยงระยะยาว',
+            width / 2,
+            418
+          );
+        }
+
+        if (v3Bt) {
+          ctx.fillStyle = isRed ? '#FECDD3' : '#FEF08A';
+          ctx.font = 'bold 18px JetBrains Mono, monospace';
+          ctx.fillText(
+            `Backtest ${v3Bt.testedDraws} งวด: Hit Rate ${v3Bt.hitRatePercent}%  •  CB Triggers ${v3Bt.circuitBreakerTriggers} ครั้ง  •  เซฟทุนจำลอง ~${v3Bt.estimatedCapitalSavedBaht.toLocaleString()} บ.`,
+            width / 2,
+            468
+          );
+        }
+
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '400 14px Prompt, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('🛡️ Scoring Engine V3 • Per-Market Risk Guard (ไม่แสดงตัวเลขเมื่อเสี่ยงสูง)', 80, 565);
+
+        ctx.fillStyle = '#38BDF8';
+        ctx.font = '600 18px Prompt, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(`📢 ${customWatermark}`, width - 80, 555);
+        ctx.fillStyle = '#64748B';
+        ctx.font = '400 13px Prompt, sans-serif';
+        ctx.fillText(`LaoLotto AI V3 • ${cfg.shortName}`, width - 80, 582);
+        return;
+      }
+
+      // === V3 GREEN ZONE (PLAY) — GREEN-GOLD THEME ===
+      const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+      bgGrad.addColorStop(0, '#041A13');
+      bgGrad.addColorStop(0.5, '#06281D');
+      bgGrad.addColorStop(1, '#030E0A');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.strokeStyle = '#10B981';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(20, 20, width - 40, height - 40);
+      ctx.strokeStyle = '#FBBF24';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(30, 30, width - 60, height - 60);
+
+      // Header Badge
+      ctx.fillStyle = '#065F46';
+      ctx.beginPath();
+      ctx.roundRect(width / 2 - 340, 40, 680, 50, 25);
+      ctx.fill();
+      ctx.strokeStyle = '#FBBF24';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#FEF3C7';
+      ctx.font = 'bold 22px Prompt, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${cfg.flag} แนวทางหลักสิบ ${cfg.name} (Engine V3) ${cfg.flag}`, width / 2, 65);
+
+      ctx.fillStyle = '#6EE7B7';
+      ctx.font = '600 21px Prompt, sans-serif';
+      ctx.fillText(
+        `งวดประจำ${bannerData.drawDateThai} • ออกผล ${cfg.drawTimeLabel} • 🟢 สถานะ: PLAY`,
+        width / 2,
+        118
+      );
+
+      // Hero Strategy Box
+      ctx.fillStyle = 'rgba(6, 78, 59, 0.42)';
+      ctx.beginPath();
+      ctx.roundRect(80, 152, 1040, 250, 24);
+      ctx.fill();
+      ctx.strokeStyle = '#F59E0B';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#FDE68A';
+      ctx.font = 'bold 23px Prompt, sans-serif';
+      const dynamicCostText =
+        v3.betPlan.digitCount === 1
+          ? 'รูดหน้า (หลักสิบ) บน-ล่าง • 1 ตัว ทุน 20฿ (จ่าย 90฿)'
+          : 'รูดหน้า (หลักสิบ) บน-ล่าง • 2 ตัว ทุน 40฿ (จ่าย 90฿)';
+      ctx.fillText(`กลยุทธ์: ${dynamicCostText}`, width / 2, 192);
+
+      // Big Digit Blocks
+      const digits = v3.betPlan.recommendedDigits;
+      const boxW = 150;
+      const boxH = 128;
+      const gap = 42;
+      const totalW = digits.length * boxW + (digits.length - 1) * gap;
+      const startX = width / 2 - totalW / 2;
+
+      digits.forEach((digit, idx) => {
+        const bx = startX + idx * (boxW + gap);
+        const by = 224;
+        const dGrad = ctx.createLinearGradient(bx, by, bx, by + boxH);
+        if (idx === 0) {
+          dGrad.addColorStop(0, '#FDE047');
+          dGrad.addColorStop(1, '#D97706');
+        } else {
+          dGrad.addColorStop(0, '#34D399');
+          dGrad.addColorStop(1, '#059669');
+        }
+        ctx.fillStyle = dGrad;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, boxW, boxH, 22);
+        ctx.fill();
+        ctx.strokeStyle = idx === 0 ? '#FEF9C3' : '#A7F3D0';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = '#041A13';
+        ctx.font = 'bold 78px JetBrains Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(digit), bx + boxW / 2, by + boxH / 2 - 4);
+
+        ctx.fillStyle = '#042F2E';
+        ctx.font = 'bold 14px Prompt, sans-serif';
+        ctx.fillText(idx === 0 ? 'TOP 1 หลักสิบ' : 'TOP 2 หลักสิบ', bx + boxW / 2, by + boxH - 16);
+      });
+
+      // Metrics Row
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.beginPath();
+      ctx.roundRect(80, 424, 1040, 92, 18);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      const colData = [
+        { label: 'ความมั่นใจ (S1)', value: `${v3.confidencePercent}%`, color: '#FDE047' },
+        { label: 'เกณฑ์โซนเขียว', value: v3.greenThreshold.toFixed(2), color: '#6EE7B7' },
+        { label: 'Hit Rate Backtest', value: v3Bt ? `${v3Bt.hitRatePercent}%` : '-', color: '#34D399' },
+        {
+          label: `กำไรสุทธิ (${v3Bt?.testedDraws ?? 0} งวด)`,
+          value: v3Bt ? `${v3Bt.netProfitBaht >= 0 ? '+' : ''}${v3Bt.netProfitBaht.toLocaleString()} บ.` : '-',
+          color: v3Bt && v3Bt.netProfitBaht >= 0 ? '#6EE7B7' : '#FDA4AF',
+        },
+      ];
+      colData.forEach((col, i) => {
+        const cx = 80 + i * 260 + 130;
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '500 15px Prompt, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(col.label, cx, 452);
+        ctx.fillStyle = col.color;
+        ctx.font = 'bold 28px JetBrains Mono, monospace';
+        ctx.fillText(col.value, cx, 488);
+      });
+
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '400 14px Prompt, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('⚠️ คำนวณด้วย Scoring Engine V3 (No-Lookahead Walk-Forward) โปรดเสี่ยงโชคอย่างมีสติ', 80, 565);
+
+      ctx.fillStyle = '#FDE047';
+      ctx.font = '600 18px Prompt, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`📢 ${customWatermark}`, width - 80, 555);
+      ctx.fillStyle = '#6EE7B7';
+      ctx.font = '400 13px Prompt, sans-serif';
+      ctx.fillText(`LaoLotto AI V3 Green-Gold • ${cfg.shortName}`, width - 80, 582);
+      return;
+    }
 
     const mainConviction3D = bannerData.main3D || bannerData.threeDigitsDirect[0] || '---';
     const mainConviction4D = bannerData.main4D || bannerData.fourDigitsSet[0] || '----';
@@ -154,7 +429,7 @@ export const BannerCardStudio: React.FC<BannerCardStudioProps> = ({
       ctx.fillStyle = '#FDE68A';
       ctx.font = 'bold 20px JetBrains Mono, monospace';
       ctx.fillText(
-        `📊 สถิติย้อนหลัง 35 งวด: ${bannerData.single19HitRate ?? 0}%  •  12 งวดล่าสุด: ${bannerData.single19Last12Rate ?? 0}%`,
+        `📊 Backtest 200 งวด: ${bannerData.v3Backtest?.hitRatePercent ?? bannerData.single19HitRate ?? 0}%  •  กำไรสุทธิ ${(bannerData.v3Backtest?.netProfitBaht ?? 0) >= 0 ? '+' : ''}${(bannerData.v3Backtest?.netProfitBaht ?? 0).toLocaleString()}฿`,
         width / 2,
         455
       );
@@ -246,25 +521,25 @@ export const BannerCardStudio: React.FC<BannerCardStudioProps> = ({
     ctx.fillStyle = '#F59E0B';
     ctx.font = 'bold 16px Prompt, sans-serif';
     ctx.textAlign = 'left';
-    const rateLabel = bannerData.single19Last12Rate
-      ? ` (12งวด ${bannerData.single19Last12Rate}% / 35งวด ${bannerData.single19HitRate ?? 0}%)`
+    const rateLabel = bannerData.v3Backtest
+      ? ` (200งวด PLAY ${bannerData.v3Backtest.hitRatePercent}%)`
       : bannerData.single19HitRate
       ? ` (Backtest ${bannerData.single19HitRate}%)`
       : '';
     ctx.fillText(
-      `🔥 รูด 1 ตัว 19 ประตู บน+ล่าง${rateLabel}:`,
+      `🔥 รูดหน้า (หลักสิบ) บน-ล่าง${rateLabel}:`,
       105,
       345
     );
 
     ctx.fillStyle = '#FDE68A';
     ctx.font = 'bold 28px JetBrains Mono, monospace';
-    ctx.fillText(`ตัวเดียวเน้น: ${bannerData.highlightMain || '-'}   กัน: ${bannerData.highlightSecondary || '-'}`, 105, 385);
+    ctx.fillText(`เด่น: ${bannerData.highlightMain || '-'} (20฿)   กัน: ${bannerData.highlightSecondary || '-'} (รวม 40฿)`, 105, 385);
 
     ctx.fillStyle = '#94A3B8';
     ctx.font = '400 14px Prompt, sans-serif';
     ctx.fillText(
-      `รูดบน-ล่าง 19 ประตูเน้น "${bannerData.highlightMain || '-'}"  •  ฟันเน้นบน: ${bannerData.twoDigitsTop[0] || '--'} / ล่าง: ${bannerData.twoDigitsBottom[0] || '--'}`,
+      `รูดหน้า (หลักสิบ) บน-ล่าง จ่าย 90฿/เด้ง  •  เน้นบน: ${bannerData.twoDigitsTop[0] || '--'} / ล่าง: ${bannerData.twoDigitsBottom[0] || '--'}`,
       105,
       410
     );

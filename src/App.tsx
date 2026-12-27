@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Navbar } from './components/Navbar';
 import { AIAnalysisTab, AIAnalysisResult, RecordDrawPayload } from './components/AIAnalysisTab';
 import { FacebookSchedulerTab, ScheduledPost, FacebookConfig } from './components/FacebookSchedulerTab';
@@ -10,6 +10,12 @@ import {
 } from './components/TelegramNotifyTab';
 import { BannerCardStudio } from './components/BannerCardStudio';
 import { StatisticsTab } from './components/StatisticsTab';
+import { HybridScoringTab } from './components/HybridScoringTab';
+import {
+  TensDigitEngineConfig,
+  DEFAULT_TENS_CONFIG_V3,
+  computeLiveMarketV3Report,
+} from './utils/tensDigitEngineV3';
 import { computeComprehensiveStats, getUpcomingLaoDraw, ComprehensiveStats, UpcomingDrawInfo } from './utils/lotteryStats';
 import { HISTORICAL_DRAWS, LaoLotteryDraw } from './data/laoLotteryHistory';
 import { HANOI_HISTORICAL_DRAWS } from './data/hanoiLotteryHistory';
@@ -95,14 +101,14 @@ function buildAnalysisFromStats(
     },
     facebookPostContent:
       single19.signalAction === 'COOL_DOWN'
-        ? `${cfg.flag} ประกาศสถานะ${cfg.name} ประจำ${upcomingData.drawDateThai} ${cfg.flag}\n(Engine V6.0 Dual-Regime + Circuit Breaker)\n🚦 สถานะ: ${single19.signalActionLabel}\n\n⏸️ ระบบ Circuit Breaker ทำงานอัตโนมัติ: สถานะ PLAY ล่าสุดหลุดติดต่อกันครบ ${single19.circuitBreaker?.consecutivePlayMisses ?? 2} รอบ จึงซ่อนตัวเลขแนะนำชั่วคราว และกำลังจำลองผลเบื้องหลังจนกว่ารอบ PLAY จะกลับมาเข้าเป้าอย่างน้อย 1 รอบจึงจะปลดล็อกตามปกติ\n${cfg.hashtags}`
-        : `${cfg.flag} สรุปแนวทาง${cfg.name} ประจำ${upcomingData.drawDateThai} ${cfg.flag}\n(Engine V6.0 Dual-Regime • ${single19.signalActionLabel})\n📊 Backtest 35 งวด: ${single19.hitRatePercent}% (PLAY ${single19.gatedHitRatePercent}%) | 12 งวดล่าสุด: ${single19.last12HitDraws}/${single19.last12Tested} (${single19.last12HitRatePercent}%)\n\n🔥 【 ตัวเดียวเน้นๆ รูด 19 ประตู บน+ล่าง 】:  ⭐ ${highlightMain} ⭐  (ค้าง 4 ตำแหน่ง ${single19.primaryPick.dueGap4Pos} งวด • คะแนน ${single19.primaryPick.score}/100)\n🛡️ ตัวกันรอง: ${highlightSecondary} (ค้าง ${single19.backupPick.dueGap4Pos} งวด)\n\n🎯 เจาะ 2 ตัวบน (5 ชุดคัดพิเศษ): ${topList.slice(0, 5).join(' - ')}\n🎯 เจาะ 2 ตัวล่าง (เอนจินล่าง V6.0): ${bottomList.slice(0, 4).join(' - ')}\n\n👑 【 ฟันธง 3 ตัวเต็ง เม็ดเดียว 】:  🌟 ${conv3D.mainPick} 🌟\n💎 ชุด 6 กลับ (6 ประตูเต็ง-โต๊ด): ${conv3D.permutations6.join(' - ')}\n\n🛡️ 【 พอร์ต 15 ชุด V6.0 (คัดเฉพาะเลขไม่ซ้ำหลัก) 】:\n🥇 Tier 1 (เม็ดทอง): ${portfolio15.tier1Gold.join(' - ')}\n🥈 Tier 2 (เม็ดเงิน): ${portfolio15.tier2Silver.join(' - ')}\n🥉 Tier 3 (หลักเสริม): ${portfolio15.tier3Shield.join(' - ')}\n\n⭐ ${cfg.fourDigitsLabel} แจ็กพอตเสริม: ${conv3D.fourDigitJackpot}${animalLine}\n\n📌 สนับสนุนการเสี่ยงโชคอย่างมีสติ ข้อมูลนี้คำนวณตามหลักคณิตศาสตร์สถิติและความน่าจะเป็น\n${cfg.hashtags}`,
+        ? `${cfg.flag} ประกาศสถานะ${cfg.name} ประจำ${upcomingData.drawDateThai} ${cfg.flag}\n(Scoring Engine V3 + Circuit Breaker)\n🚦 สถานะ: ${single19.signalActionLabel}\n\n⏸️ ระบบ Circuit Breaker ทำงานอัตโนมัติ: สถานะ PLAY ล่าสุดหลุดติดต่อกันครบ ${single19.circuitBreaker?.consecutivePlayMisses ?? 2} รอบ จึงซ่อนตัวเลขแนะนำชั่วคราว และกำลังจำลองผลเบื้องหลังจนกว่ารอบ PLAY จะกลับมาเข้าเป้าอย่างน้อย 1 รอบจึงจะปลดล็อกตามปกติ\n${cfg.hashtags}`
+        : `${cfg.flag} สรุปแนวทาง${cfg.name} ประจำ${upcomingData.drawDateThai} ${cfg.flag}\n(Scoring Engine V3 • ${single19.signalActionLabel})\n\n🔥 【 รูดหน้า (หลักสิบ) บน-ล่าง 】: ⭐ ${highlightMain} ⭐ (1 ตัว ทุน 20฿ / 2 ตัว ทุน 40฿ • จ่าย 90฿/เด้ง)\n🛡️ ตัวกันรอง: ${highlightSecondary}\n\n🎯 เจาะ 2 ตัวบน (5 ชุดคัดพิเศษ): ${topList.slice(0, 5).join(' - ')}\n🎯 เจาะ 2 ตัวล่าง: ${bottomList.slice(0, 4).join(' - ')}\n\n👑 【 ฟันธง 3 ตัวเต็ง เม็ดเดียว 】:  🌟 ${conv3D.mainPick} 🌟\n💎 ชุด 6 กลับ: ${conv3D.permutations6.join(' - ')}\n\n🛡️ 【 พอร์ต 15 ชุด (คัดเฉพาะเลขไม่ซ้ำหลัก) 】:\n🥇 Tier 1 (เม็ดทอง): ${portfolio15.tier1Gold.join(' - ')}\n🥈 Tier 2 (เม็ดเงิน): ${portfolio15.tier2Silver.join(' - ')}\n🥉 Tier 3 (หลักเสริม): ${portfolio15.tier3Shield.join(' - ')}\n\n⭐ ${cfg.fourDigitsLabel} แจ็กพอตเสริม: ${conv3D.fourDigitJackpot}${animalLine}\n\n📌 สนับสนุนการเสี่ยงโชคอย่างมีสติ ข้อมูลนี้คำนวณตามหลักคณิตศาสตร์สถิติและความน่าจะเป็น\n${cfg.hashtags}`,
     generatedAt: new Date().toISOString(),
   };
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'ai' | 'facebook' | 'telegram' | 'banner' | 'stats'>('ai');
+  const [activeTab, setActiveTab] = useState<'ai' | 'hybrid' | 'facebook' | 'telegram' | 'banner' | 'stats'>('ai');
   const [lotteryType, setLotteryType] = useState<LotteryType>('lao');
   const [draws, setDraws] = useState<LaoLotteryDraw[]>(HISTORICAL_DRAWS);
   const [stats, setStats] = useState<ComprehensiveStats>(() => computeComprehensiveStats(HISTORICAL_DRAWS, new Date(), 'lao'));
@@ -111,11 +117,51 @@ export default function App() {
   const [isSyncingLive, setIsSyncingLive] = useState(false);
   const [syncStatusMap, setSyncStatusMap] = useState<Partial<Record<LotteryType, LiveSyncStatusInfo>>>({});
 
+  const [marketConfigsV3, setMarketConfigsV3] = useState<Partial<Record<LotteryType, TensDigitEngineConfig>>>(() => {
+    try {
+      const saved = localStorage.getItem('laolotto_v3_market_configs');
+      return saved ? (JSON.parse(saved) as Partial<Record<LotteryType, TensDigitEngineConfig>>) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const handleUpdateMarketConfigV3 = (targetType: LotteryType, nextCfg: TensDigitEngineConfig) => {
+    setMarketConfigsV3((prev) => {
+      const updated = { ...prev, [targetType]: nextCfg };
+      try {
+        localStorage.setItem('laolotto_v3_market_configs', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+    fetch('/api/v3/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lotteryType: targetType, config: nextCfg }),
+    }).catch((err) => console.warn('V3 config sync failed:', err));
+  };
+
+  const activeMarketConfigV3 = marketConfigsV3[lotteryType] || DEFAULT_TENS_CONFIG_V3;
+
+  const activeMarketV3 = useMemo(
+    () =>
+      computeLiveMarketV3Report(
+        draws,
+        lotteryType,
+        upcoming.drawDate,
+        upcoming.drawDateThai,
+        activeMarketConfigV3,
+        200
+      ),
+    [draws, lotteryType, upcoming.drawDate, upcoming.drawDateThai, activeMarketConfigV3]
+  );
+
   const [fbConfig, setFbConfig] = useState<FacebookConfig>({
     pageId: '',
     pageName: 'เพจแนวทางหวยลาว AI มหาเฮง',
     pageAccessToken: '',
     autoPostEnabled: true,
+    pauseOnRedZone: true,
     daysAhead: 5,
     postingTime: '09:30',
     includeImageCard: true,
@@ -161,14 +207,19 @@ export default function App() {
   useEffect(() => {
     const fetchGlobalConfigs = async () => {
       try {
-        const [configRes, postsRes, tgCfgRes, tgLogsRes] = await Promise.all([
+        const [configRes, postsRes, tgCfgRes, tgLogsRes, v3CfgRes] = await Promise.all([
           fetch('/api/facebook/config'),
           fetch('/api/facebook/posts'),
           fetch('/api/telegram/config'),
           fetch('/api/telegram/logs'),
+          fetch('/api/v3/config'),
         ]);
         const configData = await configRes.json();
         if (configData.success) setFbConfig(configData.config);
+        const v3Data = await v3CfgRes.json().catch(() => null);
+        if (v3Data?.success && v3Data.configs && Object.keys(v3Data.configs).length > 0) {
+          setMarketConfigsV3((prev) => ({ ...prev, ...v3Data.configs }));
+        }
 
         const postsData = await postsRes.json();
         if (postsData.success) setPosts(postsData.posts);
@@ -538,6 +589,7 @@ export default function App() {
         {activeTab === 'ai' && (
           <AIAnalysisTab
             lotteryType={lotteryType}
+            draws={draws}
             stats={stats}
             upcoming={upcoming}
             analysis={analysis}
@@ -549,6 +601,20 @@ export default function App() {
             onSyncLive={handleSyncLiveResults}
             isSyncingLive={isSyncingLive}
             syncStatus={syncStatusMap[lotteryType] || null}
+            marketConfigV3={activeMarketConfigV3}
+            onUpdateMarketConfigV3={handleUpdateMarketConfigV3}
+            v3Report={activeMarketV3.report}
+            v3Backtest={activeMarketV3.backtest200}
+          />
+        )}
+
+        {activeTab === 'hybrid' && (
+          <HybridScoringTab
+            lotteryType={lotteryType}
+            draws={draws}
+            upcoming={upcoming}
+            marketConfig={activeMarketConfigV3}
+            onUpdateMarketConfig={handleUpdateMarketConfigV3}
           />
         )}
 
@@ -570,6 +636,7 @@ export default function App() {
             schedulerStatus={telegramSchedulerStatus}
             upcoming={upcoming}
             stats={stats}
+            v3Report={activeMarketV3.report}
             logs={telegramLogs}
             onSaveConfig={handleSaveTelegramConfig}
             onTestSend={handleTestTelegramSend}
@@ -604,6 +671,8 @@ export default function App() {
                 stats.threeDigitConviction.animalBackup || stats.fourDigitConviction.animalLink,
               ],
               pageName: fbConfig.pageName || LOTTERY_CONFIGS[lotteryType].pageDefaultName,
+              v3Report: activeMarketV3.report,
+              v3Backtest: activeMarketV3.backtest200,
             }}
           />
         )}
