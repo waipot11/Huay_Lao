@@ -853,6 +853,36 @@ export const AIAnalysisTab: React.FC<AIAnalysisTabProps> = ({
               </tbody>
             </table>
           </div>
+
+          <div className="pt-2 border-t border-slate-800/60 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-slate-200">
+                ด่านคัดกรองเขียวจริง (True-Green Gate — ผ่าน {v3Report.trueGreenGate.passedCount}/{v3Report.trueGreenGate.totalCount} ข้อ)
+              </span>
+              {v3Report.trueGreenGate.downgradedFromGreen && (
+                <span className="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-bold">
+                  ปรับลดจาก GREEN → WATCH เพื่อกันเขียวหลอก
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              {v3Report.trueGreenGate.checks.map((ck) => (
+                <div
+                  key={ck.id}
+                  className={`rounded-xl border px-2.5 py-2 text-[11px] flex items-center justify-between gap-2 ${
+                    ck.passed
+                      ? 'bg-emerald-950/25 border-emerald-500/30 text-emerald-200'
+                      : 'bg-rose-950/20 border-rose-500/30 text-rose-200'
+                  }`}
+                >
+                  <span className="font-semibold truncate">
+                    {ck.passed ? '✓' : '✗'} {ck.label}
+                  </span>
+                  <span className="font-mono text-[10px] shrink-0 opacity-90">{ck.detail}</span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* Hero Digit Box + Real 200-Draw Backtest KPIs & Log */}

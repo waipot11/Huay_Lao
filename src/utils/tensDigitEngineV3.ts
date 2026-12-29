@@ -30,13 +30,20 @@ export interface TensDigitEngineConfig {
   dayFactorEnabled: boolean;
   dayFactorMode: DayFactorMode;
   adaptiveCalibrationEnabled?: boolean;
+  strictTrueGreenEnabled?: boolean;
   customGreenThreshold?: number;
   customSingleProfitThreshold?: number;
 }
 
 export const OVERHEATED_PENALTY = 0.12;
-export const DEFAULT_GREEN_BASE_THRESHOLD = 0.68;
-export const DEFAULT_SINGLE_PROFIT_THRESHOLD = 0.74;
+export const DEFAULT_GREEN_BASE_THRESHOLD = 0.76;
+export const DEFAULT_SINGLE_PROFIT_THRESHOLD = 0.88;
+export const ADAPTIVE_SEARCH_MIN_PERCENT = 72;
+export const ADAPTIVE_SEARCH_MAX_PERCENT = 86;
+export const TRUE_GREEN_CONSENSUS_MIN_SCORE = 0.50;
+export const TRUE_GREEN_CONSENSUS_REQUIRED = 2;
+export const TRUE_GREEN_MIN_HISTORY = 40;
+export const TRUE_GREEN_MIN_PLAY_ROUNDS = 5;
 export const MIN_ANTI_INVERSION_EDGE_PERCENT = 5.0;
 export const CIRCUIT_BREAKER_LIMIT = 2;
 
@@ -70,6 +77,8 @@ export const DEFAULT_TENS_CONFIG_V3: TensDigitEngineConfig = {
   weights: { ...DEFAULT_WEIGHTS_V3 },
   dayFactorEnabled: true,
   dayFactorMode: 'empirical',
+  adaptiveCalibrationEnabled: true,
+  strictTrueGreenEnabled: true,
 };
 
 // 15 Standard Grid Search Weight Presets for Auto-Tune Market Weights
@@ -164,6 +173,9 @@ export interface TensDigitScoringReport {
   greenThreshold: number; // adaptive or 0.68 (+0.05 with Twin Guard)
   singleProfitThreshold: number; // adaptive or 0.74
   overheatedDigits: number[];
+  coreFactorConsensusCount: number;
+  coreFactorConsensusTotal: number;
+  trueGreenGate: TrueGreenGateResult;
   adaptiveCalibration: AdaptiveThresholdCalibration | null;
   twinGuard: TwinAnomalyInfo;
   riskZone: RiskZone;
@@ -174,6 +186,23 @@ export interface TensDigitScoringReport {
   shadowDigits: number[]; // internal only for shadow simulation / backtest
   confidencePercent: number; // 0 - 100
   circuitState: CircuitBreakerState;
+}
+
+export interface TrueGreenGateCheck {
+  id: 'history' | 'sample' | 'antiInversion' | 'profit' | 'scoreFloor' | 'consensus' | 'notOverheated';
+  label: string;
+  passed: boolean;
+  detail: string;
+}
+
+export interface TrueGreenGateResult {
+  enabled: boolean;
+  allPassed: boolean;
+  downgradedFromGreen: boolean;
+  passedCount: number;
+  totalCount: number;
+  failedLabels: string[];
+  checks: TrueGreenGateCheck[];
 }
 
 export interface ZoneAccuracyRow {
@@ -702,16 +731,38 @@ export function computeTensDigitV3Scores(
   const top5Spread = Math.round((s1 - s5) * 1000) / 1000;
   const top1Top2Gap = Math.round((s1 - s2) * 1000) / 1000;
 
-  // --- Twin / Double Anomaly Guard ---
+  // --- Twin / Double Anomaly Guard & True-Green Mode ---
+  const strictTrueGreen = config.strictTrueGreenEnabled !== false;
   const twinGuard = evaluateTwinAnomalyGuard(validDrawsAsc);
-  const baseGreenThreshold = config.customGreenThreshold ?? DEFAULT_GREEN_BASE_THRESHOLD;
+  const rawBaseGreen = config.customGreenThreshold ?? DEFAULT_GREEN_BASE_THRESHOLD;
+  const baseGreenThreshold = strictTrueGreen
+    ? Math.max(ADAPTIVE_SEARCH_MIN_PERCENT / 100, rawBaseGreen)
+    : rawBaseGreen;
   const greenThreshold = Math.round(clamp01(baseGreenThreshold + twinGuard.thresholdAdjustment) * 1000) / 1000;
   const singleProfitThreshold = Math.round(
-    clamp01(config.customSingleProfitThreshold ?? Math.max(DEFAULT_SINGLE_PROFIT_THRESHOLD, baseGreenThreshold + 0.06)) * 1000
+    clamp01(
+      config.customSingleProfitThreshold ??
+        Math.max(DEFAULT_SINGLE_PROFIT_THRESHOLD, baseGreenThreshold + 0.12)
+    ) * 1000
   ) / 1000;
 
-  // Internal shadow selection (identical dynamic sizing rule so shadow sim mirrors live betting)
-  const isSingleProfit = s1 >= singleProfitThreshold && top1Top2Gap >= 0.08;
+  // Multi-factor consensus on top1 (W1 Momentum, W2 Gap Reversion, W3 Markov)
+  const coreFactorConsensusTotal = 3;
+  const coreFactorConsensusCount =
+    (top1.w1MomentumScore >= TRUE_GREEN_CONSENSUS_MIN_SCORE ? 1 : 0) +
+    (top1.w2GapReversionScore >= TRUE_GREEN_CONSENSUS_MIN_SCORE ? 1 : 0) +
+    (top1.w3MarkovScore >= TRUE_GREEN_CONSENSUS_MIN_SCORE ? 1 : 0);
+
+  // Strategy sizing:
+  // In Strict True-Green mode, ALWAYS prefer DUAL_SAFE (2 digits, 40฿) because live diagnostics
+  // showed SINGLE_PROFIT (1 digit, 20฿) hovered near random (~22–25%) and caused most false greens.
+  // Keeping shadowDigits identical to the active strategy guarantees apples-to-apples zone auditing.
+  const isSingleProfit =
+    !strictTrueGreen &&
+    s1 >= singleProfitThreshold &&
+    top1Top2Gap >= 0.14 &&
+    !top1.isOverheated &&
+    coreFactorConsensusCount >= 3;
   const shadowDigits = isSingleProfit ? [top1.digit] : [top1.digit, top2.digit];
 
   // --- 3-Zone Risk Assessment (STRICT PRIORITY ORDER: RED -> YELLOW -> GREEN) ---
@@ -742,20 +793,28 @@ export function computeTensDigitV3Scores(
     // Priority 2: YELLOW ZONE checks
     const belowThreshold = s1 < greenThreshold;
     const flatDistribution = top5Spread < 0.06;
-    const cautionThreshold = Math.round(Math.min(0.95, Math.max(singleProfitThreshold + 0.01, baseGreenThreshold + 0.07)) * 100) / 100;
+    const weakConsensus = strictTrueGreen && coreFactorConsensusCount < TRUE_GREEN_CONSENSUS_REQUIRED;
+    const top1OverheatedBlocked = strictTrueGreen && top1.isOverheated;
+    const cautionThreshold = Math.round(Math.min(0.95, baseGreenThreshold + 0.06) * 100) / 100;
     const cautionAfterOneMiss = circuitState.consecutivePlayMisses === 1 && s1 < cautionThreshold;
 
-    if (belowThreshold || flatDistribution || cautionAfterOneMiss) {
+    if (belowThreshold || flatDistribution || weakConsensus || top1OverheatedBlocked || cautionAfterOneMiss) {
       riskZone = 'YELLOW';
       riskLabel = '🟡 โซนเหลือง (WATCH - สัญญาณก้ำกึ่ง)';
       const reasons: string[] = [];
       if (belowThreshold) {
         reasons.push(
-          `คะแนน Top1 (${s1.toFixed(3)}) ต่ำกว่าเกณฑ์ขั้นต่ำ ${greenThreshold.toFixed(2)}${twinGuard.isActive ? ' (Twin Guard +0.05)' : ''}`
+          `คะแนน Top1 (${s1.toFixed(3)}) ต่ำกว่าเกณฑ์เขียวจริง ${greenThreshold.toFixed(2)}${twinGuard.isActive ? ' (Twin Guard +0.05)' : ''}`
         );
       }
       if (flatDistribution) {
         reasons.push(`คะแนนแบนราบเกินไป (ผลต่างอันดับ 1–5 = ${top5Spread.toFixed(3)} < 0.060)`);
+      }
+      if (weakConsensus) {
+        reasons.push(`ปัจจัยหลักยังเห็นตรงกันน้อย (${coreFactorConsensusCount}/${coreFactorConsensusTotal} ปัจจัย ≥ ${TRUE_GREEN_CONSENSUS_MIN_SCORE.toFixed(2)})`);
+      }
+      if (top1OverheatedBlocked) {
+        reasons.push(`Top1 (${top1.digit}x) ติดสถานะ Overheated (ออกติดกัน 2 งวดล่าสุด)`);
       }
       if (cautionAfterOneMiss) {
         reasons.push(`โหมดระมัดระวัง: รอบ PLAY ล่าสุดเพิ่งหลุด 1 รอบ และคะแนนปัจจุบัน ${s1.toFixed(3)} < ${cautionThreshold.toFixed(2)}`);
@@ -782,7 +841,7 @@ export function computeTensDigitV3Scores(
           strategyLabel: 'รูดหน้า 1 ตัว บน-ล่าง (ทุน 20 บ.)',
         };
         riskLabel = '🟢 โซนเขียว (PLAY - โหมดเน้นกำไร)';
-        riskReason = `S1 = ${s1.toFixed(3)} (≥ ${singleProfitThreshold.toFixed(2)}) และทิ้งห่างอันดับ 2 อยู่ ${top1Top2Gap.toFixed(3)} (≥ 0.080) → แนะนำเจาะเน้น Top1 ตัวเดียว`;
+        riskReason = `S1 = ${s1.toFixed(3)} (≥ ${singleProfitThreshold.toFixed(2)}), ห่างอันดับ 2 = ${top1Top2Gap.toFixed(3)} (≥ 0.140) และปัจจัยหลักเห็นตรงกันครบ 3/3 → แนะนำเจาะ Top1 ตัวเดียว`;
       } else {
         betPlan = {
           mode: 'DUAL_SAFE',
@@ -791,11 +850,35 @@ export function computeTensDigitV3Scores(
           costBaht: 40,
           strategyLabel: 'รูดหน้า 2 ตัว บน-ล่าง (ทุน 40 บ.)',
         };
-        riskLabel = '🟢 โซนเขียว (PLAY - โหมดเน้นชัวร์)';
-        riskReason = `S1 = ${s1.toFixed(3)} (≥ ${greenThreshold.toFixed(2)}) และระยะห่างอันดับ 1–2 = ${top1Top2Gap.toFixed(3)} → แนะนำรูดหน้า 2 ตัวเพื่อเพิ่มความชัวร์`;
+        riskLabel = strictTrueGreen
+          ? '🟢 โซนเขียว (PLAY - เขียวจริงโหมดเน้นชัวร์)'
+          : '🟢 โซนเขียว (PLAY - โหมดเน้นชัวร์)';
+        riskReason = `S1 = ${s1.toFixed(3)} (≥ ${greenThreshold.toFixed(2)}), ปัจจัยหลักเห็นตรงกัน ${coreFactorConsensusCount}/${coreFactorConsensusTotal}, Top1 ไม่ติด Overheated → แนะนำรูดหน้า 2 ตัว บน-ล่าง`;
       }
     }
   }
+
+  const baseSignalChecks: TrueGreenGateCheck[] = [
+    {
+      id: 'scoreFloor',
+      label: `คะแนน S1 ≥ ${greenThreshold.toFixed(2)}`,
+      passed: s1 >= greenThreshold,
+      detail: `${s1.toFixed(3)} / ${greenThreshold.toFixed(2)}`,
+    },
+    {
+      id: 'consensus',
+      label: `ปัจจัยหลักเห็นตรงกัน ≥ ${TRUE_GREEN_CONSENSUS_REQUIRED}/3`,
+      passed: coreFactorConsensusCount >= TRUE_GREEN_CONSENSUS_REQUIRED,
+      detail: `${coreFactorConsensusCount}/3 ปัจจัย (≥ ${TRUE_GREEN_CONSENSUS_MIN_SCORE.toFixed(2)})`,
+    },
+    {
+      id: 'notOverheated',
+      label: 'Top1 ไม่ติด Overheated',
+      passed: !top1.isOverheated,
+      detail: top1.isOverheated ? `${top1.digit}x ออกติด 2 งวดล่าสุด` : `${top1.digit}x ปกติ`,
+    },
+  ];
+  const baseFailed = baseSignalChecks.filter((c) => !c.passed).map((c) => c.label);
 
   return {
     targetDateIso,
@@ -805,6 +888,8 @@ export function computeTensDigitV3Scores(
       weights: { ...config.weights },
       dayFactorEnabled: config.dayFactorEnabled,
       dayFactorMode: config.dayFactorMode,
+      adaptiveCalibrationEnabled: config.adaptiveCalibrationEnabled !== false,
+      strictTrueGreenEnabled: strictTrueGreen,
     },
     totalHistoryUsed: N,
     latestDrawDate: latestDraw?.drawDate || null,
@@ -820,6 +905,17 @@ export function computeTensDigitV3Scores(
     greenThreshold,
     singleProfitThreshold,
     overheatedDigits,
+    coreFactorConsensusCount,
+    coreFactorConsensusTotal,
+    trueGreenGate: {
+      enabled: strictTrueGreen,
+      allPassed: baseFailed.length === 0,
+      downgradedFromGreen: false,
+      passedCount: baseSignalChecks.length - baseFailed.length,
+      totalCount: baseSignalChecks.length,
+      failedLabels: baseFailed,
+      checks: baseSignalChecks,
+    },
     adaptiveCalibration: null,
     twinGuard,
     riskZone,
@@ -847,12 +943,15 @@ interface PrecomputedStepV3 {
   top5Spread: number;
   top1Top2Gap: number;
   twinAdj: number;
+  consensusCount: number;
+  top1Overheated: boolean;
 }
 
 function simulateThresholdsOnSteps(
   steps: PrecomputedStepV3[],
   greenBase: number,
-  singleProfitThreshold: number
+  singleProfitThreshold: number,
+  strictTrueGreen: boolean
 ): {
   greenRounds: number;
   greenHits: number;
@@ -875,16 +974,21 @@ function simulateThresholdsOnSteps(
   let redHits = 0;
   let netProfitBaht = 0;
 
-  const cautionThreshold = Math.min(0.95, Math.max(singleProfitThreshold + 0.01, greenBase + 0.07));
+  const cautionThreshold = Math.min(0.95, greenBase + 0.06);
 
   for (const st of steps) {
     const gThresh = clamp01(greenBase + st.twinAdj);
-    const isSingle = st.s1 >= singleProfitThreshold && st.top1Top2Gap >= 0.08;
+    const isSingle =
+      !strictTrueGreen &&
+      st.s1 >= singleProfitThreshold &&
+      st.top1Top2Gap >= 0.14 &&
+      !st.top1Overheated &&
+      st.consensusCount >= 3;
     const digits = isSingle ? [st.top1Digit] : [st.top1Digit, st.top2Digit];
     const hits = (digits.includes(st.actualTopTens) ? 1 : 0) + (digits.includes(st.actualBotTens) ? 1 : 0);
     const isHit = hits > 0;
 
-    if (inRed || misses >= 2) {
+    if (inRed || misses >= CIRCUIT_BREAKER_LIMIT) {
       redRounds += 1;
       if (isHit) {
         redHits += 1;
@@ -899,9 +1003,11 @@ function simulateThresholdsOnSteps(
 
     const below = st.s1 < gThresh;
     const flat = st.top5Spread < 0.06;
+    const weakConsensus = strictTrueGreen && st.consensusCount < TRUE_GREEN_CONSENSUS_REQUIRED;
+    const ohBlocked = strictTrueGreen && st.top1Overheated;
     const caution = misses === 1 && st.s1 < cautionThreshold;
 
-    if (below || flat || caution) {
+    if (below || flat || weakConsensus || ohBlocked || caution) {
       yellowRounds += 1;
       if (isHit) yellowHits += 1;
       continue;
@@ -915,7 +1021,7 @@ function simulateThresholdsOnSteps(
       misses = 0;
     } else {
       misses += 1;
-      if (misses >= 2) inRed = true;
+      if (misses >= CIRCUIT_BREAKER_LIMIT) inRed = true;
     }
   }
 
@@ -946,6 +1052,7 @@ export function calibrateAdaptiveThresholdsV3(
   const minTrainingHistory = 10;
   const testedDraws = Math.max(0, Math.min(windowSize, validAsc.length - minTrainingHistory));
   const startIndex = validAsc.length - testedDraws;
+  const strictTrueGreen = config.strictTrueGreenEnabled !== false;
 
   // Precompute strictly past-only scores once per draw for fast, zero-lookahead grid search
   const steps: PrecomputedStepV3[] = [];
@@ -968,6 +1075,8 @@ export function calibrateAdaptiveThresholdsV3(
       top5Spread: pred.top5Spread,
       top1Top2Gap: pred.top1Top2Gap,
       twinAdj: pred.twinGuard.thresholdAdjustment,
+      consensusCount: pred.coreFactorConsensusCount,
+      top1Overheated: pred.top1.isOverheated,
     });
   }
 
@@ -978,10 +1087,11 @@ export function calibrateAdaptiveThresholdsV3(
   }
   const allCandidates: CandidateRec[] = [];
 
-  for (let g = 46; g <= 84; g += 2) {
+  // Tightened adaptive range [0.72..0.86] prevents weak noisy thresholds like 0.62–0.66
+  for (let g = ADAPTIVE_SEARCH_MIN_PERCENT; g <= ADAPTIVE_SEARCH_MAX_PERCENT; g += 2) {
     const greenBase = g / 100;
-    const singleProfit = Math.round(Math.min(0.92, greenBase + 0.06) * 100) / 100;
-    const sim = simulateThresholdsOnSteps(steps, greenBase, singleProfit);
+    const singleProfit = Math.round(Math.min(0.95, Math.max(DEFAULT_SINGLE_PROFIT_THRESHOLD, greenBase + 0.12)) * 100) / 100;
+    const sim = simulateThresholdsOnSteps(steps, greenBase, singleProfit, strictTrueGreen);
     allCandidates.push({ greenBase, singleProfit, sim });
   }
 
@@ -1005,20 +1115,13 @@ export function calibrateAdaptiveThresholdsV3(
     });
     chosen = qualifying[0];
   } else {
-    // Fallback: pick best non-degenerate candidate maximizing Green - Yellow edge honestly
-    const viable = allCandidates.filter((c) => c.sim.greenRounds >= 3 && c.sim.yellowRounds >= 3);
-    const pool = viable.length > 0 ? viable : allCandidates;
-    pool.sort((a, b) => {
-      if (b.sim.edgeOverYellowPercent !== a.sim.edgeOverYellowPercent) {
-        return b.sim.edgeOverYellowPercent - a.sim.edgeOverYellowPercent;
-      }
-      return b.sim.netProfitBaht - a.sim.netProfitBaht;
-    });
-    chosen = pool[0] || {
-      greenBase: DEFAULT_GREEN_BASE_THRESHOLD,
-      singleProfit: DEFAULT_SINGLE_PROFIT_THRESHOLD,
-      sim: simulateThresholdsOnSteps(steps, DEFAULT_GREEN_BASE_THRESHOLD, DEFAULT_SINGLE_PROFIT_THRESHOLD),
-    };
+    // Honest fallback: stay at strict default threshold (0.76) instead of overfitting a weak floor
+    chosen =
+      allCandidates.find((c) => Math.abs(c.greenBase - DEFAULT_GREEN_BASE_THRESHOLD) < 0.001) || {
+        greenBase: DEFAULT_GREEN_BASE_THRESHOLD,
+        singleProfit: DEFAULT_SINGLE_PROFIT_THRESHOLD,
+        sim: simulateThresholdsOnSteps(steps, DEFAULT_GREEN_BASE_THRESHOLD, DEFAULT_SINGLE_PROFIT_THRESHOLD, strictTrueGreen),
+      };
   }
 
   return {
@@ -1296,14 +1399,75 @@ export function computeLiveMarketV3Report(
   config: TensDigitEngineConfig = DEFAULT_TENS_CONFIG_V3,
   windowSize = 200
 ): LiveMarketV3Report {
+  const strictTrueGreen = config.strictTrueGreenEnabled !== false;
   const backtest200 = runTensDigitV3Backtest(drawsInput, config, windowSize);
   const liveConfig: TensDigitEngineConfig = {
     ...config,
+    strictTrueGreenEnabled: strictTrueGreen,
     customGreenThreshold: backtest200.greenThresholdUsed,
     customSingleProfitThreshold: backtest200.singleProfitThresholdUsed,
   };
   const report = computeTensDigitV3Scores(drawsInput, targetDateIso, liveConfig, backtest200.finalCircuitState);
   report.adaptiveCalibration = backtest200.adaptiveCalibration;
+
+  // Build full 7-check True-Green Gate combining live signal checks + market backtest proof
+  const fullChecks: TrueGreenGateCheck[] = [
+    {
+      id: 'history',
+      label: `สถิติ ≥ ${TRUE_GREEN_MIN_HISTORY} งวด`,
+      passed: report.totalHistoryUsed >= TRUE_GREEN_MIN_HISTORY,
+      detail: `${report.totalHistoryUsed} งวด`,
+    },
+    {
+      id: 'sample',
+      label: `รอบ PLAY ≥ ${TRUE_GREEN_MIN_PLAY_ROUNDS} รอบ`,
+      passed: backtest200.playRounds >= TRUE_GREEN_MIN_PLAY_ROUNDS,
+      detail: `${backtest200.playRounds} รอบ`,
+    },
+    {
+      id: 'antiInversion',
+      label: `Green − Yellow ≥ +${MIN_ANTI_INVERSION_EDGE_PERCENT}%`,
+      passed: backtest200.zoneAudit.antiInversionPassed,
+      detail: `${backtest200.zoneAudit.greenMinusYellowPercent >= 0 ? '+' : ''}${backtest200.zoneAudit.greenMinusYellowPercent.toFixed(1)}%`,
+    },
+    {
+      id: 'profit',
+      label: 'กำไรย้อนหลัง ≥ 0฿',
+      passed: backtest200.netProfitBaht >= 0,
+      detail: `${backtest200.netProfitBaht >= 0 ? '+' : ''}${backtest200.netProfitBaht.toLocaleString()}฿`,
+    },
+    ...report.trueGreenGate.checks,
+  ];
+  const failedChecks = fullChecks.filter((c) => !c.passed);
+  const allPassed = failedChecks.length === 0;
+  let downgradedFromGreen = false;
+
+  // Enforce True-Green Gate on live GREEN signals: never emit false GREEN for unproven markets
+  if (strictTrueGreen && report.riskZone === 'GREEN' && !allPassed) {
+    downgradedFromGreen = true;
+    report.riskZone = 'YELLOW';
+    report.riskLabel = '🟡 โซนเหลือง (WATCH - ยังไม่ผ่านเกณฑ์เขียวจริง)';
+    report.riskReason = `กรองสัญญาณเขียวหลอก: ตลาดนี้ยังไม่ผ่านเกณฑ์ True-Green (${failedChecks.map((c) => `${c.label}: ${c.detail}`).join(' • ')}) → พักเป็น WATCH เพื่อปกป้องหน้าตัก`;
+    report.shouldMaskNumbers = true;
+    report.betPlan = {
+      mode: 'NONE',
+      recommendedDigits: [],
+      digitCount: 0,
+      costBaht: 0,
+      strategyLabel: 'พักเฝ้าระวัง (รอตลาดผ่านเกณฑ์เขียวจริง)',
+    };
+  }
+
+  report.trueGreenGate = {
+    enabled: strictTrueGreen,
+    allPassed,
+    downgradedFromGreen,
+    passedCount: fullChecks.length - failedChecks.length,
+    totalCount: fullChecks.length,
+    failedLabels: failedChecks.map((c) => c.label),
+    checks: fullChecks,
+  };
+
   return {
     lotteryType,
     targetDateIso,

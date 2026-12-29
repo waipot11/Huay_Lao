@@ -1234,6 +1234,7 @@ app.post('/api/v3/config', (req: Request, res: Response) => {
     dayFactorEnabled: Boolean(config.dayFactorEnabled),
     dayFactorMode: config.dayFactorMode === 'traditional' ? 'traditional' : 'empirical',
     adaptiveCalibrationEnabled: config.adaptiveCalibrationEnabled !== false,
+    strictTrueGreenEnabled: config.strictTrueGreenEnabled !== false,
   };
   v3MarketConfigs = { ...v3MarketConfigs, [lt]: cleanCfg };
   saveV3MarketConfigs(v3MarketConfigs);

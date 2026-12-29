@@ -115,13 +115,22 @@ export const HybridScoringTab: React.FC<HybridScoringTabProps> = ({
     });
   };
 
+  const handleToggleStrictTrueGreen = () => {
+    const currentlyEnabled = effectiveConfig.strictTrueGreenEnabled !== false;
+    onUpdateMarketConfig(lotteryType, {
+      ...effectiveConfig,
+      strictTrueGreenEnabled: !currentlyEnabled,
+    });
+  };
+
   const handleResetWeights = () => {
     onUpdateMarketConfig(lotteryType, {
       ...DEFAULT_TENS_CONFIG_V3,
       weights: { ...DEFAULT_TENS_CONFIG_V3.weights },
       adaptiveCalibrationEnabled: true,
+      strictTrueGreenEnabled: true,
     });
-    setLastTuneBanner(`รีเซ็ตน้ำหนักของ ${cfg.shortName} กลับเป็นค่ามาตรฐาน V3 (40 / 30 / 20 / 10) และเปิด Adaptive Calibration แล้ว`);
+    setLastTuneBanner(`รีเซ็ตน้ำหนักของ ${cfg.shortName} กลับเป็นค่ามาตรฐาน V3 (40 / 30 / 20 / 10) และเปิด True-Green Gate + Adaptive Calibration แล้ว`);
   };
 
   const handleAutoTune = () => {
@@ -167,6 +176,8 @@ export const HybridScoringTab: React.FC<HybridScoringTabProps> = ({
   const thresholdPct = Math.round(report.greenThreshold * 100);
   const profitPct = Math.round(report.singleProfitThreshold * 100);
   const isAdaptiveEnabled = effectiveConfig.adaptiveCalibrationEnabled !== false;
+  const isStrictTrueGreen = effectiveConfig.strictTrueGreenEnabled !== false;
+  const trueGreenGate = report.trueGreenGate;
   const calibration = report.adaptiveCalibration;
   const zoneAudit = backtest200.zoneAudit;
 
@@ -379,6 +390,17 @@ export const HybridScoringTab: React.FC<HybridScoringTabProps> = ({
             <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
+                onClick={handleToggleStrictTrueGreen}
+                className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                  isStrictTrueGreen
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                    : 'bg-slate-800 text-slate-400 border-slate-700'
+                }`}
+              >
+                True-Green Gate: {isStrictTrueGreen ? 'เปิด (เขียวจริง)' : 'ปิด'}
+              </button>
+              <button
+                type="button"
                 onClick={handleToggleAdaptiveCalibration}
                 className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
                   isAdaptiveEnabled
@@ -389,23 +411,42 @@ export const HybridScoringTab: React.FC<HybridScoringTabProps> = ({
                 Adaptive Calibration: {isAdaptiveEnabled ? 'เปิด' : 'ปิด'}
               </button>
               <span className="text-[11px] font-mono text-slate-300">
-                Green ≥ <strong className="text-emerald-300">{backtest200.greenThresholdUsed.toFixed(2)}</strong> • Single ≥{' '}
-                <strong className="text-amber-300">{backtest200.singleProfitThresholdUsed.toFixed(2)}</strong>
+                Green ≥ <strong className="text-emerald-300">{backtest200.greenThresholdUsed.toFixed(2)}</strong>
+                {isStrictTrueGreen ? (
+                  <>
+                    {' '}• โหมด <strong className="text-emerald-300">DUAL_SAFE (2 ตัว 40฿)</strong>
+                  </>
+                ) : (
+                  <>
+                    {' '}• Single ≥ <strong className="text-amber-300">{backtest200.singleProfitThresholdUsed.toFixed(2)}</strong>
+                  </>
+                )}
               </span>
             </div>
-            {calibration && isAdaptiveEnabled && (
+            <div className="flex items-center gap-2 flex-wrap">
               <span
                 className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border ${
-                  calibration.meetsMin5PercentRule
+                  trueGreenGate.allPassed
                     ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
                     : 'bg-amber-500/15 text-amber-300 border-amber-500/35'
                 }`}
               >
-                {calibration.meetsMin5PercentRule
-                  ? `ผ่านเกณฑ์ +${calibration.edgeOverYellowPercent.toFixed(1)}%`
-                  : `⚠ สัญญาณกลับด้าน/ไม่ถึง 5% (${calibration.edgeOverYellowPercent >= 0 ? '+' : ''}${calibration.edgeOverYellowPercent.toFixed(1)}%)`}
+                Gate {trueGreenGate.passedCount}/{trueGreenGate.totalCount} {trueGreenGate.allPassed ? '✓ เขียวจริง' : '⚠ พัก WATCH'}
               </span>
-            )}
+              {calibration && isAdaptiveEnabled && (
+                <span
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border ${
+                    calibration.meetsMin5PercentRule
+                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                      : 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+                  }`}
+                >
+                  {calibration.meetsMin5PercentRule
+                    ? `Edge +${calibration.edgeOverYellowPercent.toFixed(1)}%`
+                    : `Edge ${calibration.edgeOverYellowPercent >= 0 ? '+' : ''}${calibration.edgeOverYellowPercent.toFixed(1)}%`}
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
@@ -901,11 +942,45 @@ export const HybridScoringTab: React.FC<HybridScoringTabProps> = ({
 
           <div className="text-[10px] text-slate-400 font-mono flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/60">
             <span>
-              เกณฑ์ที่ใช้วัดผล: Green Base <strong className="text-emerald-300">{backtest200.greenThresholdUsed.toFixed(2)}</strong> • Single Profit{' '}
-              <strong className="text-amber-300">{backtest200.singleProfitThresholdUsed.toFixed(2)}</strong>
-              {calibration?.enabled ? ` (Adaptive Calibration • ทดสอบ ${calibration.candidatesTested} ค่า, ผ่านเกณฑ์ +5%: ${calibration.qualifyingCount} ค่า)` : ' (Fixed Default)'}
+              เกณฑ์ที่ใช้วัดผล: Green Base <strong className="text-emerald-300">{backtest200.greenThresholdUsed.toFixed(2)}</strong>
+              {isStrictTrueGreen ? (
+                <> • กลยุทธ์หลัก <strong className="text-emerald-300">DUAL_SAFE (2 ตัว 40฿)</strong></>
+              ) : (
+                <> • Single Profit <strong className="text-amber-300">{backtest200.singleProfitThresholdUsed.toFixed(2)}</strong></>
+              )}
+              {calibration?.enabled ? ` (Adaptive 0.72–0.86 • ทดสอบ ${calibration.candidatesTested} ค่า, ผ่าน +5%: ${calibration.qualifyingCount} ค่า)` : ' (Fixed 0.76)'}
             </span>
             <span>Overheated Penalty: -{OVERHEATED_PENALTY.toFixed(2)} เมื่อหลักสิบออกติดกัน 2 งวด</span>
+          </div>
+
+          <div className="pt-2 border-t border-slate-800/60 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-slate-200">
+                ด่านคัดกรองเขียวจริง (True-Green Gate — ผ่าน {trueGreenGate.passedCount}/{trueGreenGate.totalCount} ข้อ)
+              </span>
+              {trueGreenGate.downgradedFromGreen && (
+                <span className="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-bold">
+                  ปรับลดจาก GREEN → WATCH เพื่อกันเขียวหลอก
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              {trueGreenGate.checks.map((ck) => (
+                <div
+                  key={ck.id}
+                  className={`rounded-xl border px-2.5 py-2 text-[11px] flex items-center justify-between gap-2 ${
+                    ck.passed
+                      ? 'bg-emerald-950/25 border-emerald-500/30 text-emerald-200'
+                      : 'bg-rose-950/20 border-rose-500/30 text-rose-200'
+                  }`}
+                >
+                  <span className="font-semibold truncate">
+                    {ck.passed ? '✓' : '✗'} {ck.label}
+                  </span>
+                  <span className="font-mono text-[10px] shrink-0 opacity-90">{ck.detail}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
